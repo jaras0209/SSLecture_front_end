@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { mountPrepared, mountWith, toastTexts, t } from '@/__tests__/helpers'
+import { loadServerAccounts, mountPrepared, mountWith, toastTexts, t } from '@/__tests__/helpers'
 import { useAuthStore } from '@/stores/auth'
 import { resolveConfirm, useToastProvider } from '@/composables/useToast'
 import LoginForm from '@/components/auth/LoginForm.vue'
@@ -193,6 +193,7 @@ describe('own account with the backend', () => {
 
 describe('admin pages with the backend', () => {
   function signInAdmin() {
+    loadServerAccounts()
     useAuthStore().currentUser = { ...ADMIN }
   }
 
@@ -362,19 +363,37 @@ describe('admin pages with the backend', () => {
 describe('care pages with the backend', () => {
   const PASTOR = { username: 'pastor', role: 'pastor', loginMethod: 'credentials' } as const
 
-  it('the teacher dashboard loads who this person may see, and says when it cannot', async () => {
-    let loads: ReturnType<typeof vi.fn>[] = []
-    const { wrapper } = mountPrepared(TeacherDashboard, () => {
-      const auth = useAuthStore()
-      auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
-      loads = [
-        vi.spyOn(auth, 'loadVisibleAccounts').mockReturnValue(done()),
-        vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(refused('連線失敗'))
-      ] as unknown as ReturnType<typeof vi.fn>[]
-    })
+  it('the teacher dashboard loads who this person may see, says while it loads and when it cannot', async () => {
+    let finishLoading: (r: { success: boolean; message: string }) => void = () => {}
+    let accounts: ReturnType<typeof vi.fn> | undefined
+    const { wrapper } = mountPrepared(
+      TeacherDashboard,
+      () => {
+        const auth = useAuthStore()
+        auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
+        accounts = vi
+          .spyOn(auth, 'loadVisibleAccounts')
+          .mockReturnValueOnce(new Promise((resolve) => (finishLoading = resolve)))
+          .mockReturnValue(done()) as unknown as ReturnType<typeof vi.fn>
+        vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
+      },
+      { attachTo: document.body }
+    )
+    const list = () => wrapper.find('.students-table')
+    await vi.waitFor(() => expect(list().exists()).toBe(true))
+    // Not "no students" while the server hasn't answered
+    expect(list().text()).toContain(t('teacher.roster.loading'))
+    expect(list().text()).not.toContain(t('teacher.studentList.emptyList'))
+
+    finishLoading({ success: false, message: '連線失敗' })
     await flushPromises()
-    for (const load of loads) expect(load).toHaveBeenCalled()
     expect(toastTexts()).toContain('連線失敗')
+    expect(list().text()).toContain(t('teacher.roster.loadFailed'))
+
+    await list().find('button').trigger('click')
+    await flushPromises()
+    expect(accounts).toHaveBeenCalledTimes(2)
+    expect(list().text()).toContain(t('teacher.studentList.emptyList'))
     wrapper.unmount()
   })
 
@@ -405,6 +424,7 @@ describe('care pages with the backend', () => {
 
   it('a pastor assigns mentors and binds parents on the server', async () => {
     const { wrapper } = mountPrepared(TeacherPastorOverview, () => {
+      loadServerAccounts()
       const auth = useAuthStore()
       auth.currentUser = { ...PASTOR, church: auth.usersDb.pastor.church }
       auth.usersDb.p2 = { passwordHash: '', role: 'parent', church: auth.usersDb.pastor.church }

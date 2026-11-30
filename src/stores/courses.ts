@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { membersOf } from '@/utils/scope'
 import { useAuthStore } from '@/stores/auth'
 import { safeGet, safeSet } from '@/utils/storage'
-import { persistToStorage } from '@/utils/persist'
+import { persistToStorage, persistUnlessBackend } from '@/utils/persist'
+import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
 import { buildMockCourses } from '@/mocks/courses'
@@ -75,11 +76,9 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Student-Teacher care assignments mapping database (persistent)
   const studentTeacherDb = ref<StudentTeacherDb>({})
-  const _rawStudentTeacher = safeGet<Record<string, unknown>>(
-    'superstart_student_teacher_db',
-    {},
-    { clearOnError: true }
-  )
+  const _rawStudentTeacher = usesBackend()
+    ? {}
+    : safeGet<Record<string, unknown>>('superstart_student_teacher_db', {}, { clearOnError: true })
   if (Object.keys(_rawStudentTeacher).length > 0) {
     try {
       const migrated: StudentTeacherDb = {}
@@ -288,7 +287,17 @@ export const useCoursesStore = defineStore('courses', () => {
 
   persistToStorage(restrictionsDb, 'superstart_restrictions_db')
 
-  persistToStorage(studentTeacherDb, 'superstart_student_teacher_db')
+  persistUnlessBackend(studentTeacherDb, 'superstart_student_teacher_db')
+  // With the backend: the caretakers the server showed one person are forgotten when they sign
+  // out or someone else signs in
+  if (usesBackend()) {
+    watch(
+      () => useAuthStore().currentUser?.username,
+      (now, before) => {
+        if (now !== before) studentTeacherDb.value = {}
+      }
+    )
+  }
 
   persistToStorage(shiningProjectDb, 'superstart_shining_project_db')
 

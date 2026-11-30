@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch, nextTick } from 'vue'
 import { safeGet, safeSet, safeRemove, onStorageChange } from '@/utils/storage'
-import { persistToStorage } from '@/utils/persist'
+import { persistToStorage, persistUnlessBackend } from '@/utils/persist'
 import { nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { randomPassword } from '@/utils/id'
 import { translate as t } from '@/i18n'
@@ -112,8 +112,13 @@ export const useAuthStore = defineStore('auth', () => {
     pastor: { passwordHash: '123456', role: 'pastor', church: DEFAULT_CHURCH }
   })
 
+  // With the backend the accounts come from the server (loadVisibleAccounts), not the demo ones
+  if (usesBackend()) usersDb.value = {}
+
   // Load registered users from localStorage if exists
-  const savedDb = safeGet<typeof usersDb.value>('superstart_users_db', {}, { clearOnError: true })
+  const savedDb = usesBackend()
+    ? {}
+    : safeGet<typeof usersDb.value>('superstart_users_db', {}, { clearOnError: true })
   if (Object.keys(savedDb).length > 0) {
     // Merge to preserve default mock accounts while applying saved data
     usersDb.value = { ...usersDb.value, ...savedDb }
@@ -213,7 +218,7 @@ export const useAuthStore = defineStore('auth', () => {
     saveSocialAccount(currentUser.value)
   }
 
-  persistToStorage(usersDb, 'superstart_users_db')
+  persistUnlessBackend(usersDb, 'superstart_users_db')
 
   // ── Retired usernames ────────────────────────────────────────────────────
   // A deleted account's notes, Shining sheet, replies and bookings are kept as history, keyed by
@@ -265,10 +270,12 @@ export const useAuthStore = defineStore('auth', () => {
   // ── Invite Codes DB ──────────────────────────────────────────────────────────
 
   const inviteCodesDb = ref<Record<string, InviteCode>>(
-    safeGet<Record<string, InviteCode>>('superstart_invite_codes', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<Record<string, InviteCode>>('superstart_invite_codes', {}, { clearOnError: true })
   )
 
-  persistToStorage(inviteCodesDb, 'superstart_invite_codes')
+  persistUnlessBackend(inviteCodesDb, 'superstart_invite_codes')
 
   // Groups of functions kept in their own files (src/stores/parts/); they share the state above
   const invitesPart = createInviteCodes({ inviteCodesDb })
@@ -554,6 +561,11 @@ export const useAuthStore = defineStore('auth', () => {
     currentUser.value = null
     endSession()
     clearTokens()
+    // With the backend: forget the accounts and invite codes the server showed this person
+    if (usesBackend()) {
+      usersDb.value = {}
+      inviteCodesDb.value = {}
+    }
   }
 
   // ── With the backend (utils/backendMode.ts) ───────────────────────────────

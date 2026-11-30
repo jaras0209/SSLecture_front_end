@@ -8,6 +8,7 @@ import { mount, type ComponentMountingOptions } from '@vue/test-utils'
 import { defineComponent, h, type Component } from 'vue'
 import i18n from '@/i18n'
 import { useToastProvider } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 
 /** A router with a single placeholder route, enough for components that call router.push('/') */
 export function testRouter(): Router {
@@ -99,4 +100,19 @@ export function refuseStorageWrites() {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
     }
   })
+}
+
+/**
+ * With the backend the stores start without the demo accounts (they come from the server):
+ * load the backend's demo accounts (docs/database_schema.md 7.3) as if the server had sent them
+ */
+export function loadServerAccounts() {
+  const church = '愛與話語'
+  useAuthStore().usersDb = {
+    student: { passwordHash: '', role: 'student', church, gender: 'male' },
+    teacher: { passwordHash: '', role: 'teacher', church, gender: 'male' },
+    pastor: { passwordHash: '', role: 'pastor', church },
+    parent: { passwordHash: '', role: 'parent', church, childUsernames: ['student'] },
+    admin: { passwordHash: '', role: 'admin' }
+  }
 }

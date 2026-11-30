@@ -149,4 +149,15 @@ describe('TeacherPastorOverview', () => {
     await mentor.setValue('') // the pastor unassigns
     expect(wrapper.find('.mentor-mismatch').exists()).toBe(false)
   })
+
+  it('says while the roster loads from the server, and offers to try again when it cannot', async () => {
+    const { wrapper } = mountWith(TeacherPastorOverview, { props: { rosterState: 'loading' } })
+    expect(wrapper.text()).toContain(t('teacher.roster.loading'))
+    await wrapper.setProps({ rosterState: 'failed' })
+    expect(wrapper.text()).toContain(t('teacher.roster.loadFailed'))
+    await wrapper.find('.roster-notice button').trigger('click')
+    expect(wrapper.emitted('reload-roster')).toHaveLength(1)
+    await wrapper.setProps({ rosterState: 'ready' })
+    expect(wrapper.find('.roster-notice').exists()).toBe(false)
+  })
 })

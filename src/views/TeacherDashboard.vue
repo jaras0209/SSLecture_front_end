@@ -125,6 +125,8 @@
     <!-- Tab 1: Care & Progress Dashboard -->
     <div v-if="activeMainTab === 'care'" class="dashboard-body no-print">
       <TeacherStudentList
+        :roster-state="rosterState"
+        @reload-roster="reloadRoster"
         @view-student="viewStudentDetails"
         @manage-student="manageStudent"
         @unmanage-student="unmanageStudent"
@@ -138,7 +140,7 @@
 
     <!-- Tab: Pastor Church Overview -->
     <div v-if="activeMainTab === 'pastor-overview'">
-      <TeacherPastorOverview />
+      <TeacherPastorOverview :roster-state="rosterState" @reload-roster="reloadRoster" />
     </div>
 
     <!-- Tab 2: Settings Console -->
@@ -236,6 +238,7 @@ import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { usesBackend } from '@/utils/backendMode'
+import { useCareRoster } from '@/composables/useCareRoster'
 import { useToast } from '@/composables/useToast'
 
 const authStore = useAuthStore()
@@ -243,15 +246,9 @@ const coursesStore = useCoursesStore()
 const { toast } = useToast()
 
 // With the backend (utils/backendMode.ts): the accounts and caretakers this person may see
-// come from the server
-if (usesBackend()) {
-  void Promise.all([authStore.loadVisibleAccounts(), coursesStore.loadAssignments()]).then(
-    (results) => {
-      const failed = results.find((r) => !r.success)
-      if (failed) toast(failed.message, 'error')
-    }
-  )
-}
+// come from the server; the lists say while they load, or that they couldn't
+const { state: rosterState, reload: reloadRoster } = useCareRoster()
+void reloadRoster()
 const bookingsStore = useBookingsStore()
 const { tDateTime } = useI18nHelper()
 const { studentsList } = useStudentList()

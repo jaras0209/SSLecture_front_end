@@ -133,7 +133,12 @@
           </tr>
           <tr v-if="filteredStudents.length === 0">
             <td colspan="5" class="text-center empty-row">
-              {{ $t('teacher.studentList.emptyList') }}
+              <CareLoadNotice
+                v-if="rosterState && rosterState !== 'ready'"
+                :state="rosterState"
+                @reload="emit('reload-roster')"
+              />
+              <template v-else>{{ $t('teacher.studentList.emptyList') }}</template>
             </td>
           </tr>
         </tbody>
@@ -143,6 +148,8 @@
 </template>
 
 <script setup lang="ts">
+import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
+import type { CareLoadState } from '@/composables/useCareRoster'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -162,7 +169,11 @@ export type { StudentProgressSummary } from '@/types/student'
 
 // ── Emits ─────────────────────────────────────────────────────────────────────
 
+/** With the backend: whether the roster has come from the server (TeacherDashboard) */
+defineProps<{ rosterState?: CareLoadState }>()
+
 const emit = defineEmits<{
+  'reload-roster': []
   'view-student': [student: StudentProgressSummary]
   'manage-student': [username: string]
   'unmanage-student': [username: string]

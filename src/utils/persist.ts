@@ -16,7 +16,8 @@
  */
 
 import { nextTick, watch, type Ref } from 'vue'
-import { safeSet, onStorageChange } from '@/utils/storage'
+import { safeSet, safeRemove, onStorageChange } from '@/utils/storage'
+import { usesBackend } from '@/utils/backendMode'
 
 /** 變更後延遲寫入的時間（毫秒） */
 export const PERSIST_DELAY_MS = 300
@@ -98,4 +99,17 @@ export function persistToStorage<T>(source: Ref<T>, key: string, delay = PERSIST
       applyingRemote = false
     })
   })
+}
+
+/**
+ * Data that comes from the server when the backend is used (other people's accounts, invite
+ * codes, caretakers): then it stays in memory only, so it doesn't remain on a shared computer, and
+ * what earlier versions saved is removed. In the demo it is saved like everything else.
+ */
+export function persistUnlessBackend<T>(source: Ref<T>, key: string): void {
+  if (usesBackend()) {
+    safeRemove(key)
+    return
+  }
+  persistToStorage(source, key)
 }

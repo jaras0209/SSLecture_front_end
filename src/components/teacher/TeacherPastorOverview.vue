@@ -1,5 +1,11 @@
 <template>
   <div class="no-print">
+    <CareLoadNotice
+      v-if="rosterState && rosterState !== 'ready'"
+      :state="rosterState"
+      class="glass-panel roster-notice"
+      @reload="emit('reload-roster')"
+    />
     <div class="pastor-overview-grid">
       <!-- Church Stats Header -->
       <section class="glass-panel pastor-stats-panel">
@@ -328,9 +334,15 @@ import type { ProgressRecord } from '@/stores/courses'
 import { avatarSrc, defaultAvatarUrl, useFallbackAvatar } from '@/utils/avatar'
 import { canMentor, membersOf } from '@/utils/scope'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
+import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
+import type { CareLoadState } from '@/composables/useCareRoster'
 import { usesBackend } from '@/utils/backendMode'
 import { useToast } from '@/composables/useToast'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
+
+/** With the backend: whether the roster has come from the server (TeacherDashboard) */
+defineProps<{ rosterState?: CareLoadState }>()
+const emit = defineEmits<{ 'reload-roster': [] }>()
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
@@ -462,6 +474,11 @@ async function onBindParent(studentUsername: string, select: HTMLSelectElement) 
 </script>
 
 <style scoped>
+.roster-notice {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
 .mentor-mismatch {
   border-color: #b45309;
   background: #fffbeb;

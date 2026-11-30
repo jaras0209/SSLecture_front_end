@@ -30,6 +30,9 @@ test.describe('care with the backend', () => {
     await page.getByRole('button', { name: /分區教會總覽/ }).click()
     const row = page.locator('.match-table tbody tr', { hasText: student })
     await row.locator('select:not(.gender-select)').first().selectOption('teacher')
+    // Other people's accounts stay in memory only, not in this browser's storage
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }))
+    expect(stored).not.toContain(student)
 
     const pastorToken = await api.token('pastor', DEMO_PASSWORD)
     await expect

@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 import { setLocale, translate as t } from '@/i18n'
+import { loadServerAccounts } from '@/__tests__/helpers'
 
 type Call = { path: string; method: string; body?: Record<string, unknown> }
 const calls: Call[] = []
@@ -160,6 +161,7 @@ describe('admin actions with the backend', () => {
   it('deletes on the server; the name stays taken here too', async () => {
     const cleanup = { mentorAssignments: 1, lecturerLinks: 1, cancelledBookings: 0 }
     routes['DELETE /admin/users/teacher'] = () => ok({ username: 'teacher', cleanup })
+    loadServerAccounts()
     const auth = useAuthStore()
     const result = await auth.adminDeleteAccount('teacher')
     expect(result).toMatchObject({ success: true, cleanup })

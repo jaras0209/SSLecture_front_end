@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.16.1
+> **文件版本**：v1.16.2
 > **最後更新**：2026-11-26
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -943,6 +943,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 - `student`：只有自己
 - `admin`：所有帳號
 
+**Query Params**：`church`（選填）：只列這間教會的帳號（自己一定在內）。看得到所有教會的管理員與沒有所屬教會的牧者，
+可用它只讀出一間教會；教會不存在時 `400 VALIDATION_ERROR`
+
 **Response**：與 `GET /admin/users` 的帳號相同欄位，但**不含 `email`**、不分頁；停用的帳號不列出
 ```json
 {
@@ -970,6 +973,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：目前登入者看得到的學員的配對（沒有配對的學員不列出），格式同下
 
 **權限**：已登入，依[可見範圍規則](#可見範圍規則誰看得到誰)
+
+**Query Params**：`church`（選填），同 `GET /users`
 
 **Response**：`{ "success": true, "data": [{ "studentUsername": "student01", "teacher": "teacher01", "pastor": null }] }`
 
@@ -2144,6 +2149,10 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `superstart_feedback_seen_db` | `GET /progress/:username/feedback/unread`、`POST .../feedback/seen` |
 | `superstart_retired_usernames` | 不需要 API：已停用的帳號列仍在，名稱的唯一限制照常生效 |
 
+接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes` 由伺服器取得，
+**只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
+以前留在瀏覽器的這三項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
+
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
 `superstart_lang`（語言）、`superstart_last_backup_at`（上次備份時間）；`superstart_user` 改由 `GET /auth/me` 取得。
 
@@ -2275,6 +2284,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.16.2（2026-11-30）名冊的教會篩選與瀏覽器儲存
+
+- `GET /users`、`GET /assignments` 新增選填的 `church`
+- 第 13 節：接上後端時，帳號、配對、邀請碼只放在記憶體，不寫入 localStorage
 
 ### v1.16.1（2026-11-30）登出與同時修改
 

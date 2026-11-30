@@ -7,6 +7,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { setLocale, translate as t } from '@/i18n'
+import { flushPersistence } from '@/utils/persist'
 
 type Call = { path: string; method: string; body?: Record<string, unknown>; auth?: string }
 const calls: Call[] = []
@@ -60,6 +61,44 @@ describe('care with the backend', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
+  })
+
+  it("keeps other people's data out of this browser's storage, and forgets it on sign-out", async () => {
+    // Left by an earlier version, or by the demo on the same site
+    localStorage.setItem('superstart_users_db', JSON.stringify({ old: { role: 'student' } }))
+    localStorage.setItem('superstart_student_teacher_db', JSON.stringify({ old: { teacher: 't' } }))
+    localStorage.setItem('superstart_invite_codes', JSON.stringify({ X: { code: 'X' } }))
+    setActivePinia(createPinia())
+    routes['GET /users'] = () => ok([member('s.m', 'student', { realName: '王小明' })])
+    routes['GET /assignments'] = () =>
+      ok([{ studentUsername: 's.m', teacher: 't.m', pastor: null }])
+    routes['POST /auth/logout'] = () => ok(null)
+    const auth = useAuthStore()
+    const courses = useCoursesStore()
+    // No demo accounts, nothing from storage
+    expect(auth.usersDb).toEqual({})
+    expect(courses.studentTeacherDb).toEqual({})
+    expect(auth.inviteCodesDb).toEqual({})
+    for (const key of [
+      'superstart_users_db',
+      'superstart_student_teacher_db',
+      'superstart_invite_codes'
+    ]) {
+      expect(localStorage.getItem(key), key).toBeNull()
+    }
+
+    auth.currentUser = { username: 'pa', role: 'pastor', loginMethod: 'credentials' }
+    await auth.loadVisibleAccounts()
+    await courses.loadAssignments()
+    flushPersistence()
+    expect(JSON.stringify({ ...localStorage })).not.toContain('王小明')
+    expect(localStorage.getItem('superstart_users_db')).toBeNull()
+
+    await auth.signOut()
+    await Promise.resolve()
+    expect(auth.usersDb).toEqual({})
+    expect(auth.inviteCodesDb).toEqual({})
+    await vi.waitFor(() => expect(courses.studentTeacherDb).toEqual({}))
   })
 
   it('keeps only the accounts the server lets this person see', async () => {

@@ -631,6 +631,11 @@
       "churchLabel": "教會",
       "allChurches": "全部教會",
       "colChurch": "教會"
+    },
+    "roster": {
+      "loading": "正在從伺服器載入名冊…",
+      "loadFailed": "無法載入名冊。",
+      "reload": "重新載入"
     }
   },
   "admin": {
