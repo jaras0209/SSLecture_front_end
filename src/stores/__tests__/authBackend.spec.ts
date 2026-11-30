@@ -10,7 +10,13 @@ import { onSessionExpired } from '@/utils/api'
 import { sessionMeta } from '@/utils/session'
 import { setLocale, translate as t } from '@/i18n'
 
-type Call = { path: string; method: string; body?: Record<string, unknown>; auth?: string }
+type Call = {
+  path: string
+  method: string
+  body?: Record<string, unknown>
+  auth?: string
+  keepalive?: boolean
+}
 
 const calls: Call[] = []
 let routes: Record<string, (call: Call) => Response> = {}
@@ -50,6 +56,7 @@ function serve() {
       const headers = (init.headers ?? {}) as Record<string, string>
       const call: Call = {
         path,
+        keepalive: init.keepalive,
         method: init.method ?? 'GET',
         body: init.body ? JSON.parse(init.body as string) : undefined,
         auth: headers['Authorization']
@@ -198,6 +205,29 @@ describe('auth store with the backend', () => {
     expect(auth.currentUser).toBeNull()
     expect(token('access')).toBeNull()
     expect(token('refresh')).toBeNull()
+  })
+
+  it('signs out with an expired access token by exchanging it just for that', async () => {
+    localStorage.setItem('superstart_access_token', JSON.stringify('old'))
+    localStorage.setItem('superstart_refresh_token', JSON.stringify('refresh-1'))
+    routes['POST /auth/logout'] = (call) =>
+      call.auth === 'Bearer access-2' ? ok(null) : fail(401, 'TOKEN_EXPIRED')
+    routes['POST /auth/refresh'] = () =>
+      ok({ accessToken: 'access-2', refreshToken: 'refresh-1', expiresIn: 3600 })
+    const ending = useAuthStore().signOut()
+    // Gone from this device at once, before the server answers
+    expect(token('access')).toBeNull()
+    expect(token('refresh')).toBeNull()
+    await ending
+    expect(calls.map((c) => `${c.path} ${c.auth ?? ''}`)).toEqual([
+      '/auth/logout Bearer old',
+      '/auth/refresh ',
+      '/auth/logout Bearer access-2'
+    ])
+    expect(calls[1].body).toEqual({ refreshToken: 'refresh-1' })
+    // The new token isn't kept
+    expect(token('access')).toBeNull()
+    expect(calls.every((c) => c.keepalive)).toBe(true)
   })
 
   it('signs out here even when the server cannot be reached', async () => {

@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.16.0
+> **文件版本**：v1.16.1
 > **最後更新**：2026-11-26
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -377,6 +377,10 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：登出（伺服器端將 Refresh Token 列入黑名單）
 
 **權限**：需登入
+
+前端先清除這台裝置的 Token，再以 `keepalive` 送出（關閉分頁也會送完）；Access Token 已過期（`401`）時，
+以 Refresh Token 換發一次只為了登出，新的 Token 不保存（`src/stores/parts/authBackend.ts` 的 `backendLogout()`）。
+後端撤銷後，同時進行的換發不會讓這個工作階段恢復（換發以條件式更新順延期限）。
 
 **Response**：
 ```json
@@ -2271,6 +2275,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.16.1（2026-11-30）登出與同時修改
+
+- `POST /auth/logout`：說明前端的送出方式（`keepalive`、Access Token 過期時先換發），以及換發不會讓已撤銷的登入恢復
+- 後端處理同時修改：帳號只寫回改過的欄位（登入不會蓋回同時完成的停用）、同時設定同一位學員的配對或綁定同一對家長與孩子時都成功
 
 ### v1.16.0（2026-11-30）性別、關懷配對與家長綁定（後端步驟 3）
 

@@ -62,6 +62,10 @@ export interface RequestOptions {
   timeoutMs?: number
   /** 呼叫端取消請求（例如元件卸載時）；取消時拋出原本的 AbortError */
   signal?: AbortSignal
+  /** 帶這個 Access Token，不用保存的；遇到 401 不自動換發（登出時，Token 已先從這台裝置清除） */
+  accessToken?: string
+  /** 頁面關閉或離開後仍把請求送完（fetch 的 keepalive），例如登出 */
+  keepalive?: boolean
 }
 
 /** API 呼叫失敗時拋出的錯誤 */
@@ -91,6 +95,11 @@ const REFRESH_KEY = 'superstart_refresh_token'
 export function saveTokens(accessToken: string, refreshToken: string): void {
   safeSet(ACCESS_KEY, accessToken)
   safeSet(REFRESH_KEY, refreshToken)
+}
+
+/** 目前保存的 Token（沒有時為空字串） */
+export function storedTokens(): { access: string; refresh: string } {
+  return { access: getAccessToken(), refresh: safeGet<string>(REFRESH_KEY, '') }
 }
 
 /** 清除所有 Token（登出時使用） */
@@ -177,7 +186,7 @@ async function request<T>(
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   if (!options.skipAuth) {
-    const token = getAccessToken()
+    const token = options.accessToken ?? getAccessToken()
     if (token) headers['Authorization'] = 'Bearer ' + token
   }
 
@@ -189,7 +198,12 @@ async function request<T>(
 
   // 401 → 換發 Token 再重試一次。不帶 Token 的請求（登入、註冊）的 401 是它本身的結果
   // （如 INVALID_CREDENTIALS），照常回報
-  if (res.status === 401 && !options.skipAuth && !options.isRetry) {
+  if (
+    res.status === 401 &&
+    !options.skipAuth &&
+    options.accessToken === undefined &&
+    !options.isRetry
+  ) {
     const hadSignIn = hasTokens()
     const refreshed = await ensureTokenRefreshed()
     if (refreshed) {
@@ -210,7 +224,7 @@ async function request<T>(
 async function send(
   url: string,
   init: RequestInit,
-  { timeoutMs = DEFAULT_TIMEOUT_MS, signal }: RequestOptions
+  { timeoutMs = DEFAULT_TIMEOUT_MS, signal, keepalive }: RequestOptions
 ): Promise<{ res: Response; text: string }> {
   // Already cancelled by the caller: don't send at all
   signal?.throwIfAborted()
@@ -228,7 +242,11 @@ async function send(
   signal?.addEventListener('abort', forwardAbort, { once: true })
 
   try {
-    const res = await fetch(url, { ...init, signal: controller.signal })
+    const res = await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      ...(keepalive ? { keepalive: true } : {})
+    })
     const text = await res.text()
     return { res, text }
   } catch (err) {

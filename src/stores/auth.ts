@@ -618,7 +618,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Sign out here and end the sign-in on the server */
   async function signOut(): Promise<void> {
-    // The request takes the token with it before logout() drops it
+    // backendLogout() takes the tokens along before logout() would drop them
     const ending = usesBackend() ? backendLogout() : Promise.resolve()
     logout()
     await ending

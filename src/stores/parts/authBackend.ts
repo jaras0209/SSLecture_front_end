@@ -6,7 +6,15 @@
  * 帳號資料以後端的 `GET /auth/me` 為準，不存在瀏覽器的帳號清單裡（後者只在示範模式使用）。
  */
 import type { Gender, LoginMethod, User, UserRole } from '@/types/auth'
-import { ApiError, apiGet, apiPatch, apiPost, clearTokens, saveTokens } from '@/utils/api'
+import {
+  ApiError,
+  apiGet,
+  apiPatch,
+  apiPost,
+  clearTokens,
+  saveTokens,
+  storedTokens
+} from '@/utils/api'
 import { defaultAvatarUrl } from '@/utils/avatar'
 import { translate as t } from '@/i18n'
 
@@ -122,13 +130,31 @@ export async function backendRegister(account: {
 }
 
 /** End this sign-in on the server too; signed out here whatever it answers */
+/**
+ * End the sign-in on the server. The tokens are dropped here at once (a reload meanwhile doesn't
+ * sign back in); the request takes them along and is finished even when the page closes
+ * (keepalive). An expired Access Token is exchanged with the Refresh Token just for this.
+ */
 export async function backendLogout(): Promise<void> {
+  const { access, refresh } = storedTokens()
+  clearTokens()
+  if (!access && !refresh) return
+  const end = (accessToken: string) =>
+    apiPost('/auth/logout', undefined, { accessToken, keepalive: true })
   try {
-    await apiPost('/auth/logout')
-  } catch {
-    /* already expired, or the server can't be reached: the tokens are dropped below anyway */
-  } finally {
-    clearTokens()
+    await end(access)
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 401 || !refresh) return
+    try {
+      const fresh = await apiPost<{ accessToken: string }>(
+        '/auth/refresh',
+        { refreshToken: refresh },
+        { skipAuth: true, keepalive: true }
+      )
+      await end(fresh.accessToken)
+    } catch {
+      /* the sign-in had already ended, or the server can't be reached */
+    }
   }
 }
 
