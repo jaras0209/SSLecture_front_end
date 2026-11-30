@@ -312,6 +312,9 @@
       "printSigParent": "✦ Parent / Guardian"
     }
   },
+  "care": {
+    "mentorMismatchAfterGender": "After this change a mentor can no longer see a student they mentor. Please assign another mentor."
+  },
   "teacher": {
     "header": {
       "pastorTitle": "District Pastor Management Center",

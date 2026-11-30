@@ -22,21 +22,33 @@ import { useAuthStore } from '@/stores/auth'
 import type { Gender } from '@/types/auth'
 import { usesBackend } from '@/utils/backendMode'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ username: string }>()
 
 const authStore = useAuthStore()
 const { toast } = useToast()
+const { t } = useI18n()
 const name = computed(() => authStore.usersDb[props.username]?.realName || props.username)
 
 async function onChange(e: Event) {
   const value = (e.target as HTMLSelectElement).value
-  // With the backend an admin sets it on the server (a pastor's way comes with step 3 of the plan)
+  // With the backend the server sets it: an admin through /admin/users, a pastor through
+  // PUT /users/:username/gender, which also says when a mentor can no longer see a student
   if (usesBackend() && authStore.currentUser?.role === 'admin') {
     const result = await authStore.adminUpdateAccount(props.username, {
       gender: value as Gender | ''
     })
     if (!result.success) toast(result.message, 'error')
+    return
+  }
+  if (usesBackend()) {
+    const result = await authStore.setGenderOnServer(
+      props.username,
+      (value || undefined) as Gender | undefined
+    )
+    if (!result.success) toast(result.message, 'error')
+    else if (result.mentorMismatch) toast(t('care.mentorMismatchAfterGender'), 'info', 6000)
     return
   }
   authStore.setGender(props.username, (value || undefined) as Gender | undefined)

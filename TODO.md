@@ -155,7 +155,9 @@
   以後端的 `401` 為準，Token 換發失敗就回登入頁並說明原因（`src/stores/parts/authBackend.ts`、`src/utils/api.ts`）
 - [x] 登入的帳號資料（`mustChangePassword`、`loginMethod`、`childUsernames` 等）以 `GET /auth/me` 為準，開啟網站時重新讀取
 - [x] 註冊、登出、修改密碼改呼叫 `POST /auth/register`、`/auth/logout`、`/auth/reset-password`
-- [ ] 家長註冊時綁定孩子：接上後端時目前不提供（學員清單在後端），等關懷配對與家長綁定（第一階段步驟 3）改接
+- [x] 家長註冊時綁定孩子：接上後端時以 `POST /auth/invite-codes/preview` 列出邀請碼教會的學員，註冊時送出 `childUsernames`
+- [x] 關懷配對、家長綁定、性別：接上後端時教師、牧者、家長頁面以 `GET /users`、`GET /assignments` 載入看得到的帳號與配對，
+  指派與綁定改呼叫 `/assignments`、`/parents/:p/children/:s`、`PUT /users/:u/gender`（`src/stores/parts/careBackend.ts`）
 - [x] 錯誤訊息：`src/utils/api.ts` 依 `error.code` 顯示目前語系的訊息（`api.codes.*`，`VALIDATION_ERROR` 沿用後端訊息）；
   `src/i18n/__tests__/apiCodes.spec.ts` 確保 API 規格第 12 節的每個錯誤碼都有中英文訊息
 

@@ -312,6 +312,9 @@
       "printSigParent": "✦ 家長/導師"
     }
   },
+  "care": {
+    "mentorMismatchAfterGender": "改了性別後，有輔導教師看不到他輔導的學員，請重新指派輔導教師。"
+  },
   "teacher": {
     "header": {
       "pastorTitle": "分區牧者管理中心",

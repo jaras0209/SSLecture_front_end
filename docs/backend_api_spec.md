@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.15.0
+> **文件版本**：v1.16.0
 > **最後更新**：2026-11-26
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -244,11 +244,15 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   "email": "new_user@example.com", // 可選
   "password": "123456",
   "church": "愛與話語",          // 若無邀請碼或邀請碼未指定教會時必填
-  "inviteCode": "SS-TCH-K7M2QX9D" // 可選
+  "inviteCode": "SS-TCH-K7M2QX9D", // 可選
+  "childUsernames": ["student01"]  // 只用於家長邀請碼
 }
 ```
 
 - `username`：去掉前後空白後轉小寫儲存；3–30 字元，只用英數字與 `. _ -`，不分大小寫不可重複
+- `childUsernames`：邀請碼為 `parent` 時必填，至少一位該教會的學員（可選的學員見
+  [`POST /auth/invite-codes/preview`](#post-authinvite-codespreview)），註冊時一併建立綁定；
+  否則 `400 VALIDATION_ERROR`。其他角色忽略
 - `email`：選填；去掉前後空白後轉小寫儲存，不分大小寫不可與其他帳號重複
 - `password`：須符合[密碼規則](#密碼規則)
 
@@ -274,6 +278,33 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 - `400 WEAK_PASSWORD`：密碼不符合[密碼規則](#密碼規則)
 - `409 USERNAME_TAKEN`：帳號已被使用（不分大小寫）
 - `409 EMAIL_TAKEN`：信箱已被其他帳號使用
+
+### `POST /auth/invite-codes/preview`
+**說明**：註冊前查看邀請碼會給的角色與教會；家長邀請碼另附該教會的學員，讓家長選擇孩子。
+不使用邀請碼，可重複查詢。
+
+**權限**：公開；錯誤次數與註冊共用邀請碼的[嘗試次數限制](#嘗試次數限制)
+
+**Request Body**：
+```json
+{ "code": "SS-PAR-K7M2QX9D" }
+```
+
+**Response**：
+```json
+{
+  "success": true,
+  "data": {
+    "role": "parent",
+    "church": "愛與話語",
+    "expiresAt": "2026-12-07T00:00:00Z",
+    "students": [{ "username": "student01", "displayName": "王小明" }]
+  }
+}
+```
+- `students`：只在 `role` 為 `parent` 時列出（依建立時間），其他角色為空陣列；不含真實姓名、信箱等資料
+
+**錯誤**：`400 INVALID_INVITE_CODE`（無效、過期、已使用或作廢）、`429 TOO_MANY_REQUESTS`
 
 #### 密碼規則
 
@@ -896,6 +927,49 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 > - `pastor`：分區牧者
 >
 > 家長與孩子的綁定另見[家長綁定](#家長綁定-parent-bindings)；性別設定見[性別](#性別-gender)。
+> 本節的權限都依[可見範圍規則](#可見範圍規則誰看得到誰)，後端集中在 `care/Visibility.java`。
+
+### `GET /users`
+**說明**：目前登入者看得到的帳號（含自己），供教師、牧者、家長頁面顯示學員名冊與配對選項
+
+**權限**：已登入
+- `pastor`：同教會的所有帳號（各角色）；沒有所屬教會的牧者看得到全部
+- `teacher`：自己，以及看得到的學員
+- `parent`：自己，以及綁定的孩子
+- `student`：只有自己
+- `admin`：所有帳號
+
+**Response**：與 `GET /admin/users` 的帳號相同欄位，但**不含 `email`**、不分頁；停用的帳號不列出
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "username": "student01",
+      "role": "student",
+      "church": "愛與話語",
+      "displayName": "小明",
+      "realName": "王小明",
+      "gender": "male",
+      "avatarUrl": null,
+      "loginMethod": "credentials",
+      "childUsernames": null,
+      "lastLoginAt": null
+    }
+  ]
+}
+```
+
+---
+
+### `GET /assignments`
+**說明**：目前登入者看得到的學員的配對（沒有配對的學員不列出），格式同下
+
+**權限**：已登入，依[可見範圍規則](#可見範圍規則誰看得到誰)
+
+**Response**：`{ "success": true, "data": [{ "studentUsername": "student01", "teacher": "teacher01", "pastor": null }] }`
+
+---
 
 ### `GET /assignments/:studentUsername`
 **說明**：取得某學員的關懷人員配對資料
@@ -924,8 +998,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 **權限**：
 - `teacher`：只能設定 `teacher` 欄位（且只能指定自己）
-- `pastor`：只能設定 `pastor` 欄位（且只能指定自己）
+- `pastor`：同教會的學員；`teacher` 可指定任何看得到這位學員的教師（牧者總覽的指派），`pastor` 只能指定自己
 - `admin`：可設定任意欄位、指定任意人
+- 看不到這位學員：`403 STUDENT_NOT_VISIBLE`；角色不符：`403 FORBIDDEN`
 
 **Request Body**（欄位均選填）：
 ```json
@@ -943,14 +1018,14 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ### `DELETE /assignments/:studentUsername/:role`
 **說明**：移除某角色的配對
 
-**權限**：同 PUT
+**權限**：同 PUT（教師、牧者可移除自己的配對；同教會的牧者可移除這位學員的任何配對）
 
 **Path Params**：`role` = `teacher` | `pastor`
 
 ---
 
 ### `GET /assignments/teacher/:teacherUsername/students`
-**說明**：取得某輔導教師管理的所有學員列表
+**說明**：取得某輔導教師管理的所有學員列表（含聽課進度，與[第 4 節](#4-聽課紀錄-listen-sessions)一起在步驟 4 實作）
 
 **權限**：
 - `teacher`：只能查詢自己
@@ -1026,8 +1101,12 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 - 只接受 `role` 為 `student` 或 `teacher` 的帳號，否則 `400 VALIDATION_ERROR`
 - 講師資料本身不分性別
 
-**副作用建議**：改變性別後，原本的輔導教師可能看不到這位學員；回應中附上
-`mentorMismatch: true`，讓牧者重新指派（前端以「有 N 位學員的輔導教師看不到他們」提示）。
+**Response**：
+```json
+{ "success": true, "data": { "username": "student01", "gender": "female", "mentorMismatch": true } }
+```
+- `mentorMismatch`：改變性別後，原本的輔導教師看不到這位學員（或改的是教師，有配對的學員他已看不到）時為 `true`。
+  配對不會自動移除，讓牧者重新指派（前端以「有 N 位學員的輔導教師看不到他們」提示）
 
 ---
 
@@ -2071,8 +2150,10 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `addListenSession()` | `POST /progress/:username/:courseId/sessions` |
 | `updateListenSession()` | `PATCH /progress/:username/:courseId/sessions/:sessionId` |
 | `getStudentProgress()` | `GET /progress/:username/:courseId/sessions` |
-| `assignStudentCaretaker()` | `PUT /assignments/:studentUsername` |
-| `removeStudentCaretaker()` | `DELETE /assignments/:studentUsername/:role` |
+| `assignStudentCaretaker()` / `removeStudentCaretaker()` | 接上後端時改用 `setCaretakerOnServer()`：`PUT /assignments/:studentUsername`、`DELETE /assignments/:studentUsername/:role`（已完成） |
+| `loadAssignments()` / `loadVisibleAccounts()` | `GET /assignments`、`GET /users`（教師、牧者、家長頁面載入時；已完成） |
+| `bindChild()` / `unbindChild()` | 接上後端時改用 `setChildBinding()`：`PUT` / `DELETE /parents/:parentUsername/children/:studentUsername`（已完成） |
+| `setGender()` | 接上後端時改用 `setGenderOnServer()`：`PUT /users/:username/gender`（已完成） |
 | `getShiningProject()` | `GET /shining/:username` |
 | `updateShiningBasicInfo()` | `PATCH /shining/:username` |
 | `addLecturer()` | `POST /lecturers` |
@@ -2175,7 +2256,8 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 3. **登入、註冊、登出、修改密碼、個人資料**（已完成）：`src/stores/parts/authBackend.ts`，由 auth store 的
    `signIn()` / `signUp()` / `signOut()` / `changeOwnPassword()` / `saveProfile()` / `refreshCurrentUser()` 提供，
    接上後端時畫面改用這幾個（示範模式仍用 `login()` 等）。帶邀請碼註冊時由後端決定角色與教會；
-   家長註冊時綁定孩子、社群登入（`exchangeOAuthCode()`、`completeProfile()`）尚未改接
+   家長以邀請碼註冊時，先以 `previewInviteCode()` 列出可選的孩子，註冊時一併綁定。
+   社群登入（`exchangeOAuthCode()`、`completeProfile()`）尚未改接
 4. **逐步替換各 Store**：依上方兩張對照表，把讀寫 `localStorage` 的地方改為呼叫 `apiGet` / `apiPost` 等。
    部分函式放在 `src/stores/parts/`（講師、專題主題、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定），
    由 `courses` / `auth` store 組合後對外提供，名稱不變。預約的 `createSession()`、`completeSession()` 等只是直接寫入
@@ -2189,6 +2271,15 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.16.0（2026-11-30）性別、關懷配對與家長綁定（後端步驟 3）
+
+- 第 6 節新增 `GET /users`（看得到的帳號，不含信箱）與 `GET /assignments`（看得到的學員的配對）
+- `PUT /assignments/:studentUsername`：同教會的牧者可指派看得到學員的教師；`DELETE` 寫明誰可以移除
+- `PUT /users/:username/gender` 補上回應 `{ username, gender, mentorMismatch }`
+- 新增 `POST /auth/invite-codes/preview`：註冊前查看邀請碼的角色、教會，家長邀請碼附該教會的學員；
+  `POST /auth/register` 加入 `childUsernames`，家長註冊時一併綁定孩子
+- `GET /assignments/teacher/:teacherUsername/students` 含聽課進度，延到步驟 4
 
 ### v1.15.0（2026-11-26）管理員 API 的回應
 

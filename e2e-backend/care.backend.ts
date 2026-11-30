@@ -1,0 +1,86 @@
+/**
+ * Who sees whom with the backend (step 3 of docs/backend_phase1_plan.md): the server decides
+ * which students a teacher or parent sees, and keeps mentors and parent bindings.
+ * Skipped when the backend has no care API yet.
+ */
+import { DEMO_PASSWORD, STRONG_PASSWORD, expect, newUsername, signIn, test } from './fixtures'
+
+test.describe('care with the backend', () => {
+  let adminToken = ''
+
+  test.beforeEach(async ({ api }) => {
+    adminToken = await api.token('admin', DEMO_PASSWORD)
+    test.skip(!(await api.hasCareApi(adminToken)), 'this backend has no /users API yet')
+  })
+
+  test('a teacher sees only students of the same gender', async ({ page, api }) => {
+    const boy = await api.student('boy', 'male', adminToken)
+    const girl = await api.student('girl', 'female', adminToken)
+    // The demo teacher is male
+    await signIn(page, 'teacher', DEMO_PASSWORD)
+    await page.locator('.students-list-panel .tab-btn').last().click() // all students
+    const table = page.locator('.students-table')
+    await expect(table).toContainText(boy)
+    await expect(table).not.toContainText(girl)
+  })
+
+  test('a pastor assigns a mentor, which the server keeps', async ({ page, api }) => {
+    const student = await api.student('mentee', 'male', adminToken)
+    await signIn(page, 'pastor', DEMO_PASSWORD)
+    await page.getByRole('button', { name: /分區教會總覽/ }).click()
+    const row = page.locator('.match-table tbody tr', { hasText: student })
+    await row.locator('select:not(.gender-select)').first().selectOption('teacher')
+
+    const pastorToken = await api.token('pastor', DEMO_PASSWORD)
+    await expect
+      .poll(async () => {
+        const { json } = await api.call<{ teacher: string | null }>(
+          'GET',
+          `/assignments/${student}`,
+          undefined,
+          pastorToken
+        )
+        return json?.data?.teacher
+      })
+      .toBe('teacher')
+  })
+
+  test('a parent registers with an invite code, chooses a child and sees only them', async ({
+    page,
+    api
+  }) => {
+    const mine = await api.student('kid', 'male', adminToken)
+    const other = await api.student('kid', 'female', adminToken)
+    const { json } = await api.call<{ code: string }>(
+      'POST',
+      '/admin/invite-codes',
+      { role: 'parent', church: '愛與話語' },
+      adminToken
+    )
+    const code = json!.data.code
+
+    const parent = newUsername('mom')
+    await page.goto('login')
+    await page.locator('.tab-btn').nth(1).click()
+    await page.fill('#reg-invite-code', code)
+    // The server's preview gives the church's students to choose from
+    await page.locator(`input[type=checkbox][value="${mine}"]`).check()
+    await expect(page.locator(`input[type=checkbox][value="${other}"]`)).toBeVisible()
+    await page.fill('#reg-username', parent)
+    await page.fill('#reg-password', STRONG_PASSWORD)
+    await page.locator('form.auth-form button[type=submit]').click()
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'))
+
+    const table = page.locator('.students-table')
+    await expect(table).toContainText(mine)
+    await expect(table).not.toContainText(other)
+    const token = await api.token(parent, STRONG_PASSWORD)
+    const me = await api.call<{ role: string; childUsernames: string[] }>(
+      'GET',
+      '/auth/me',
+      undefined,
+      token
+    )
+    expect(me.json!.data).toMatchObject({ role: 'parent', childUsernames: [mine] })
+  })
+})

@@ -95,6 +95,7 @@ export async function backendRegister(account: {
   church?: string
   email?: string
   inviteCode?: string
+  childUsernames?: string[]
 }): Promise<{ result: AuthResult; user?: User }> {
   try {
     await apiPost(
@@ -104,7 +105,8 @@ export async function backendRegister(account: {
         password: account.password,
         church: account.church || undefined,
         email: account.email?.trim() || undefined,
-        inviteCode: account.inviteCode?.trim() || undefined
+        inviteCode: account.inviteCode?.trim() || undefined,
+        childUsernames: account.childUsernames?.length ? account.childUsernames : undefined
       },
       { skipAuth: true }
     )

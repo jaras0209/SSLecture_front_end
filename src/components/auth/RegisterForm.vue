@@ -39,7 +39,12 @@
         {{ $t('auth.register.inviteInvalidHint') }}
       </p>
       <!-- With the backend the server checks the code when the form is sent -->
-      <p v-if="backend && inviteCodeInput.trim()" class="field-hint">
+      <p
+        v-if="
+          backend && inviteCodeInput.trim() && !validatedInvite && inviteCodeStatus !== 'invalid'
+        "
+        class="field-hint"
+      >
         {{ $t('auth.register.inviteCheckedOnSubmit') }}
       </p>
     </div>
@@ -139,7 +144,10 @@
         {{ roleLabel(validatedInvite.role) }}
         <span class="locked-badge">{{ $t('auth.register.inviteLockedBadge') }}</span>
       </div>
-      <div v-else-if="backend && inviteCodeInput.trim()" class="locked-field-display">
+      <div
+        v-else-if="backend && inviteCodeInput.trim() && inviteCodeStatus !== 'invalid'"
+        class="locked-field-display"
+      >
         {{ $t('auth.register.roleFromInvite') }}
         <span class="locked-badge">{{ $t('auth.register.inviteLockedBadge') }}</span>
       </div>
@@ -172,6 +180,7 @@
       v-if="effectiveRole === 'parent'"
       v-model="registerForm.childUsernames"
       :church="effectiveChurch"
+      :options="inviteStudents ?? undefined"
     />
 
     <button type="submit" class="btn btn-secondary w-full">
@@ -214,17 +223,51 @@ const validatedInvite = ref<InviteCode | null>(null)
 /** Registering with SSLecture_backend (utils/backendMode.ts): the server checks invite codes */
 const backend = usesBackend()
 
+/** With the backend: a parent code's students, from the server, to bind at registration */
+const inviteStudents = ref<string[] | null>(null)
+/** The code the latest preview asked about (an older answer arriving late is ignored) */
+let previewing = ''
+
+/** Ask the server what a complete code gives (role, church, and a parent code's students) */
+async function previewWithBackend(code: string) {
+  previewing = code
+  const result = await authStore.previewInviteCode(code)
+  if (previewing !== code) return
+  if (result.success && result.invite) {
+    const invite = result.invite
+    inviteCodeStatus.value = 'valid'
+    validatedInvite.value = {
+      code,
+      role: invite.role,
+      church: invite.church ?? undefined,
+      createdBy: '',
+      createdAt: '',
+      expiresAt: invite.expiresAt
+    }
+    inviteStudents.value = invite.students.map((s) => s.username)
+  } else if (result.message === t('api.codes.INVALID_INVITE_CODE')) {
+    inviteCodeStatus.value = 'invalid'
+  } else {
+    // Can't tell now (e.g. too many tries, no connection): the server checks it on register
+    inviteCodeStatus.value = 'idle'
+    if (result.message) toast(result.message, 'error')
+  }
+}
+
 function onInviteCodeInput() {
   const code = inviteCodeInput.value.trim().toUpperCase()
-  if (!code || backend) {
+  // Only validate when code looks complete (e.g. SS-TCH-XXXX = 11 chars)
+  if (!code || code.length < 8) {
     inviteCodeStatus.value = 'idle'
     validatedInvite.value = null
+    inviteStudents.value = null
+    previewing = ''
     return
   }
-  // Only validate when code looks complete (e.g. SS-TCH-XXXX = 11 chars)
-  if (code.length < 8) {
-    inviteCodeStatus.value = 'idle'
+  if (backend) {
     validatedInvite.value = null
+    inviteStudents.value = null
+    void previewWithBackend(code)
     return
   }
   const result = authStore.validateInviteCode(code)
@@ -272,12 +315,22 @@ async function registerWithBackend() {
     toast(t('auth.validation.selectChurch'), 'error')
     return
   }
+  const parent = validatedInvite.value?.role === 'parent'
+  if (
+    parent &&
+    (inviteStudents.value?.length ?? 0) > 0 &&
+    registerForm.childUsernames.length === 0
+  ) {
+    toast(t('auth.validation.parentBindStudent'), 'error')
+    return
+  }
   const result = await authStore.signUp({
     username: registerForm.username,
     password: registerForm.password,
     church: registerForm.church,
     email: registerForm.email,
-    inviteCode
+    inviteCode,
+    childUsernames: parent ? registerForm.childUsernames : undefined
   })
   if (!result.success) {
     toast(result.message, 'error')

@@ -53,6 +53,8 @@ import { normalizeLecturerTitle } from '@/utils/lecturerTitle'
 import { translate as t } from '@/i18n'
 import { listenSessionProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
+import { assignOnServer, fetchAssignments, unassignOnServer } from '@/stores/parts/careBackend'
+import { ApiError } from '@/utils/api'
 
 export type { SaveResult } from '@/stores/parts/results'
 
@@ -447,6 +449,49 @@ export const useCoursesStore = defineStore('courses', () => {
     return userRestrictions.includes(page)
   }
 
+  // ── Care, with the backend (step 3; utils/backendMode.ts) ─────────────────
+  // The server decides who may assign whom; its answer replaces what this browser keeps.
+
+  /** A failed call as a result for the page; anything unexpected is rethrown */
+  function failure(err: unknown): { success: false; message: string } {
+    if (err instanceof ApiError) return { success: false, message: err.message }
+    throw err
+  }
+
+  /** Replace the caretakers kept here with the server's (for the students this person may see) */
+  async function loadAssignments(): Promise<{ success: boolean; message: string }> {
+    try {
+      studentTeacherDb.value = await fetchAssignments()
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  /** assignStudentCaretaker() / removeStudentCaretaker() on the server; `username` empty removes */
+  async function setCaretakerOnServer(
+    studentUsername: string,
+    role: AssignedCaretakerRole,
+    username: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      if (username) {
+        const saved = await assignOnServer(studentUsername, role, username)
+        studentTeacherDb.value[studentUsername] = {
+          teacher: saved.teacher ?? undefined,
+          pastor: saved.pastor ?? undefined
+        }
+      } else {
+        await unassignOnServer(studentUsername, role)
+        const current = studentTeacherDb.value[studentUsername]
+        if (current) delete current[role]
+      }
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
   // Student-Teacher care actions
   function assignStudentCaretaker(
     studentUsername: string,
@@ -648,6 +693,8 @@ export const useCoursesStore = defineStore('courses', () => {
     isPageRestricted,
     assignStudentCaretaker,
     removeStudentCaretaker,
+    loadAssignments,
+    setCaretakerOnServer,
     getStudentCaretaker,
     isStudentCaredBy,
     releaseCaretaker,

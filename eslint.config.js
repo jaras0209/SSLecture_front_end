@@ -85,6 +85,6 @@ export default [
 
   // Files to ignore
   {
-    ignores: ['dist/**', 'node_modules/**', '**/*.d.ts', 'coverage/**']
+    ignores: ['dist/**', 'dist-backend/**', 'node_modules/**', '**/*.d.ts', 'coverage/**']
   }
 ]

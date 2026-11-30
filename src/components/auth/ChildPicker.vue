@@ -27,13 +27,19 @@ import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { membersOf } from '@/utils/scope'
 
-const props = defineProps<{ church: string }>()
+const props = defineProps<{
+  church: string
+  /** The students to choose from, when given (with the backend: from the invite code's preview) */
+  options?: string[]
+}>()
 const selected = defineModel<string[]>({ required: true })
 
 const authStore = useAuthStore()
 
 /** The church's student accounts */
-const students = computed(() => membersOf(authStore.usersDb, 'student', props.church))
+const students = computed(
+  () => props.options ?? membersOf(authStore.usersDb, 'student', props.church)
+)
 
 defineExpose({ students })
 </script>

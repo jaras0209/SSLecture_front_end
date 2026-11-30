@@ -27,6 +27,15 @@ import {
   updateAccountOnServer,
   type CleanupCounts
 } from '@/stores/parts/adminBackend'
+import {
+  bindOnServer,
+  fetchMembers,
+  memberRecord,
+  previewInviteOnServer,
+  setGenderOnServer,
+  unbindOnServer,
+  type InvitePreview
+} from '@/stores/parts/careBackend'
 import { usesBackend } from '@/utils/backendMode'
 import { ApiError, clearTokens, hasTokens } from '@/utils/api'
 
@@ -581,6 +590,8 @@ export const useAuthStore = defineStore('auth', () => {
     church?: string
     email?: string
     inviteCode?: string
+    /** A parent's children to bind (with a parent invite code) */
+    childUsernames?: string[]
   }): Promise<AuthResult> {
     if (!usesBackend()) {
       return register(
@@ -756,6 +767,66 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // ── Care, with the backend (step 3) ───────────────────────────────────────
+  // Teachers, pastors and parents see the accounts the server says they may (GET /users), kept in
+  // usersDb so the pages' lists and rules work as before.
+
+  /** Replace the accounts kept here with the ones the server lets this person see */
+  async function loadVisibleAccounts(): Promise<AuthResult> {
+    try {
+      const members = await fetchMembers()
+      usersDb.value = Object.fromEntries(members.map((m) => [m.username, memberRecord(m)]))
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  /** bindChild() / unbindChild() on the server (a pastor of the church, or an admin) */
+  async function setChildBinding(
+    parent: string,
+    student: string,
+    bound: boolean
+  ): Promise<AuthResult> {
+    try {
+      const { children } = bound
+        ? await bindOnServer(parent, student)
+        : await unbindOnServer(parent, student)
+      const account = usersDb.value[parent]
+      if (account) account.childUsernames = children
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  /**
+   * setGender() on the server (a pastor of the church). `mentorMismatch`: a mentor can no longer
+   * see a student they mentor, so the pastor should assign another.
+   */
+  async function setGenderOnServerAction(
+    username: string,
+    gender: Gender | undefined
+  ): Promise<AuthResult & { mentorMismatch?: boolean }> {
+    try {
+      const result = await setGenderOnServer(username, gender)
+      const account = usersDb.value[username]
+      if (account) account.gender = result.gender ?? undefined
+      return { success: true, message: '', mentorMismatch: result.mentorMismatch }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  /** What an invite code gives before registering (and a parent code's students to bind) */
+  async function previewInviteCode(code: string): Promise<AuthResult & { invite?: InvitePreview }> {
+    try {
+      return { success: true, message: '', invite: await previewInviteOnServer(code) }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
   /** Bring the signed-in user up to date with the server (role or profile changed elsewhere) */
   async function refreshCurrentUser(): Promise<void> {
     if (!usesBackend() || !currentUser.value) return
@@ -885,6 +956,10 @@ export const useAuthStore = defineStore('auth', () => {
     saveProfile,
     refreshCurrentUser,
     loadAccounts,
+    loadVisibleAccounts,
+    setChildBinding,
+    setGenderOnServer: setGenderOnServerAction,
+    previewInviteCode,
     loadInviteCodes,
     adminCreateAccount,
     adminUpdateAccount,

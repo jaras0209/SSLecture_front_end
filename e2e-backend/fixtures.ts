@@ -63,6 +63,26 @@ export class Api {
     const { status } = await this.call('GET', '/admin/users?pageSize=1', undefined, adminToken)
     return status === 200
   }
+
+  /** Whether the backend has the care API (step 3: who sees whom, mentors, parents) */
+  async hasCareApi(token: string): Promise<boolean> {
+    const { status } = await this.call('GET', '/users', undefined, token)
+    return status === 200
+  }
+
+  /** Register a student of 愛與話語 and give them a gender (as an admin) */
+  async student(prefix: string, gender: 'male' | 'female', adminToken: string): Promise<string> {
+    const username = newUsername(prefix)
+    await this.register(username)
+    const { status, json } = await this.call(
+      'PUT',
+      `/users/${username}/gender`,
+      { gender },
+      adminToken
+    )
+    expect(status, JSON.stringify(json)).toBe(200)
+    return username
+  }
 }
 
 export const test = base.extend<{ api: Api }>({

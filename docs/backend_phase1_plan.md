@@ -47,9 +47,10 @@
 | 步驟 | 後端 | 前端改接 |
 |------|------|----------|
 | 0 專案骨架 | 完成。資料庫由 PostgreSQL ＋ H2 改為 MySQL 8.4、資料庫規則的錯誤回傳對應的錯誤碼，已合併進後端的 main（CI 在 MySQL 8.4 通過） | 以瀏覽器對真正的後端測試（`e2e-backend/`，CI 的 `backend-e2e.yml`） |
-| 1 登入與帳號 | 大致完成：登入、註冊、換發 Token、登出、重設密碼、`GET` / `PATCH /auth/me`、嘗試次數限制、記住我、`token_version` | 完成：登入、註冊、登出、Token 換發、修改密碼、個人資料（`VITE_DEMO_MODE=false` 時，見 `src/utils/backendMode.ts`）。尚未：家長註冊時綁定孩子（等步驟 3）、社群登入（第二階段） |
+| 1 登入與帳號 | 大致完成：登入、註冊、換發 Token、登出、重設密碼、`GET` / `PATCH /auth/me`、嘗試次數限制、記住我、`token_version` | 完成：登入、註冊、登出、Token 換發、修改密碼、個人資料（`VITE_DEMO_MODE=false` 時，見 `src/utils/backendMode.ts`）。家長以邀請碼註冊時選擇孩子（步驟 3）。尚未：社群登入（第二階段） |
 | 2 管理員與邀請碼 | 完成：`/admin/users`（列表、建立、改角色與清理、重設密碼、性別、停用）、`/admin/invite-codes`（列表、產生、作廢），已合併進後端的 main | 完成：管理員頁面的帳號列表、建立、改角色、性別、重設密碼、刪除，以及邀請碼，接上後端時改呼叫 API（`src/stores/parts/adminBackend.ts`）。頁面存取限制、教會概況仍在瀏覽器裡（第二階段） |
-| 3–5 | 尚未開始 | 尚未開始 |
+| 3 性別、關懷配對與家長綁定 | 完成：可見範圍規則集中在 `care/Visibility.java`；`GET /users`、`/assignments`（列表、查詢、設定、移除）、家長綁定、`PUT /users/:username/gender`、`POST /auth/invite-codes/preview`、家長註冊時綁定孩子。`GET /assignments/teacher/:t/students` 需要聽課進度，延到步驟 4 | 完成：教師、牧者、家長頁面的名冊與配對從伺服器載入（`src/stores/parts/careBackend.ts`）；指派輔導教師、接手學員、家長綁定、性別改呼叫 API；註冊時預覽邀請碼並選擇孩子。瀏覽器測試：`e2e-backend/care.backend.ts` |
+| 4–5 | 尚未開始 | 尚未開始 |
 
 ### 步驟 0：專案骨架
 

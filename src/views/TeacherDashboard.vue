@@ -235,9 +235,23 @@ import { DEFAULT_CHURCH } from '@/types/auth'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
 import { useMyLectures } from '@/composables/useMyLectures'
+import { usesBackend } from '@/utils/backendMode'
+import { useToast } from '@/composables/useToast'
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
+const { toast } = useToast()
+
+// With the backend (utils/backendMode.ts): the accounts and caretakers this person may see
+// come from the server
+if (usesBackend()) {
+  void Promise.all([authStore.loadVisibleAccounts(), coursesStore.loadAssignments()]).then(
+    (results) => {
+      const failed = results.find((r) => !r.success)
+      if (failed) toast(failed.message, 'error')
+    }
+  )
+}
 const bookingsStore = useBookingsStore()
 const { tDateTime } = useI18nHelper()
 const { studentsList } = useStudentList()
@@ -312,19 +326,33 @@ watch(
 )
 
 // Actions
-function manageStudent(studentUsername: string) {
+async function manageStudent(studentUsername: string) {
   if (authStore.currentUser) {
     const role = authStore.currentUser.role
     if (role === 'teacher' || role === 'pastor') {
+      if (usesBackend()) {
+        const result = await coursesStore.setCaretakerOnServer(
+          studentUsername,
+          role,
+          authStore.currentUser.username
+        )
+        if (!result.success) toast(result.message, 'error')
+        return
+      }
       coursesStore.assignStudentCaretaker(studentUsername, role, authStore.currentUser.username)
     }
   }
 }
 
-function unmanageStudent(studentUsername: string) {
+async function unmanageStudent(studentUsername: string) {
   if (authStore.currentUser) {
     const role = authStore.currentUser.role
     if (role === 'teacher' || role === 'pastor') {
+      if (usesBackend()) {
+        const result = await coursesStore.setCaretakerOnServer(studentUsername, role, '')
+        if (!result.success) toast(result.message, 'error')
+        return
+      }
       coursesStore.removeStudentCaretaker(studentUsername, role)
     }
   }

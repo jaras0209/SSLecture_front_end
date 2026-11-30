@@ -49,9 +49,11 @@ test.describe('signing in with the backend', () => {
     await page.locator('.logout-btn').click()
     await expect(page).toHaveURL(/\/login/)
     expect((await storedTokens(page)).refresh).toBeNull()
-    // The old refresh token no longer gets a new sign-in
-    const { status } = await api.call('POST', '/auth/refresh', { refreshToken: refresh })
-    expect(status).toBe(401)
+    // The old refresh token no longer gets a new sign-in (the page may reach the login page
+    // before the server has finished ending it)
+    await expect
+      .poll(async () => (await api.call('POST', '/auth/refresh', { refreshToken: refresh })).status)
+      .toBe(401)
   })
 
   test('registers a new student, who is signed in afterwards', async ({ page, api }) => {

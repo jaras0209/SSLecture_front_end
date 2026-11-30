@@ -145,7 +145,7 @@
                             student: stdUsername
                           })
                         "
-                        @click="authStore.unbindChild(pa, stdUsername)"
+                        @click="unbindParent(pa, stdUsername)"
                       >
                         ×
                       </button>
@@ -328,10 +328,13 @@ import type { ProgressRecord } from '@/stores/courses'
 import { avatarSrc, defaultAvatarUrl, useFallbackAvatar } from '@/utils/avatar'
 import { canMentor, membersOf } from '@/utils/scope'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
+import { usesBackend } from '@/utils/backendMode'
+import { useToast } from '@/composables/useToast'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
+const { toast } = useToast()
 
 const pastorChurch = computed(() => authStore.currentUser?.church || '')
 
@@ -411,9 +414,26 @@ function getTeacherManagedStudents(teacherUsername: string): string[] {
   return coursesStore.getStudentsManagedByTeacher(teacherUsername)
 }
 
-function onSetCaretaker(studentUsername: string, role: 'teacher', value: string) {
+/** With the backend (utils/backendMode.ts) the server checks and keeps these changes */
+const backend = usesBackend()
+
+async function onSetCaretaker(studentUsername: string, role: 'teacher', value: string) {
+  if (backend) {
+    const result = await coursesStore.setCaretakerOnServer(studentUsername, role, value)
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
   if (value) coursesStore.assignStudentCaretaker(studentUsername, role, value)
   else coursesStore.removeStudentCaretaker(studentUsername, role)
+}
+
+async function unbindParent(parent: string, studentUsername: string) {
+  if (backend) {
+    const result = await authStore.setChildBinding(parent, studentUsername, false)
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
+  authStore.unbindChild(parent, studentUsername)
 }
 
 /** e.g. "王媽媽「Mom」" */
@@ -428,9 +448,16 @@ function unboundParents(studentUsername: string): string[] {
   return pastorChurchParents.value.filter((pa) => !bound.includes(pa))
 }
 
-function onBindParent(studentUsername: string, select: HTMLSelectElement) {
-  if (select.value) authStore.bindChild(select.value, studentUsername)
+async function onBindParent(studentUsername: string, select: HTMLSelectElement) {
+  const parent = select.value
   select.value = ''
+  if (!parent) return
+  if (backend) {
+    const result = await authStore.setChildBinding(parent, studentUsername, true)
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
+  authStore.bindChild(parent, studentUsername)
 }
 </script>
 

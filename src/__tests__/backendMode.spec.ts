@@ -18,6 +18,9 @@ import AdminUserTable from '@/components/admin/AdminUserTable.vue'
 import AdminCreateUserPanel from '@/components/admin/AdminCreateUserPanel.vue'
 import AdminInviteCodes from '@/components/admin/AdminInviteCodes.vue'
 import AdminDashboard from '@/views/AdminDashboard.vue'
+import TeacherDashboard from '@/views/TeacherDashboard.vue'
+import TeacherPastorOverview from '@/components/teacher/TeacherPastorOverview.vue'
+import { useCoursesStore } from '@/stores/courses'
 import App from '@/App.vue'
 import router from '@/router'
 import i18n from '@/i18n'
@@ -74,9 +77,13 @@ describe('signing in and registering with the backend', () => {
       auth.currentUser = { username: 'new.teacher', role: 'teacher', loginMethod: 'credentials' }
       return { success: true, message: '註冊成功！' }
     })
+    // The preview can't answer now (no connection): the server checks the code on register
+    const preview = vi.spyOn(auth, 'previewInviteCode').mockReturnValue(refused('無法連線'))
     await wrapper.find('#reg-invite-code').setValue('ss-tch-abcd2345')
     await wrapper.find('#reg-invite-code').trigger('input')
-    // Not checked here: the server sets the role and church
+    await flushPromises()
+    expect(preview).toHaveBeenCalledWith('SS-TCH-ABCD2345')
+    expect(toastTexts()).toContain('無法連線')
     expect(wrapper.text()).toContain(t('auth.register.inviteCheckedOnSubmit'))
     expect(wrapper.text()).toContain(t('auth.register.roleFromInvite'))
     await wrapper.find('#reg-username').setValue('new.teacher')
@@ -87,6 +94,52 @@ describe('signing in and registering with the backend', () => {
       expect.objectContaining({ username: 'new.teacher', inviteCode: 'SS-TCH-ABCD2345' })
     )
     expect(toastTexts()).toContain('註冊成功！')
+  })
+
+  it("a parent code shows the role from the server and asks for one of the code's students", async () => {
+    const { wrapper } = mountWith(RegisterForm)
+    const auth = useAuthStore()
+    const signUp = vi.spyOn(auth, 'signUp').mockReturnValue(done())
+    vi.spyOn(auth, 'previewInviteCode').mockImplementation(async (code) =>
+      code === 'SS-PAR-ABCD2345'
+        ? {
+            success: true,
+            message: '',
+            invite: {
+              role: 'parent',
+              church: '主大明',
+              expiresAt: '2026-12-07T00:00:00Z',
+              students: [{ username: 'kid.one', displayName: null }]
+            }
+          }
+        : { success: false, message: t('api.codes.INVALID_INVITE_CODE') }
+    )
+    const enter = async (code: string) => {
+      await wrapper.find('#reg-invite-code').setValue(code)
+      await wrapper.find('#reg-invite-code').trigger('input')
+      await flushPromises()
+    }
+    await enter('ss-par-wrong999')
+    expect(wrapper.text()).toContain(t('auth.register.inviteInvalidHint'))
+    expect(wrapper.text()).not.toContain(t('auth.register.roleFromInvite'))
+
+    await enter('ss-par-abcd2345')
+    expect(wrapper.text()).not.toContain(t('auth.register.inviteCheckedOnSubmit'))
+    const children = wrapper.findAll('input[type="checkbox"]')
+    expect(children.map((c) => c.attributes('value'))).toEqual(['kid.one'])
+    await wrapper.find('#reg-username').setValue('mom')
+    await wrapper.find('#reg-password').setValue('Abc123!x')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(signUp).not.toHaveBeenCalled()
+    expect(toastTexts()).toContain(t('auth.validation.parentBindStudent'))
+
+    await children[0].setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(signUp).toHaveBeenCalledWith(
+      expect.objectContaining({ inviteCode: 'SS-PAR-ABCD2345', childUsernames: ['kid.one'] })
+    )
   })
 
   it("registering shows the server's refusal", async () => {
@@ -289,9 +342,98 @@ describe('admin pages with the backend', () => {
     expect(update).toHaveBeenCalledWith('student', { gender: 'female' })
     expect(toastTexts()).toContain('只有學員與教師需要設定性別')
 
+    // Anyone else: PUT /users/:username/gender, which says when a mentor no longer fits
     auth.currentUser = { username: 'pastor', role: 'pastor', loginMethod: 'credentials' }
+    const setGender = vi
+      .spyOn(auth, 'setGenderOnServer')
+      .mockResolvedValueOnce({ success: true, message: '', mentorMismatch: true })
+      .mockResolvedValueOnce({ success: false, message: '權限不足' })
     await wrapper.find('select').setValue('male')
-    expect(auth.usersDb.student.gender).toBe('male')
+    await flushPromises()
+    expect(setGender).toHaveBeenCalledWith('student', 'male')
+    expect(toastTexts()).toContain(t('care.mentorMismatchAfterGender'))
+    await wrapper.find('select').setValue('')
+    await flushPromises()
+    expect(setGender).toHaveBeenLastCalledWith('student', undefined)
+    expect(toastTexts()).toContain('權限不足')
+  })
+})
+
+describe('care pages with the backend', () => {
+  const PASTOR = { username: 'pastor', role: 'pastor', loginMethod: 'credentials' } as const
+
+  it('the teacher dashboard loads who this person may see, and says when it cannot', async () => {
+    let loads: ReturnType<typeof vi.fn>[] = []
+    const { wrapper } = mountPrepared(TeacherDashboard, () => {
+      const auth = useAuthStore()
+      auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
+      loads = [
+        vi.spyOn(auth, 'loadVisibleAccounts').mockReturnValue(done()),
+        vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(refused('連線失敗'))
+      ] as unknown as ReturnType<typeof vi.fn>[]
+    })
+    await flushPromises()
+    for (const load of loads) expect(load).toHaveBeenCalled()
+    expect(toastTexts()).toContain('連線失敗')
+    wrapper.unmount()
+  })
+
+  it('a teacher takes a student into and out of care on the server', async () => {
+    const { wrapper } = mountPrepared(TeacherDashboard, () => {
+      const auth = useAuthStore()
+      auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
+      vi.spyOn(auth, 'loadVisibleAccounts').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
+    })
+    const set = vi
+      .spyOn(useCoursesStore(), 'setCaretakerOnServer')
+      .mockReturnValueOnce(done())
+      .mockReturnValueOnce(refused('無法查看這位學員'))
+    await vi.waitFor(() =>
+      expect(wrapper.findComponent({ name: 'TeacherStudentList' }).exists()).toBe(true)
+    )
+    const list = wrapper.findComponent({ name: 'TeacherStudentList' })
+    list.vm.$emit('manage-student', 'student')
+    await flushPromises()
+    expect(set).toHaveBeenCalledWith('student', 'teacher', 'teacher')
+    list.vm.$emit('unmanage-student', 'student')
+    await flushPromises()
+    expect(set).toHaveBeenLastCalledWith('student', 'teacher', '')
+    expect(toastTexts()).toContain('無法查看這位學員')
+    wrapper.unmount()
+  })
+
+  it('a pastor assigns mentors and binds parents on the server', async () => {
+    const { wrapper } = mountPrepared(TeacherPastorOverview, () => {
+      const auth = useAuthStore()
+      auth.currentUser = { ...PASTOR, church: auth.usersDb.pastor.church }
+      auth.usersDb.p2 = { passwordHash: '', role: 'parent', church: auth.usersDb.pastor.church }
+    })
+    const auth = useAuthStore()
+    const setCaretaker = vi
+      .spyOn(useCoursesStore(), 'setCaretakerOnServer')
+      .mockReturnValue(refused('無法查看這位學員'))
+    const bind = vi
+      .spyOn(auth, 'setChildBinding')
+      .mockReturnValueOnce(done())
+      .mockReturnValue(refused('不同教會'))
+    await flushPromises()
+    const row = wrapper
+      .findAll('.match-table tbody tr')
+      .find((tr) => tr.text().includes('student'))!
+    await row.findAll('select:not(.gender-select)')[0].setValue('')
+    await flushPromises()
+    expect(setCaretaker).toHaveBeenCalledWith('student', 'teacher', '')
+    expect(toastTexts()).toContain('無法查看這位學員')
+
+    await row.find('.parent-bindings select').setValue('p2')
+    await row.find('.parent-bindings select').trigger('change')
+    await flushPromises()
+    expect(bind).toHaveBeenCalledWith('p2', 'student', true)
+    await row.find('.parent-chip-remove').trigger('click')
+    await flushPromises()
+    expect(bind).toHaveBeenLastCalledWith('parent', 'student', false)
+    expect(toastTexts()).toContain('不同教會')
   })
 })
 
