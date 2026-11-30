@@ -2,7 +2,9 @@
   <section class="admin-section glass-panel mt-6" aria-labelledby="backup-title">
     <div class="section-header">
       <h3 id="backup-title" aria-level="2">💾 {{ $t('admin.backup.title') }}</h3>
-      <p class="section-desc">{{ $t('admin.backup.desc') }}</p>
+      <p class="section-desc">
+        {{ backend ? $t('admin.backup.descBackend') : $t('admin.backup.desc') }}
+      </p>
     </div>
 
     <p class="backup-last" :class="{ overdue }">
@@ -59,6 +61,13 @@ import {
   restoreBackup
 } from '@/utils/backup'
 import { noteSignOutReason } from '@/utils/session'
+import { usesBackend } from '@/utils/backendMode'
+
+/**
+ * With the backend the accounts, caretakers and invite codes are on the server: the backup has
+ * only what is still kept in this browser, and restoring leaves the server's data as it is
+ */
+const backend = usesBackend()
 
 const emit = defineEmits<{
   /** Restored: the page must reload to read the restored data (App does it) */
@@ -126,10 +135,12 @@ async function importFile() {
   }
   const { backup } = parsed
   const ok = await confirm(
-    t('admin.backup.confirmRestore', {
-      date: tDateTime(backup.exportedAt),
-      n: accountCount(backup)
-    })
+    backend
+      ? t('admin.backup.confirmRestoreBackend', { date: tDateTime(backup.exportedAt) })
+      : t('admin.backup.confirmRestore', {
+          date: tDateTime(backup.exportedAt),
+          n: accountCount(backup)
+        })
   )
   if (!ok) return
 
@@ -139,7 +150,7 @@ async function importFile() {
   }
   // Everyone signs in again against the restored accounts
   noteSignOutReason('restored')
-  authStore.logout()
+  void authStore.signOut()
   emit('restored')
 }
 </script>

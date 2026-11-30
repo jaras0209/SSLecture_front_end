@@ -787,7 +787,9 @@
         "stale": "It's been {days} days since the last backup. Export one regularly so nothing is lost.",
         "goto": "Go to backup",
         "later": "Remind me later"
-      }
+      },
+      "descBackend": "Accounts, caretakers and invite codes are kept on the server and backed up with the backend's database, not in this backup file. Everything else (listening records, the Shining project, bookings…) is still only in this computer's browser: keep exporting backups regularly.",
+      "confirmRestoreBackend": "Replace the listening records, Shining projects, bookings and other data on this computer with this backup (exported {date})? The current data will be overwritten and can't be recovered. Accounts, caretakers and invite codes are on the server and are not restored from the file. You will need to sign in again."
     }
   },
   "roleLabel": {

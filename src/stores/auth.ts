@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch, nextTick } from 'vue'
 import { safeGet, safeSet, safeRemove, onStorageChange } from '@/utils/storage'
-import { persistToStorage, persistUnlessBackend } from '@/utils/persist'
+import { persistUnlessBackend } from '@/utils/persist'
 import { nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { randomPassword } from '@/utils/id'
 import { translate as t } from '@/i18n'
@@ -226,7 +226,9 @@ export const useAuthStore = defineStore('auth', () => {
   // database keeps deleted accounts as inactive rows, which keeps their names taken the same way.)
 
   const retiredUsernames = ref<string[]>(
-    safeGet<string[]>('superstart_retired_usernames', [], { clearOnError: true })
+    usesBackend()
+      ? []
+      : safeGet<string[]>('superstart_retired_usernames', [], { clearOnError: true })
   )
 
   /** Names that still have records but no account: deleted before names were retired */
@@ -253,7 +255,7 @@ export const useAuthStore = defineStore('auth', () => {
   const unclaimed = namesWithRecordsButNoAccount()
   if (unclaimed.length) retiredUsernames.value.push(...unclaimed)
 
-  persistToStorage(retiredUsernames, 'superstart_retired_usernames')
+  persistUnlessBackend(retiredUsernames, 'superstart_retired_usernames')
 
   /**
    * Delete an account. Its records stay as history, and its username stays taken.

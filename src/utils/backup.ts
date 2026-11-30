@@ -9,6 +9,7 @@
  * 只包含資料本身；登入狀態、登入期限、語言偏好屬於這台裝置，不在備份裡。
  */
 import { flushPersistence, saveAllPersisted } from '@/utils/persist'
+import { usesBackend } from '@/utils/backendMode'
 
 /** Every key that holds data, as the stores save it */
 export const BACKUP_KEYS = [
@@ -31,6 +32,23 @@ export const BACKUP_KEYS = [
 
 export type BackupKey = (typeof BACKUP_KEYS)[number]
 
+/**
+ * What the server keeps when the backend is used (utils/backendMode.ts): the stores hold it in
+ * memory only (persistUnlessBackend), so it is not in this browser to back up, and restoring it
+ * here would do nothing. The backend's database is backed up instead.
+ */
+export const SERVER_KEYS: readonly BackupKey[] = [
+  'superstart_users_db',
+  'superstart_retired_usernames',
+  'superstart_invite_codes',
+  'superstart_student_teacher_db'
+]
+
+/** The keys this browser backs up and restores: all of them in the demo */
+export function localKeys(): readonly BackupKey[] {
+  return usesBackend() ? BACKUP_KEYS.filter((k) => !SERVER_KEYS.includes(k)) : BACKUP_KEYS
+}
+
 const APP = 'sslecture'
 /** Bumped when the stored data changes shape in a way older versions can't read */
 export const BACKUP_VERSION = 1
@@ -39,6 +57,8 @@ export interface Backup {
   app: typeof APP
   version: number
   exportedAt: string
+  /** Made with the backend: the server's data (SERVER_KEYS) is not in it */
+  withoutServerData?: true
   data: Partial<Record<BackupKey, unknown>>
 }
 
@@ -85,7 +105,7 @@ export function backupOverdue(now = Date.now()): boolean {
 export function createBackup(now = new Date()): Backup {
   saveAllPersisted()
   const data: Backup['data'] = {}
-  for (const key of BACKUP_KEYS) {
+  for (const key of localKeys()) {
     const raw = localStorage.getItem(key)
     if (raw === null) continue
     try {
@@ -94,7 +114,9 @@ export function createBackup(now = new Date()): Backup {
       /* unreadable: the store resets it on load anyway */
     }
   }
-  return { app: APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data }
+  const backup: Backup = { app: APP, version: BACKUP_VERSION, exportedAt: now.toISOString(), data }
+  if (usesBackend()) backup.withoutServerData = true
+  return backup
 }
 
 /** The file name for a backup, e.g. sslecture-backup-2026-11-10-0930.json (local time) */
@@ -128,7 +150,10 @@ export function parseBackup(
     if (!(BACKUP_KEYS as readonly string[]).includes(key)) return { ok: false, problem: 'badData' }
     if (value === null || typeof value !== 'object') return { ok: false, problem: 'badData' }
   }
-  if (!data.superstart_users_db) return { ok: false, problem: 'badData' } // no accounts at all
+  // No accounts at all (unless it was made with the backend, which keeps them)
+  if (!data.superstart_users_db && b.withoutServerData !== true) {
+    return { ok: false, problem: 'badData' }
+  }
   return { ok: true, backup: b as Backup }
 }
 
@@ -144,9 +169,10 @@ export function accountCount(backup: Backup): number {
  */
 export function restoreBackup(backup: Backup): boolean {
   flushPersistence()
-  const before = new Map(BACKUP_KEYS.map((key) => [key, localStorage.getItem(key)]))
+  const keys = localKeys()
+  const before = new Map(keys.map((key) => [key, localStorage.getItem(key)]))
   try {
-    for (const key of BACKUP_KEYS) {
+    for (const key of keys) {
       const value = backup.data[key]
       if (value === undefined) localStorage.removeItem(key)
       else localStorage.setItem(key, JSON.stringify(value))

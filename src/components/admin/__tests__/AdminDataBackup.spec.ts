@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import AdminDataBackup from '@/components/admin/AdminDataBackup.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useCoursesStore } from '@/stores/courses'
 import { resolveConfirm, useToastProvider } from '@/composables/useToast'
 import { createBackup, lastBackupAt } from '@/utils/backup'
 import { takeSignOutReason } from '@/utils/session'
@@ -111,5 +112,36 @@ describe('AdminDataBackup', () => {
     expect(wrapper.find('label[for="backup-file"]').text()).toBe(t('admin.backup.import'))
     expect(input.attributes('aria-describedby')).toBe('backup-import-hint')
     expect(input.attributes('tabindex')).toBeUndefined()
+  })
+
+  it('with the backend, says the server keeps the accounts and restores the rest', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'false')
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ success: true, data: null })))
+    )
+    try {
+      localStorage.clear()
+      const { wrapper } = mountAsAdmin()
+      expect(wrapper.text()).toContain(t('admin.backup.descBackend'))
+      useCoursesStore().progressDb = { kid: {} }
+      const backup = createBackup(new Date('2026-11-01T02:00:00Z'))
+      expect(backup.data.superstart_progress_db).toEqual({ kid: {} })
+      expect(backup.data).not.toHaveProperty('superstart_users_db')
+
+      await choose(wrapper, JSON.stringify(backup))
+      const { confirmState } = useToastProvider()
+      expect(confirmState.value.message).toContain(
+        t('admin.backup.confirmRestoreBackend', { date: '' }).slice(0, 8)
+      )
+      resolveConfirm(true)
+      await flushPromises()
+      expect(stored('superstart_progress_db')).toEqual({ kid: {} })
+      expect(wrapper.emitted('restored')).toHaveLength(1)
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+    }
   })
 })

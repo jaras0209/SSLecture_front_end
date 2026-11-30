@@ -2152,6 +2152,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes` 由伺服器取得，
 **只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
 以前留在瀏覽器的這三項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
+管理員的「資料備份」因此只匯出、還原其他仍在瀏覽器的資料（`src/utils/backup.ts` 的 `SERVER_KEYS`），並在畫面上說明。
 
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
 `superstart_lang`（語言）、`superstart_last_backup_at`（上次備份時間）；`superstart_user` 改由 `GET /auth/me` 取得。

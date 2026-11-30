@@ -11,6 +11,7 @@ import {
   createBackup,
   parseBackup,
   restoreBackup,
+  SERVER_KEYS,
   type Backup
 } from '@/utils/backup'
 import { persistToStorage } from '@/utils/persist'
@@ -167,6 +168,43 @@ describe('backup', () => {
       ]
     ])('refuses %s', (_name, text, problem) => {
       expect(parseBackup(text)).toEqual({ ok: false, problem })
+    })
+  })
+
+  describe('with the backend', () => {
+    beforeEach(() => {
+      vi.stubEnv('VITE_DEMO_MODE', 'false')
+      vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    })
+    afterEach(() => vi.unstubAllEnvs())
+
+    it('leaves out what the server keeps, and says so', () => {
+      // Left over from before; the server has the accounts now
+      set('superstart_users_db', users)
+      set('superstart_invite_codes', { X: {} })
+      set('superstart_progress_db', { student: {} })
+      const backup = createBackup(new Date('2026-11-10T01:30:00Z'))
+      expect(backup.withoutServerData).toBe(true)
+      expect(backup.data.superstart_progress_db).toEqual({ student: {} })
+      for (const key of SERVER_KEYS) expect(backup.data, key).not.toHaveProperty(key)
+      expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup })
+    })
+
+    it("restores only what this browser keeps, and leaves the server's data out", () => {
+      const backup: Backup = {
+        app: 'sslecture',
+        version: BACKUP_VERSION,
+        exportedAt: '2026-11-10T01:30:00.000Z',
+        data: {
+          superstart_users_db: users,
+          superstart_student_teacher_db: { student: { teacher: 't' } },
+          superstart_progress_db: { student: { 'bible-01': {} } }
+        }
+      }
+      expect(restoreBackup(backup)).toBe(true)
+      expect(get('superstart_progress_db')).toEqual({ student: { 'bible-01': {} } })
+      expect(localStorage.getItem('superstart_users_db')).toBeNull()
+      expect(localStorage.getItem('superstart_student_teacher_db')).toBeNull()
     })
   })
 })

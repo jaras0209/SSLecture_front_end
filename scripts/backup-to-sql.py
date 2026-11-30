@@ -486,6 +486,9 @@ def main():
     args = parser.parse_args()
 
     backup = json.loads(Path(args.backup).read_text(encoding='utf-8'))
+    if backup.get('withoutServerData'):
+        sys.exit('這個備份檔是接上後端時匯出的：帳號、關懷配對與邀請碼已在後端的資料庫，不在檔案中，'
+                 '不能用來建立資料庫。請匯入示範站（全部資料都在瀏覽器時）匯出的備份檔')
     if backup.get('app') != 'sslecture' or backup.get('version') != 1 or 'superstart_users_db' not in backup.get('data', {}):
         sys.exit('這不是 SSLecture 的備份檔（或是較新的版本）')
     sql, problems, notes, counts = convert(backup, bcrypt_hasher())
