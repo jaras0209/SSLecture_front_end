@@ -126,8 +126,9 @@ describe('StudentDashboard', () => {
   })
 
   it('sums up progress and encourages accordingly', async () => {
-    const { wrapper } = await mountStudent()
-    const courses = useCoursesStore()
+    const { wrapper, pinia } = await mountStudent()
+    // The store this page uses (not whichever Pinia happens to be active)
+    const courses = useCoursesStore(pinia)
     const total = courses.courses.length
     const nums = () => wrapper.findAll('.summary-num').map((n) => n.text())
     expect(nums().slice(0, 2)).toEqual([`0/${total}`, '0%'])

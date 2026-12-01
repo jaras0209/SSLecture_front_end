@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { afterEach, vi } from 'vitest'
 /**
  * Shared helpers for component and composable tests.
  */
@@ -9,6 +9,22 @@ import { defineComponent, h, type Component } from 'vue'
 import i18n from '@/i18n'
 import { useToastProvider } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+
+/**
+ * Everything mountWith / mountPrepared mounted, unmounted after each test. A page left mounted
+ * keeps running: its on-demand parts load later and make its own Pinia the active one again, so
+ * the next test's useXxxStore() could get the old store (tests run in random order).
+ */
+const mounted: { unmount(): void }[] = []
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) {
+    try {
+      wrapper.unmount()
+    } catch {
+      /* the test unmounted it already */
+    }
+  }
+})
 
 /** A router with a single placeholder route, enough for components that call router.push('/') */
 export function testRouter(): Router {
@@ -38,6 +54,7 @@ export function mountWith<C extends Component>(
     ...options,
     global: { ...options.global, plugins: [...plugins, ...(options.global?.plugins ?? [])] }
   } as ComponentMountingOptions<C>)
+  mounted.push(wrapper)
   return { wrapper, pinia, router }
 }
 
@@ -56,6 +73,7 @@ export function mountPrepared<C extends Component>(
     ...options,
     global: { ...options.global, plugins: [...plugins, ...(options.global?.plugins ?? [])] }
   } as ComponentMountingOptions<C>)
+  mounted.push(wrapper)
   return { wrapper, pinia, router }
 }
 
