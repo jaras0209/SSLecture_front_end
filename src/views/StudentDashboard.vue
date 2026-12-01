@@ -137,11 +137,22 @@
       aria-labelledby="tab-sermons"
       class="dashboard-body no-print"
     >
-      <StudentCourseGrid
-        :selected-course-id="selectedCourse?.id"
-        @select-course="selectedCourse = $event"
+      <!-- With the backend: not "not recorded yet" before the server has answered -->
+      <CareLoadNotice
+        v-if="recordsState !== 'ready'"
+        :state="recordsState"
+        :loading-text="$t('student.records.loading')"
+        :failed-text="$t('student.records.loadFailed')"
+        class="glass-panel records-notice"
+        @reload="reloadRecords"
       />
-      <StudentCourseDetail :selected-course="selectedCourse" />
+      <template v-else>
+        <StudentCourseGrid
+          :selected-course-id="selectedCourse?.id"
+          @select-course="selectedCourse = $event"
+        />
+        <StudentCourseDetail :selected-course="selectedCourse" />
+      </template>
     </div>
 
     <!-- TAB 2: SS Shining Project Dashboard -->
@@ -186,7 +197,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Course } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
-import { usesBackend } from '@/utils/backendMode'
+import { useStudentRecords } from '@/composables/useStudentRecords'
+import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
 import type { FeedbackItem } from '@/components/student/StudentBookingList.vue'
@@ -214,17 +226,10 @@ const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const bookingsStore = useBookingsStore()
 
-// With the backend (utils/backendMode.ts): this student's listening records and the lecturers to
-// choose from come from the server
-if (usesBackend() && authStore.currentUser) {
-  void Promise.all([
-    coursesStore.loadProgress(authStore.currentUser.username),
-    coursesStore.loadLecturers()
-  ]).then((results) => {
-    const failed = results.find((r) => !r.success)
-    if (failed) toast(failed.message, 'error')
-  })
-}
+// With the backend (utils/backendMode.ts): this student's listening records, the replies to them
+// and the lecturers to choose from come from the server; the page says while they load
+const { state: recordsState, reload: reloadRecords } = useStudentRecords()
+void reloadRecords()
 
 // ─── Student Booking (for tab badge only - detail handled in StudentBookingList) ────
 
@@ -327,5 +332,11 @@ const overallProgressPercent = computed(() => {
 </script>
 
 <!-- Styles for this page only; and global ones that apply while it is shown (see the file) -->
-<style scoped src="./styles/StudentDashboard.css"></style>
+<style scoped src="./styles/StudentDashboard.css">
+.records-notice {
+  grid-column: 1 / -1;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+</style>
 <style src="./styles/StudentDashboard.page.css"></style>

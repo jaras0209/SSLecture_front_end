@@ -241,16 +241,20 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Caretakers' replies to a student's notes on a course (kept as history)
   const feedbackDb = ref<CourseFeedbackDb>(
-    safeGet<CourseFeedbackDb>('superstart_feedback_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<CourseFeedbackDb>('superstart_feedback_db', {}, { clearOnError: true })
   )
 
   // When each student last looked at the replies on each course (ISO time), for "new reply" marks
   const feedbackSeenDb = ref<Record<string, Record<string, string>>>(
-    safeGet<Record<string, Record<string, string>>>(
-      'superstart_feedback_seen_db',
-      {},
-      { clearOnError: true }
-    )
+    usesBackend()
+      ? {}
+      : safeGet<Record<string, Record<string, string>>>(
+          'superstart_feedback_seen_db',
+          {},
+          { clearOnError: true }
+        )
   )
 
   // ── One-time data migration on load ─────────────────────────────────────────
@@ -309,6 +313,8 @@ export const useCoursesStore = defineStore('courses', () => {
         if (now === before) return
         studentTeacherDb.value = {}
         progressDb.value = {}
+        feedbackDb.value = {}
+        feedbackSeenDb.value = {}
       }
     )
   }
@@ -323,9 +329,9 @@ export const useCoursesStore = defineStore('courses', () => {
 
   persistToStorage(teachingStatsDb, 'superstart_teaching_stats_db')
 
-  persistToStorage(feedbackDb, 'superstart_feedback_db')
+  persistUnlessBackend(feedbackDb, 'superstart_feedback_db')
 
-  persistToStorage(feedbackSeenDb, 'superstart_feedback_seen_db')
+  persistUnlessBackend(feedbackSeenDb, 'superstart_feedback_seen_db')
 
   // Groups of functions kept in their own files (src/stores/parts/); they share the state above
   const themesPart = createCourseThemes({

@@ -133,6 +133,8 @@ export type TeachingStatsDb = Record<string, TeachingStats>
 export interface CourseFeedback {
   id: string
   author: string // 回覆者帳號
+  /** 接上後端時由伺服器提供的回覆者名稱（學員的瀏覽器沒有教師的帳號資料） */
+  authorName?: string
   message: string
   createdAt: string // ISO 8601
 }

@@ -231,4 +231,110 @@ describe('listening records and lecturers with the backend', () => {
     expect((await courses.deleteLecturerOnServer('l-2')).success).toBe(false)
     expect(courses.lecturers.map((l) => l.id)).toEqual(['l-2'])
   })
+
+  it('loads replies and read marks, counts new ones, and marks them seen on the server', async () => {
+    routes['GET /progress/s1/feedback'] = () =>
+      ok({
+        username: 's1',
+        courses: {
+          'bible-01': [
+            {
+              id: 'f1',
+              author: 't',
+              authorName: '王老師',
+              message: '一',
+              createdAt: '2026-11-01T00:00:00Z'
+            },
+            {
+              id: 'f2',
+              author: 't',
+              authorName: '王老師',
+              message: '二',
+              createdAt: '2026-11-02T00:00:00.500Z'
+            }
+          ]
+        },
+        // the same instant as f1, written another way: still counts as seen
+        seenUpTo: { 'bible-01': '2026-11-01T00:00:00.000Z' }
+      })
+    routes['POST /progress/s1/bible-01/feedback/seen'] = () =>
+      ok({ courseId: 'bible-01', seenUpTo: '2026-11-02T00:00:00.500Z' })
+    const courses = useCoursesStore()
+    expect((await courses.loadFeedback('s1')).success).toBe(true)
+    expect(courses.getFeedback('s1', 'bible-01')[0]).toMatchObject({
+      authorName: '王老師',
+      createdAt: '2026-11-01T00:00:00.000Z'
+    })
+    expect(courses.unreadFeedback('s1', 'bible-01').map((f) => f.id)).toEqual(['f2'])
+    expect(courses.coursesWithUnreadFeedback('s1')).toEqual(['bible-01'])
+
+    await courses.markFeedbackSeenOnServer('s1', 'bible-01')
+    expect(courses.coursesWithUnreadFeedback('s1')).toEqual([])
+    expect(calls.at(-1)).toMatchObject({
+      method: 'POST',
+      path: '/progress/s1/bible-01/feedback/seen'
+    })
+    // nothing new: nothing sent
+    const sent = calls.length
+    await courses.markFeedbackSeenOnServer('s1', 'bible-01')
+    expect(calls).toHaveLength(sent)
+  })
+
+  it('keeps the mark here when the server cannot be told', async () => {
+    const courses = useCoursesStore()
+    courses.feedbackDb = {
+      s1: {
+        'bible-01': [
+          { id: 'f1', author: 't', message: '一', createdAt: '2026-11-01T00:00:00.000Z' }
+        ]
+      }
+    }
+    routes['POST /progress/s1/bible-01/feedback/seen'] = () => fail(503, 'INTERNAL_ERROR')
+    await courses.markFeedbackSeenOnServer('s1', 'bible-01')
+    expect(courses.coursesWithUnreadFeedback('s1')).toEqual([])
+  })
+
+  it('loads every visible student’s replies, and replies on the server', async () => {
+    routes['GET /feedback'] = () =>
+      ok({
+        s1: {
+          'bible-01': [{ id: 'f1', author: 't', message: '一', createdAt: '2026-11-01T00:00:00Z' }]
+        }
+      })
+    routes['POST /progress/s1/bible-01/feedback'] = (call) =>
+      ok({
+        id: 'f2',
+        author: 't',
+        authorName: '王老師',
+        message: call.body!.message,
+        createdAt: '2026-11-03T00:00:00Z'
+      })
+    const courses = useCoursesStore()
+    expect((await courses.loadFeedbackOverview()).success).toBe(true)
+    expect(Object.keys(courses.feedbackDb)).toEqual(['s1'])
+
+    // blank: nothing sent, nothing to say; too long: said why
+    expect(await courses.addFeedbackOnServer('s1', 'bible-01', '  ')).toEqual({
+      success: false,
+      message: ''
+    })
+    expect(
+      (await courses.addFeedbackOnServer('s1', 'bible-01', 'x'.repeat(1001))).message
+    ).not.toBe('')
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
+
+    expect((await courses.addFeedbackOnServer('s1', 'bible-01', ' 好 ')).success).toBe(true)
+    expect(calls.at(-1)!.body).toEqual({ message: '好' })
+    expect(courses.getFeedback('s1', 'bible-01').map((f) => f.id)).toEqual(['f1', 'f2'])
+
+    routes['POST /progress/s1/bible-01/feedback'] = () => fail(403, 'FORBIDDEN')
+    expect(await courses.addFeedbackOnServer('s1', 'bible-01', '好')).toEqual({
+      success: false,
+      message: t('api.codes.FORBIDDEN')
+    })
+    routes['GET /feedback'] = () => fail(401, 'UNAUTHORIZED')
+    expect((await courses.loadFeedbackOverview()).success).toBe(false)
+    routes['GET /progress/s1/feedback'] = () => fail(403, 'STUDENT_NOT_VISIBLE')
+    expect((await courses.loadFeedback('s1')).success).toBe(false)
+  })
 })

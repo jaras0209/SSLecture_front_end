@@ -25,6 +25,7 @@ export function useCareRoster() {
       authStore.loadVisibleAccounts(),
       coursesStore.loadAssignments(),
       coursesStore.loadProgressOverview(),
+      coursesStore.loadFeedbackOverview(),
       coursesStore.loadLecturers()
     ])
     const failed = results.find((r) => !r.success)

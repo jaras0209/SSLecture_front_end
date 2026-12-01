@@ -8,6 +8,22 @@ import type { CourseFeedback, CourseFeedbackDb } from '@/types/courses'
 import { createId } from '@/utils/id'
 import { nowIso } from '@/utils/datetime'
 import { MAX_LENGTH } from '@/utils/limits'
+import { translate as t } from '@/i18n'
+import { ApiError } from '@/utils/api'
+import {
+  fetchFeedbackOverview,
+  fetchStudentFeedback,
+  markSeenOnServer,
+  replyOnServer
+} from '@/stores/parts/progressBackend'
+
+type Result = { success: boolean; message: string }
+
+/** A failed call as a result for the page; anything unexpected is rethrown */
+function failed(err: unknown): { success: false; message: string } {
+  if (err instanceof ApiError) return { success: false, message: err.message }
+  throw err
+}
 
 export function createCourseFeedback({
   feedbackDb,
@@ -66,7 +82,75 @@ export function createCourseFeedback({
     return entry
   }
 
+  // ── With the backend (step 5; utils/backendMode.ts) ──────────────────────
+  // The server's replies and read marks are put where the in-browser version keeps them, so the
+  // pages (and what counts as new) work the same way.
+
+  /** One student's replies and read marks (their own page) */
+  async function loadFeedback(student: string): Promise<Result> {
+    try {
+      const { courses, seenUpTo } = await fetchStudentFeedback(student)
+      feedbackDb.value = { ...feedbackDb.value, [student]: courses }
+      feedbackSeenDb.value = { ...feedbackSeenDb.value, [student]: seenUpTo }
+      return { success: true, message: '' }
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** The replies of every student this person may see (teacher, pastor and parent pages) */
+  async function loadFeedbackOverview(): Promise<Result> {
+    try {
+      feedbackDb.value = await fetchFeedbackOverview()
+      return { success: true, message: '' }
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** Reply on the server; the same rules as addFeedback() are checked first */
+  async function addFeedbackOnServer(
+    student: string,
+    courseId: string,
+    message: string
+  ): Promise<Result> {
+    const text = message.trim()
+    if (!text) return { success: false, message: '' }
+    if (text.length > MAX_LENGTH.feedbackReply) {
+      return {
+        success: false,
+        message: t('stores.courses.replyTooLong', { max: MAX_LENGTH.feedbackReply })
+      }
+    }
+    try {
+      const entry = await replyOnServer(student, courseId, text)
+      const byCourse = (feedbackDb.value[student] ??= {})
+      byCourse[courseId] = [...(byCourse[courseId] ?? []), entry]
+      return { success: true, message: '' }
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /**
+   * The student has seen every reply on the course: marked here at once, then on the server
+   * (if that fails, the mark comes back as new on the next visit, nothing is lost)
+   */
+  async function markFeedbackSeenOnServer(student: string, courseId: string): Promise<void> {
+    if (unreadFeedback(student, courseId).length === 0) return
+    markFeedbackSeen(student, courseId)
+    try {
+      await markSeenOnServer(student, courseId)
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err
+    }
+  }
+
   return {
+    loadFeedback,
+    loadFeedbackOverview,
+    addFeedbackOnServer,
+    markFeedbackSeenOnServer,
     getFeedback,
     addFeedback,
     feedbackSeenAt,

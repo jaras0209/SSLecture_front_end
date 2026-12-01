@@ -5,7 +5,7 @@
  * 端點見 docs/backend_api_spec.md 第 4、5 節。前端把回應放進原本的資料（`progressDb`、`lecturers`），
  * 所以畫面照常運作；誰看得到誰的紀錄由後端決定。
  */
-import type { Lecturer, ListenSession, ProgressRecord } from '@/types/courses'
+import type { CourseFeedback, Lecturer, ListenSession, ProgressRecord } from '@/types/courses'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/utils/api'
 
 interface SessionView {
@@ -144,4 +144,82 @@ export async function updateLecturerOnServer(id: string, body: LecturerBody): Pr
 
 export function deleteLecturerOnServer(id: string): Promise<void> {
   return apiDelete<void>(`/lecturers/${encodeURIComponent(id)}`)
+}
+
+// ── Replies to students' notes (step 5) ─────────────────────────────────────
+
+interface FeedbackView {
+  id: string
+  author: string
+  authorName?: string | null
+  message: string
+  createdAt: string
+}
+
+/** The same instant always written the same way, so "newer than what was seen" compares right */
+export function isoTime(value: string): string {
+  const time = new Date(value)
+  return Number.isNaN(time.getTime()) ? value : time.toISOString()
+}
+
+function reply(f: FeedbackView): CourseFeedback {
+  return {
+    id: f.id,
+    author: f.author,
+    authorName: f.authorName ?? undefined,
+    message: f.message,
+    createdAt: isoTime(f.createdAt)
+  }
+}
+
+function repliesByCourse(courses: Record<string, FeedbackView[]>) {
+  return Object.fromEntries(
+    Object.entries(courses).map(([courseId, list]) => [courseId, list.map(reply)])
+  )
+}
+
+/** One student's replies (oldest first) and how far they have read, by course */
+export async function fetchStudentFeedback(username: string): Promise<{
+  courses: Record<string, CourseFeedback[]>
+  seenUpTo: Record<string, string>
+}> {
+  const data = await apiGet<{
+    courses: Record<string, FeedbackView[]>
+    seenUpTo: Record<string, string>
+  }>(`/progress/${encodeURIComponent(username)}/feedback`)
+  return {
+    courses: repliesByCourse(data.courses ?? {}),
+    seenUpTo: Object.fromEntries(
+      Object.entries(data.seenUpTo ?? {}).map(([courseId, at]) => [courseId, isoTime(at)])
+    )
+  }
+}
+
+/** The replies of every student this person may see (teacher and pastor pages) */
+export async function fetchFeedbackOverview(): Promise<
+  Record<string, Record<string, CourseFeedback[]>>
+> {
+  const data = await apiGet<Record<string, Record<string, FeedbackView[]>>>('/feedback')
+  return Object.fromEntries(
+    Object.entries(data).map(([username, courses]) => [username, repliesByCourse(courses)])
+  )
+}
+
+export async function replyOnServer(
+  username: string,
+  courseId: string,
+  message: string
+): Promise<CourseFeedback> {
+  return reply(
+    await apiPost<FeedbackView>(
+      `/progress/${encodeURIComponent(username)}/${encodeURIComponent(courseId)}/feedback`,
+      { message }
+    )
+  )
+}
+
+export function markSeenOnServer(username: string, courseId: string): Promise<unknown> {
+  return apiPost(
+    `/progress/${encodeURIComponent(username)}/${encodeURIComponent(courseId)}/feedback/seen`
+  )
 }

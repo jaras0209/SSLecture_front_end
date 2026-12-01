@@ -51,7 +51,7 @@
 | 2 管理員與邀請碼 | 完成：`/admin/users`（列表、建立、改角色與清理、重設密碼、性別、停用）、`/admin/invite-codes`（列表、產生、作廢），已合併進後端的 main | 完成：管理員頁面的帳號列表、建立、改角色、性別、重設密碼、刪除，以及邀請碼，接上後端時改呼叫 API（`src/stores/parts/adminBackend.ts`）。頁面存取限制、教會概況仍在瀏覽器裡（第二階段） |
 | 3 性別、關懷配對與家長綁定 | 完成：可見範圍規則集中在 `care/Visibility.java`；`GET /users`、`/assignments`（列表、查詢、設定、移除）、家長綁定、`PUT /users/:username/gender`、`POST /auth/invite-codes/preview`、家長註冊時綁定孩子。`GET /assignments/teacher/:t/students` 需要聽課進度，延到步驟 4 | 完成：教師、牧者、家長頁面的名冊與配對從伺服器載入（`src/stores/parts/careBackend.ts`）；指派輔導教師、接手學員、家長綁定、性別改呼叫 API；註冊時預覽邀請碼並選擇孩子。瀏覽器測試：`e2e-backend/care.backend.ts` |
 | 4 課程、講師與聽課紀錄 | 完成：`GET /courses`、`/courses/:id`；`/lecturers`（列表、新增、修改、停用，同名同稱謂與帳號只連結一筆的檢查）；聽課紀錄（`GET /progress/:username`、`/progress`（看得到的所有學員，一次查出）、新增、修改、刪除，聽課時間以台灣時間解讀、不可晚於現在 1 小時以上）；`GET /assignments/teacher/:t/students` | 完成：學員頁面的聽課紀錄、教師與牧者頁面的名冊進度與講師統計從伺服器載入；登記與修改聽課、講師的新增修改刪除改呼叫 API（`src/stores/parts/progressBackend.ts`），只放在記憶體。課程清單仍用前端內建的（與資料庫 7.1 相同）。瀏覽器測試：`e2e-backend/progress.backend.ts` |
-| 5 | 尚未開始 | 尚未開始 |
+| 5 心得回覆 | 完成：`GET` / `POST /progress/:u/:c/feedback`、`feedback/unread`、`feedback/seen`（只有學員本人），以及一次取得的 `GET /progress/:u/feedback`、`GET /feedback` | 完成：學員頁面載入自己的回覆與已讀狀態、打開課程時標記已讀；教師、牧者頁面載入看得到的學員的回覆並回覆（`src/stores/parts/courseFeedback.ts`），只放在記憶體。學員頁面載入時顯示「正在載入」、失敗時可重新載入。瀏覽器測試：`e2e-backend/progress.backend.ts` |
 
 ### 步驟 0：專案骨架
 
@@ -129,7 +129,7 @@
 
 ### v1.4.1（2026-11-26）後端已合併
 
-- 〈目前進度〉：步驟 0–4 的後端已合併進 `SSLecture_backend` 的 main，後端 CI 與前端的接上後端測試都在 MySQL 8.4 通過
+- 〈目前進度〉：步驟 0–5 的後端已合併進 `SSLecture_backend` 的 main，後端 CI 與前端的接上後端測試都在 MySQL 8.4 通過
 
 ### v1.4.0（2026-11-26）步驟 2 完成
 

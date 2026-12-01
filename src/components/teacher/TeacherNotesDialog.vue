@@ -141,7 +141,7 @@
                 <ul v-if="feedbackOf(record.courseId).length" class="feedback-list">
                   <li v-for="fb in feedbackOf(record.courseId)" :key="fb.id" class="feedback-item">
                     <span class="feedback-meta"
-                      >{{ authStore.displayNameOf(fb.author) }} ·
+                      >{{ fb.authorName || authStore.displayNameOf(fb.author) }} ·
                       {{ tDateTime(fb.createdAt) }}</span
                     >
                     <span class="feedback-text">{{ fb.message }}</span>
@@ -182,6 +182,7 @@ import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useToast } from '@/composables/useToast'
+import { usesBackend } from '@/utils/backendMode'
 
 const { t } = useI18n()
 const { tDateTime, tLecturerLabel } = useI18nHelper()
@@ -249,11 +250,22 @@ function feedbackOf(courseId: string) {
 }
 
 /** Save a reply to the student's notes; the student sees it on that course */
-function onSendFeedback(courseId: string) {
+async function onSendFeedback(courseId: string) {
   const student = props.student?.username
   const author = authStore.currentUser?.username
   if (!student || !author || !props.canSendFeedback) return
   const text = feedbackInputs.value[courseId] ?? ''
+  // With the backend the server keeps it (utils/backendMode.ts)
+  if (usesBackend()) {
+    const result = await coursesStore.addFeedbackOnServer(student, courseId, text)
+    if (!result.success) {
+      if (result.message) toast(result.message, 'error')
+      return
+    }
+    feedbackInputs.value[courseId] = ''
+    toast(t('teacher.notes.feedbackSaved'), 'success')
+    return
+  }
   if (!coursesStore.addFeedback(student, courseId, author, text)) {
     // Not saved: blank (nothing to say), or longer than replies may be
     if (text.trim())

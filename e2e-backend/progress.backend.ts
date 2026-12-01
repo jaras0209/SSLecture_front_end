@@ -63,6 +63,48 @@ test.describe('listening records with the backend', () => {
     await context.close()
   })
 
+  test("a teacher's reply shows as new until the student opens the course", async ({
+    page,
+    api
+  }) => {
+    const student = await api.student('replied', 'male', adminToken)
+    const token = await api.token(student, STRONG_PASSWORD)
+    const listen = await api.call(
+      'POST',
+      `/progress/${student}/bible-01/sessions`,
+      { lecturer: '張牧師', listenedAt: '2026-01-02T10:00', notes: '想再聽一次' },
+      token
+    )
+    expect(listen.status, JSON.stringify(listen.json)).toBe(200)
+    const teacherToken = await api.token('teacher', DEMO_PASSWORD)
+    const reply = await api.call(
+      'POST',
+      `/progress/${student}/bible-01/feedback`,
+      { message: '寫得很好，下次分享給小組' },
+      teacherToken
+    )
+    expect(reply.status, JSON.stringify(reply.json)).toBe(200)
+
+    await signIn(page, student, STRONG_PASSWORD)
+    const card = page.locator('.course-card').first()
+    await expect(card.locator('.badge-new-reply')).toBeVisible()
+    await card.click()
+    await expect(page.getByText('寫得很好，下次分享給小組')).toBeVisible()
+    await expect(card.locator('.badge-new-reply')).toHaveCount(0)
+
+    // The server keeps that it was seen
+    await expect
+      .poll(
+        async () =>
+          (await api.call('GET', `/progress/${student}/feedback/unread`, undefined, token)).json
+            ?.data
+      )
+      .toEqual({})
+    await page.reload()
+    await expect(page.locator('.course-card').first()).toContainText('已聽 1 次')
+    await expect(page.locator('.course-card').first().locator('.badge-new-reply')).toHaveCount(0)
+  })
+
   test("the admin's backup leaves out what the server keeps", async ({ page }, testInfo) => {
     await signIn(page, 'admin', DEMO_PASSWORD)
     await expect(page.locator('#btn-export-backup')).toBeVisible()
@@ -78,6 +120,8 @@ test.describe('listening records with the backend', () => {
     const backup = JSON.parse(await readFile(file, 'utf8'))
     expect(backup.withoutServerData).toBe(true)
     for (const key of [
+      'superstart_feedback_db',
+      'superstart_feedback_seen_db',
       'superstart_users_db',
       'superstart_invite_codes',
       'superstart_student_teacher_db',

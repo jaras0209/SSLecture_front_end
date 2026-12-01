@@ -146,9 +146,9 @@
   出席記錄走 `PATCH /bookings/sessions/:id/attendees/:username`（處理 `409 BOOKING_NOT_CONFIRMED`）
 - [ ] 教會預約總覽（牧者）：`ChurchBookings` 改用 `GET /bookings/sessions?church=`（管理員不帶 church 查全部）
 - [ ] 教師的預約面板：使用回應的 `hiddenAttendeeCount`，不再由前端過濾學員
-- [ ] 心得回覆：`coursesStore.getFeedback()` / `addFeedback()` 改用 `GET` / `POST /progress/:username/:courseId/feedback`
+- [x] 心得回覆：`coursesStore.getFeedback()` / `addFeedback()` 改用 `GET` / `POST /progress/:username/:courseId/feedback`
       （新表 `course_feedback`，見 `docs/database_schema.md` 2.20）
-- [ ] 新回覆提醒：`coursesWithUnreadFeedback()` / `markFeedbackSeen()` 改用 `GET /progress/:username/feedback/unread`、
+- [x] 新回覆提醒：`coursesWithUnreadFeedback()` / `markFeedbackSeen()` 改用 `GET /progress/:username/feedback/unread`、
       `POST /progress/:username/:courseId/feedback/seen`（新表 `course_feedback_reads`，見 2.21）
 - [ ] 家長看孩子的預約：`StudentBookingsSummary` 改用 `GET /bookings/sessions?studentUsername=`（後端檢查家長綁定）
 - [x] 個人資料：接上後端時 `authStore.saveProfile()` 呼叫 `PATCH /auth/me`

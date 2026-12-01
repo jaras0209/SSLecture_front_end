@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.17.0
+> **文件版本**：v1.18.0
 > **最後更新**：2026-11-26
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -813,7 +813,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 {
   "success": true,
   "data": [
-    { "id": "e4b7d2a9-6c1f-4a3e-9d85-0f2c7b6e1a34", "author": "teacher01", "authorName": "王老師", "message": "寫得很好，繼續加油", "createdAt": "2026-01-02T01:00:00Z" }
+    { "id": "e4b7d2a9-6c1f-4a3e-9d85-0f2c7b6e1a34", "author": "teacher01", "authorName": "王老師", "message": "寫得很好，繼續加油", "createdAt": "2026-01-02T01:00:00.000Z" }
   ]
 }
 ```
@@ -823,13 +823,16 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ### `POST /progress/:username/:courseId/feedback`
 **說明**：回覆學員某課程的心得（只新增、不修改）
 
-**權限**：看得到這位學員的 `teacher`、同教會 `pastor`、`admin`；家長與學員不能回覆（`403 FORBIDDEN`）
+**權限**：看得到這位學員的 `teacher`、負責這間教會的 `pastor`（沒有所屬教會的牧者不限）、`admin`；家長與學員不能回覆（`403 FORBIDDEN`）
 
 **Request Body**：
 ```json
 { "message": "寫得很好，繼續加油" }
 ```
-- `message`：去掉前後空白後不可為空（`400 VALIDATION_ERROR`）
+- `message`：去掉前後空白後不可為空、最多 1000 字（`400 VALIDATION_ERROR`）
+- `authorName`：回覆者的真實姓名、暱稱或帳號（學員的頁面沒有教師的帳號資料，以此顯示）
+
+**Response**：新增的那一則（格式同上）
 
 對應前端 `coursesStore.getFeedback()` / `addFeedback()`；資料表見 `docs/database_schema.md` 2.20。
 
@@ -845,7 +848,34 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ### `POST /progress/:username/:courseId/feedback/seen`
 **說明**：學員打開課程即視為已讀該課程的回覆；記錄的時間為已讀到的最新一則回覆的 `createdAt`
 
-**權限**：學員本人（家長、教師查看不會改變學員的已讀狀態）
+**權限**：學員本人（家長、教師查看不會改變學員的已讀狀態；其他人 `403 FORBIDDEN`）
+
+**Response**：`{ "courseId": "bible-01", "seenUpTo": "2026-01-02T01:00:00.000Z" }`（這門課沒有回覆時 `seenUpTo` 不列出）
+
+### `GET /progress/:username/feedback`
+**說明**：一位學員所有課程的回覆（由舊到新）與已讀到的時間，一次取得（學員的頁面）；有新回覆的課程由前端比較兩者算出
+
+**權限**：同 `GET /progress/:username/:courseId/feedback`
+
+```json
+{
+  "success": true,
+  "data": {
+    "username": "student01",
+    "courses": { "bible-01": [ { "id": "…", "author": "teacher01", "authorName": "王老師", "message": "…", "createdAt": "…" } ] },
+    "seenUpTo": { "bible-01": "2026-01-02T01:00:00.000Z" }
+  }
+}
+```
+
+### `GET /feedback`
+**說明**：檢視者看得到的所有學員的回覆，一次取得（教師、牧者、家長頁面的「學員筆記」）
+
+**權限**：已登入，依[可見範圍規則](#可見範圍規則誰看得到誰)
+
+**Query Params**：`church`（選填，同 `GET /users`）
+
+**Response**：`{ "success": true, "data": { "student01": { "bible-01": [ … ] } } }`（沒有回覆的學員不列出）
 
 對應前端 `coursesStore.unreadFeedback()` / `coursesStore.coursesWithUnreadFeedback()` / `coursesStore.markFeedbackSeen()`。
 
@@ -2167,7 +2197,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `superstart_retired_usernames` | 不需要 API：已停用的帳號列仍在，名稱的唯一限制照常生效 |
 
 接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes`、
-`superstart_progress_db`、`superstart_lecturers_db` 由伺服器取得，
+`superstart_progress_db`、`superstart_lecturers_db`、`superstart_feedback_db`、`superstart_feedback_seen_db` 由伺服器取得，
 **只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
 以前留在瀏覽器的這幾項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
 管理員的「資料備份」因此只匯出、還原其他仍在瀏覽器的資料（`src/utils/backup.ts` 的 `SERVER_KEYS`），並在畫面上說明。
@@ -2182,6 +2212,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `addListenSession()` | `POST /progress/:username/:courseId/sessions` |
 | `updateListenSession()` | `PATCH /progress/:username/:courseId/sessions/:sessionId` |
 | `getStudentProgress()` | `GET /progress/:username/:courseId/sessions` |
+| `addFeedback()` / `markFeedbackSeen()` | 接上後端時改用 `addFeedbackOnServer()` / `markFeedbackSeenOnServer()`；載入：`loadFeedback()`（`GET /progress/:username/feedback`）、`loadFeedbackOverview()`（`GET /feedback`）（已完成） |
 | `addListenSession()` / `updateListenSession()` | 接上後端時改用 `addListenSessionOnServer()` / `updateListenSessionOnServer()`（已完成） |
 | `loadProgress()` / `loadProgressOverview()` | `GET /progress/:username?includeSessions=true`、`GET /progress?includeSessions=true`（學員頁面；教師、牧者、家長頁面；已完成） |
 | `addLecturer()` / `updateLecturer()` / `deleteLecturer()` | 接上後端時改用 `loadLecturers()`、`addLecturerOnServer()` 等：`/lecturers`（已完成） |
@@ -2306,6 +2337,12 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.18.0（2026-12-01）心得回覆（後端步驟 5）
+
+- 第 4 節新增 `GET /progress/:username/feedback`（一位學員所有課程的回覆與已讀時間）、`GET /feedback`（看得到的所有學員的回覆）
+- 回覆：最多 1000 字；負責這間教會的牧者（沒有所屬教會的牧者不限）可回覆；回應附 `authorName`；`feedback/seen` 的回應
+- 第 13 節：心得回覆與已讀狀態已改接，接上後端時只放在記憶體
 
 ### v1.17.0（2026-12-01）課程、講師與聽課紀錄（後端步驟 4）
 

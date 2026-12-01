@@ -156,7 +156,8 @@
           <ul class="course-feedback-list">
             <li v-for="fb in feedback" :key="fb.id" class="course-feedback-item glass-panel-sm">
               <span class="course-feedback-meta"
-                >{{ authStore.displayNameOf(fb.author) }} · {{ tDateTime(fb.createdAt) }}</span
+                >{{ fb.authorName || authStore.displayNameOf(fb.author) }} ·
+                {{ tDateTime(fb.createdAt) }}</span
               >
               <span v-if="fb.createdAt > repliesSeenBefore" class="course-feedback-new">{{
                 $t('student.course.newReply')
@@ -387,7 +388,9 @@ watch(
     if (courseId !== previous?.[0]) {
       repliesSeenBefore.value = coursesStore.feedbackSeenAt(username, courseId)
     }
-    coursesStore.markFeedbackSeen(username, courseId)
+    // With the backend the server keeps the mark too
+    if (usesBackend()) void coursesStore.markFeedbackSeenOnServer(username, courseId)
+    else coursesStore.markFeedbackSeen(username, courseId)
   },
   { immediate: true }
 )

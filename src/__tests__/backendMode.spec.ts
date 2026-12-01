@@ -25,6 +25,7 @@ import StudentDashboard from '@/views/StudentDashboard.vue'
 import StudentCourseDetail from '@/components/student/StudentCourseDetail.vue'
 import TeacherLecturerModal from '@/components/teacher/TeacherLecturerModal.vue'
 import TeacherSettingsPanel from '@/components/teacher/TeacherSettingsPanel.vue'
+import TeacherNotesDialog from '@/components/teacher/TeacherNotesDialog.vue'
 import { DOMWrapper } from '@vue/test-utils'
 import App from '@/App.vue'
 import router from '@/router'
@@ -383,6 +384,7 @@ describe('care pages with the backend', () => {
         vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
       },
       { attachTo: document.body }
     )
@@ -412,6 +414,7 @@ describe('care pages with the backend', () => {
       vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
       vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
       vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
     })
     const set = vi
       .spyOn(useCoursesStore(), 'setCaretakerOnServer')
@@ -476,21 +479,37 @@ describe('listening records and lecturers with the backend', () => {
     courseIds: ['bible-01']
   }
 
-  it('the student page loads its records and the lecturers, and says when it cannot', async () => {
-    let loads: unknown[] = []
+  it('the student page loads its records, says while it loads and when it cannot', async () => {
+    let finish: (r: { success: boolean; message: string }) => void = () => {}
+    let loads: ReturnType<typeof vi.fn>[] = []
     const { wrapper } = mountPrepared(StudentDashboard, () => {
       useAuthStore().currentUser = { ...STUDENT_A }
       const courses = useCoursesStore()
       loads = [
-        vi.spyOn(courses, 'loadProgress').mockReturnValue(done()),
-        vi.spyOn(courses, 'loadLecturers').mockReturnValue(refused('連線失敗'))
-      ]
+        vi
+          .spyOn(courses, 'loadProgress')
+          .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+          .mockReturnValue(done()),
+        vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
+        vi.spyOn(courses, 'loadLecturers').mockReturnValue(done())
+      ] as unknown as ReturnType<typeof vi.fn>[]
     })
     await flushPromises()
+    for (const load of loads) expect(load).toHaveBeenCalled()
     expect(loads[0]).toHaveBeenCalledWith('student')
-    expect(loads[1]).toHaveBeenCalled()
+    // Not "not recorded yet" on every course while the server hasn't answered
+    expect(wrapper.text()).toContain(t('student.records.loading'))
+    expect(wrapper.find('.course-card').exists()).toBe(false)
+
+    finish({ success: false, message: '連線失敗' })
+    await flushPromises()
     expect(toastTexts()).toContain('連線失敗')
-    wrapper.unmount()
+    expect(wrapper.text()).toContain(t('student.records.loadFailed'))
+    await wrapper.find('.records-notice button').trigger('click')
+    await flushPromises()
+    expect(loads[0]).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(wrapper.find('.course-card').exists()).toBe(true))
+    expect(wrapper.find('.records-notice').exists()).toBe(false)
   })
 
   it('a student records and edits a listen on the server', async () => {
@@ -609,6 +628,102 @@ describe('listening records and lecturers with the backend', () => {
     expect(remove).toHaveBeenCalledWith('l-1')
     expect(toastTexts()).toContain('權限不足')
     panel.wrapper.unmount()
+  })
+})
+
+describe('replies to notes with the backend', () => {
+  it('a teacher replies on the server, and sees why when it is refused', async () => {
+    const student = {
+      username: 'student',
+      realName: '小明',
+      avatarUrl: '',
+      completedCount: 1,
+      totalProgressPercent: 50,
+      lastActive: '',
+      records: [
+        {
+          courseId: 'c1',
+          courseTitle: '課程 c1',
+          listenedTime: 0,
+          totalDuration: 180,
+          percent: 100,
+          completed: true,
+          notes: '很有收穫',
+          lastUpdated: ''
+        }
+      ]
+    }
+    const { wrapper } = mountWith(TeacherNotesDialog, {
+      props: { modelValue: true, student, totalCourses: 1, canSendFeedback: true },
+      attachTo: document.body
+    })
+    useAuthStore().currentUser = {
+      username: 'teacher',
+      role: 'teacher',
+      loginMethod: 'credentials'
+    }
+    const courses = useCoursesStore()
+    const send = vi
+      .spyOn(courses, 'addFeedbackOnServer')
+      .mockResolvedValueOnce({ success: false, message: '權限不足' })
+      .mockImplementationOnce(async () => {
+        courses.feedbackDb = {
+          student: {
+            c1: [
+              {
+                id: 'f1',
+                author: 't.server',
+                authorName: '王老師',
+                message: '寫得很好',
+                createdAt: '2026-11-01T00:00:00.000Z'
+              }
+            ]
+          }
+        }
+        return { success: true, message: '' }
+      })
+    const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
+    await $('.notes-feedback-area input').setValue('寫得很好')
+    await $('.notes-feedback-area .btn-primary').trigger('click')
+    await flushPromises()
+    expect(send).toHaveBeenCalledWith('student', 'c1', '寫得很好')
+    expect(toastTexts()).toContain('權限不足')
+    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('寫得很好')
+
+    await $('.notes-feedback-area .btn-primary').trigger('click')
+    await flushPromises()
+    expect(toastTexts()).toContain(t('teacher.notes.feedbackSaved'))
+    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('')
+    // The name the server gave (this browser doesn't know that account)
+    expect($('.feedback-item').text()).toContain('王老師')
+    wrapper.unmount()
+  })
+
+  it("a student's opening a course marks its replies seen on the server", async () => {
+    const { wrapper } = mountPrepared(
+      StudentCourseDetail,
+      () => {
+        useAuthStore().currentUser = { ...STUDENT, church: '愛與話語' }
+        useCoursesStore().feedbackDb = {
+          student: {
+            'bible-01': [
+              {
+                id: 'f1',
+                author: 't.server',
+                authorName: '王老師',
+                message: '寫得很好',
+                createdAt: '2026-11-01T00:00:00.000Z'
+              }
+            ]
+          }
+        }
+      },
+      { props: { selectedCourse: null } }
+    )
+    const courses = useCoursesStore()
+    const seen = vi.spyOn(courses, 'markFeedbackSeenOnServer').mockResolvedValue()
+    await wrapper.setProps({ selectedCourse: courses.courses.find((c) => c.id === 'bible-01')! })
+    expect(seen).toHaveBeenCalledWith('student', 'bible-01')
   })
 })
 

@@ -1,9 +1,9 @@
 <template>
   <p v-if="state === 'loading'" class="care-load-notice" role="status">
-    {{ $t('teacher.roster.loading') }}
+    {{ loadingText ?? $t('teacher.roster.loading') }}
   </p>
   <p v-else-if="state === 'failed'" class="care-load-notice failed" role="alert">
-    {{ $t('teacher.roster.loadFailed') }}
+    {{ failedText ?? $t('teacher.roster.loadFailed') }}
     <button type="button" class="btn btn-secondary btn-sm" @click="emit('reload')">
       {{ $t('teacher.roster.reload') }}
     </button>
@@ -17,7 +17,8 @@
  */
 import type { CareLoadState } from '@/composables/useCareRoster'
 
-defineProps<{ state: CareLoadState }>()
+/** The texts default to the roster's (teacher pages); the student page says "your records" */
+defineProps<{ state: CareLoadState; loadingText?: string; failedText?: string }>()
 const emit = defineEmits<{ reload: [] }>()
 </script>
 
