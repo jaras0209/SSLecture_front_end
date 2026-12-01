@@ -29,7 +29,9 @@ export function useCareRoster() {
       coursesStore.loadProgressOverview(),
       coursesStore.loadFeedbackOverview(),
       coursesStore.loadLecturers(),
-      bookingsStore.loadBookings()
+      bookingsStore.loadBookings(),
+      coursesStore.loadShiningOverview(),
+      coursesStore.loadThemes()
     ])
     const failed = results.find((r) => !r.success)
     state.value = failed ? 'failed' : 'ready'

@@ -1,7 +1,7 @@
 name: Front end with the backend
 
 # 以瀏覽器測試「接上後端」的前端（VITE_DEMO_MODE=false）：啟動 SSLecture_backend 與 MySQL 8.4，
-# 以後端模式建置前端，執行 e2e-backend/ 的測試（登入、註冊、登出、修改密碼、管理員、可見範圍與關懷配對、聽課紀錄與講師、心得回覆、聽課預約、備份）。
+# 以後端模式建置前端，執行 e2e-backend/ 的測試（登入、註冊、登出、修改密碼、管理員、可見範圍與關懷配對、聽課紀錄與講師、心得回覆、聽課預約、閃耀計畫與專題主題、備份）。
 # 只在這些功能相關的檔案改動時執行；另每週執行一次，抓出後端的改動造成的不一致。
 on:
   push:
@@ -15,6 +15,10 @@ on:
       - src/stores/parts/courseLecturers.ts
       - src/stores/parts/courseFeedback.ts
       - src/stores/parts/bookingsBackend.ts
+      - src/stores/parts/shiningBackend.ts
+      - src/stores/parts/shiningProject.ts
+      - src/stores/parts/courseThemes.ts
+      - src/components/student/StudentShiningDashboard.vue
       - src/stores/bookings.ts
       - src/composables/useVisibleAttendees.ts
       - src/components/shared/ChurchBookings.vue
@@ -51,6 +55,10 @@ on:
       - src/stores/parts/courseLecturers.ts
       - src/stores/parts/courseFeedback.ts
       - src/stores/parts/bookingsBackend.ts
+      - src/stores/parts/shiningBackend.ts
+      - src/stores/parts/shiningProject.ts
+      - src/stores/parts/courseThemes.ts
+      - src/components/student/StudentShiningDashboard.vue
       - src/stores/bookings.ts
       - src/composables/useVisibleAttendees.ts
       - src/components/shared/ChurchBookings.vue

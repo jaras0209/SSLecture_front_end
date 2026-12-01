@@ -47,7 +47,10 @@ export const SERVER_KEYS: readonly BackupKey[] = [
   'superstart_feedback_db',
   'superstart_feedback_seen_db',
   'superstart_booking_sessions_db',
-  'superstart_booking_attendees_db'
+  'superstart_booking_attendees_db',
+  'superstart_shining_project_db',
+  'superstart_character_themes_db',
+  'superstart_coming_of_age_themes_db'
 ]
 
 /** The keys this browser backs up and restores: all of them in the demo */

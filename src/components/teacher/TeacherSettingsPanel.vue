@@ -259,10 +259,13 @@ const filteredLecturers = computed(() => coursesStore.getLecturersByChurch(churc
 /** Why the last theme added to each list wasn't (e.g. it is already there) */
 const addError = ref<Record<ThemeType, string>>({ character: '', comingOfAge: '' })
 
-function handleAddTheme(type: ThemeType) {
+async function handleAddTheme(type: ThemeType) {
   const input = type === 'character' ? newCharacterTheme : newComingOfAgeTheme
   if (!input.value.trim()) return
-  const result = coursesStore.addTheme(type, input.value, church.value)
+  // With the backend the server keeps the themes (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await coursesStore.addThemeOnServer(type, input.value, church.value)
+    : coursesStore.addTheme(type, input.value, church.value)
   // Not added: say why and keep what was typed
   addError.value[type] = result.success ? '' : result.message
   if (result.success) input.value = ''
@@ -287,10 +290,12 @@ function handleRenameTheme(type: ThemeType, theme: string) {
   }
 }
 
-function submitRename() {
+async function submitRename() {
   const r = renaming.value
   if (!r) return
-  const result = coursesStore.updateTheme(r.type, r.oldName, r.value, church.value)
+  const result = usesBackend()
+    ? await coursesStore.updateThemeOnServer(r.type, r.oldName, r.value, church.value)
+    : coursesStore.updateTheme(r.type, r.oldName, r.value, church.value)
   if (!result.success) {
     r.error = result.message
     return
@@ -306,9 +311,13 @@ async function handleDeleteTheme(type: ThemeType, theme: string) {
       ? t('teacher.settings.deleteThemeConfirmRecords', { theme, n })
       : t('teacher.settings.deleteThemeConfirm', { theme })
   )
-  if (ok) {
-    coursesStore.deleteTheme(type, theme, church.value)
+  if (!ok) return
+  if (usesBackend()) {
+    const result = await coursesStore.deleteThemeOnServer(type, theme, church.value)
+    if (!result.success) toast(result.message, 'error')
+    return
   }
+  coursesStore.deleteTheme(type, theme, church.value)
 }
 
 async function handleDeleteLecturer(id: string) {

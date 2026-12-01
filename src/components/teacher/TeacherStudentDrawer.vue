@@ -297,6 +297,7 @@
 </template>
 
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today } from '@/utils/recordRules'
 import { ref, watch } from 'vue'
@@ -372,10 +373,13 @@ function initShiningForm(username: string) {
   lectureForms.value = form
 }
 
-function saveLectureRow(username: string, type: 'character' | 'comingOfAge', theme: string) {
+async function saveLectureRow(username: string, type: 'character' | 'comingOfAge', theme: string) {
   const row = lectureForms.value[theme]
   if (!row) return
-  const result = coursesStore.updateShiningLecture(username, type, theme, row.speaker, row.date)
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await coursesStore.updateShiningLectureOnServer(username, type, theme, row.speaker, row.date)
+    : coursesStore.updateShiningLecture(username, type, theme, row.speaker, row.date)
   if (!result.success) {
     toast(result.message, 'error') // e.g. a date in the future; the row keeps what was typed
     return

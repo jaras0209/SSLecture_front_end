@@ -12,6 +12,14 @@ import type {
 } from '@/types/courses'
 import { birthdayProblem, lectureEntryProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
+import { ApiError } from '@/utils/api'
+import { fetchShining, fetchShiningOverview, patchShining } from '@/stores/parts/shiningBackend'
+
+/** A failed call as a result for the page; anything unexpected is rethrown */
+function failed(err: unknown): SaveResult {
+  if (err instanceof ApiError) return { success: false, message: err.message }
+  throw err
+}
 
 /** A Shining Project with nothing filled in */
 export function createBlankShiningProject(): ShiningProject {
@@ -170,7 +178,96 @@ export function createShiningProject({
     return SAVED
   }
 
+  // ── With the backend (phase 2; utils/backendMode.ts) ──────────────────────
+  // The same rules are checked here first (for the same messages); the server answers with the
+  // whole project, which replaces the one kept here.
+
+  /** One student's project (their own page) */
+  async function loadShining(username: string): Promise<SaveResult> {
+    try {
+      shiningProjectDb.value = {
+        ...shiningProjectDb.value,
+        [username]: await fetchShining(username)
+      }
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** The projects of every student this person may see (teacher, pastor and parent pages) */
+  async function loadShiningOverview(): Promise<SaveResult> {
+    try {
+      shiningProjectDb.value = await fetchShiningOverview()
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function save(
+    username: string,
+    body: Parameters<typeof patchShining>[1]
+  ): Promise<SaveResult> {
+    try {
+      shiningProjectDb.value = {
+        ...shiningProjectDb.value,
+        [username]: await patchShining(username, body)
+      }
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  function updateShiningBasicInfoOnServer(
+    username: string,
+    info: { name: string; birthday: string; church: string; schoolGrade: string }
+  ): Promise<SaveResult> {
+    const problem = birthdayProblem(info.birthday)
+    if (problem) return Promise.resolve(refused(problem))
+    return save(username, { ...info })
+  }
+
+  function updateShiningChecklistOnServer(
+    username: string,
+    category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
+    key: ShiningChecklistKey,
+    value: boolean
+  ): Promise<SaveResult> {
+    return save(username, { [category]: { [key]: value } })
+  }
+
+  function updateShiningCustomChallengeOnServer(
+    username: string,
+    text: string
+  ): Promise<SaveResult> {
+    return save(username, { customChallenge: text })
+  }
+
+  function updateShiningLectureOnServer(
+    username: string,
+    type: 'character' | 'comingOfAge',
+    theme: string,
+    speaker: string,
+    date: string
+  ): Promise<SaveResult> {
+    const problem = lectureEntryProblem({ speaker, date })
+    if (problem) return Promise.resolve(refused(problem))
+    const entry = { [theme]: { speaker: speaker.trim(), date } }
+    return save(
+      username,
+      type === 'character' ? { characterLectures: entry } : { comingOfAgeTopics: entry }
+    )
+  }
+
   return {
+    loadShining,
+    loadShiningOverview,
+    updateShiningBasicInfoOnServer,
+    updateShiningChecklistOnServer,
+    updateShiningCustomChallengeOnServer,
+    updateShiningLectureOnServer,
     getShiningProject,
     getCompletedCourseCount,
     hasCompletedAllCourses,

@@ -278,17 +278,20 @@
   <StudentShiningPrint />
 </template>
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today, EARLIEST_BIRTHDAY } from '@/utils/recordRules'
 import { ref, reactive, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
+import { useToast } from '@/composables/useToast'
 import type { ShiningChecklistKey } from '@/stores/courses'
 import { useShiningProject } from '@/composables/useShiningProject'
 import StudentShiningPrint from '@/components/student/StudentShiningPrint.vue'
 
 const { t } = useI18n()
+const { toast } = useToast()
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 
@@ -334,9 +337,12 @@ watch(
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 
-function saveBasicInfo() {
+async function saveBasicInfo() {
   const username = authStore.currentUser?.username || ''
-  const result = coursesStore.updateShiningBasicInfo(username, basicInfo)
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await coursesStore.updateShiningBasicInfoOnServer(username, { ...basicInfo })
+    : coursesStore.updateShiningBasicInfo(username, basicInfo)
   // Not saved (e.g. a birthday in the future): say why, keep what was typed
   basicSaveError.value = result.success ? '' : result.message
   if (!result.success) return
@@ -346,18 +352,36 @@ function saveBasicInfo() {
   }, 3000)
 }
 
-function toggleCheck(
+async function toggleCheck(
   category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
   key: ShiningChecklistKey
 ) {
   const username = authStore.currentUser?.username || ''
   const checklist = shiningProject.value[category] as Record<string, boolean>
   const currentValue = checklist[key]
+  if (usesBackend()) {
+    const result = await coursesStore.updateShiningChecklistOnServer(
+      username,
+      category,
+      key,
+      !currentValue
+    )
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
   coursesStore.updateShiningChecklist(username, category, key, !currentValue)
 }
 
-function saveCustomChallengeText() {
+async function saveCustomChallengeText() {
   const username = authStore.currentUser?.username || ''
+  if (usesBackend()) {
+    const result = await coursesStore.updateShiningCustomChallengeOnServer(
+      username,
+      customChallengeText.value
+    )
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
   coursesStore.updateShiningCustomChallenge(username, customChallengeText.value)
 }
 

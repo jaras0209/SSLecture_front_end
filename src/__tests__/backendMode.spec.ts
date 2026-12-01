@@ -28,6 +28,7 @@ import TeacherLecturerModal from '@/components/teacher/TeacherLecturerModal.vue'
 import TeacherSettingsPanel from '@/components/teacher/TeacherSettingsPanel.vue'
 import TeacherNotesDialog from '@/components/teacher/TeacherNotesDialog.vue'
 import TeacherBookingPanel from '@/components/teacher/TeacherBookingPanel.vue'
+import StudentShiningDashboard from '@/components/student/StudentShiningDashboard.vue'
 import { DOMWrapper } from '@vue/test-utils'
 import App from '@/App.vue'
 import router from '@/router'
@@ -41,6 +42,14 @@ const refused = (message: string) => Promise.resolve({ success: false, message }
 beforeEach(() => {
   vi.stubEnv('VITE_DEMO_MODE', 'false')
   vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+  // No test here reaches a real server: a request a test didn't stub is refused (and named)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      console.warn(`unstubbed request in "${expect.getState().currentTestName}": ${url}`)
+      throw new TypeError('Failed to fetch')
+    })
+  )
 })
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -389,6 +398,8 @@ describe('care pages with the backend', () => {
         vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
         vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadShiningOverview').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadThemes').mockReturnValue(done())
       },
       { attachTo: document.body }
     )
@@ -497,7 +508,9 @@ describe('listening records and lecturers with the backend', () => {
           .mockReturnValue(done()),
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
         vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
-        vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
+        vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done()),
+        vi.spyOn(courses, 'loadShining').mockReturnValue(done()),
+        vi.spyOn(courses, 'loadThemes').mockReturnValue(done())
       ] as unknown as ReturnType<typeof vi.fn>[]
     })
     await flushPromises()
@@ -859,6 +872,104 @@ describe('bookings with the backend', () => {
       })
     )
     expect(toastTexts()).toContain(t('teacher.booking.toastFeedbackSaved'))
+    wrapper.unmount()
+  })
+})
+
+describe('shining projects and themes with the backend', () => {
+  it('a student saves their project on the server', async () => {
+    const { wrapper } = mountPrepared(
+      StudentShiningDashboard,
+      () => {
+        useAuthStore().currentUser = { ...STUDENT, church: '愛與話語' }
+      },
+      { attachTo: document.body }
+    )
+    const courses = useCoursesStore()
+    const basic = vi
+      .spyOn(courses, 'updateShiningBasicInfoOnServer')
+      .mockResolvedValueOnce({ success: false, message: '生日不可晚於今天' })
+      .mockResolvedValue({ success: true, message: '' })
+    const check = vi
+      .spyOn(courses, 'updateShiningChecklistOnServer')
+      .mockResolvedValue({ success: false, message: '權限不足' })
+    const custom = vi
+      .spyOn(courses, 'updateShiningCustomChallengeOnServer')
+      .mockResolvedValue({ success: false, message: '連線失敗' })
+
+    await wrapper.find('#shining-name').setValue('小明')
+    await wrapper.find('.shining-card-basic .btn-secondary').trigger('click')
+    await flushPromises()
+    expect(basic).toHaveBeenCalledWith('student', expect.objectContaining({ name: '小明' }))
+    expect(wrapper.find('[role="alert"]').text()).toBe('生日不可晚於今天')
+    await wrapper.find('.shining-card-basic .btn-secondary').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.save-alert-msg').text()).toBe(t('student.shining.saveMsgSuccess'))
+
+    await wrapper.findAll('.checklist-card')[0].find('input[type="checkbox"]').trigger('change')
+    await flushPromises()
+    expect(check).toHaveBeenCalledWith('student', 'faithPhase1', 'worship', true)
+    expect(toastTexts()).toContain('權限不足')
+
+    const input = wrapper.find('.form-input-clean-custom')
+    await input.setValue('每天背經文')
+    await input.trigger('blur')
+    await flushPromises()
+    expect(custom).toHaveBeenCalledWith('student', '每天背經文')
+    expect(toastTexts()).toContain('連線失敗')
+    wrapper.unmount()
+  })
+
+  it('a teacher adds, renames and deletes themes on the server', async () => {
+    const { wrapper } = mountPrepared(
+      TeacherSettingsPanel,
+      () => {
+        loadServerAccounts()
+        useAuthStore().currentUser = {
+          username: 'teacher',
+          role: 'teacher',
+          loginMethod: 'credentials',
+          church: '愛與話語'
+        }
+        useCoursesStore().characterThemesDb = { 愛與話語: ['品格力 - 自律'] }
+      },
+      { props: { isAdmin: false, church: '愛與話語' }, attachTo: document.body }
+    )
+    const courses = useCoursesStore()
+    const add = vi
+      .spyOn(courses, 'addThemeOnServer')
+      .mockResolvedValue({ success: false, message: '同一教會已有同名的專題主題' })
+    const block = wrapper.findAll('.theme-manage-block')[0]
+    await block.find('.add-theme-row input').setValue('品格力 - 誠實')
+    await block.find('.add-theme-row button').trigger('click')
+    await flushPromises()
+    expect(add).toHaveBeenCalledWith('character', '品格力 - 誠實', '愛與話語')
+    expect(wrapper.text()).toContain('同一教會已有同名的專題主題')
+
+    const rename = vi
+      .spyOn(courses, 'updateThemeOnServer')
+      .mockResolvedValue({ success: true, message: '' })
+    const renameButton = wrapper
+      .findAll('button')
+      .find((b) => b.text() === t('teacher.settings.rename'))!
+    await renameButton.trigger('click')
+    await wrapper.find('#rename-theme-input').setValue('品格力 - 自制')
+    await wrapper.find('[role="dialog"] form').trigger('submit')
+    await flushPromises()
+    expect(rename).toHaveBeenCalledWith('character', '品格力 - 自律', '品格力 - 自制', '愛與話語')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    const remove = vi
+      .spyOn(courses, 'deleteThemeOnServer')
+      .mockResolvedValue({ success: false, message: '權限不足' })
+    const deleteButton = wrapper
+      .findAll('.theme-item button')
+      .find((b) => b.text() === t('teacher.settings.delete'))!
+    await deleteButton.trigger('click')
+    resolveConfirm(true)
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith('character', '品格力 - 自律', '愛與話語')
+    expect(toastTexts()).toContain('權限不足')
     wrapper.unmount()
   })
 })

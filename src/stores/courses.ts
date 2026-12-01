@@ -121,15 +121,22 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   // Shining Project database (persistent)
+  // With the backend the projects and themes come from the server, kept in memory only
   const shiningProjectDb = ref<ShiningProjectDb>(
-    safeGet<ShiningProjectDb>('superstart_shining_project_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<ShiningProjectDb>('superstart_shining_project_db', {}, { clearOnError: true })
   )
 
   // Dynamic themes (persistent)
-  const characterThemesDb = ref<Record<string, string[]>>({
-    [DEFAULT_CHURCH]: ['品格力 - 自律', '品格力 - 感謝', '品格力 - 勇氣', '品格力 - 正直']
-  })
-  const _rawCharThemes = safeGet<unknown>('superstart_character_themes_db', null)
+  const characterThemesDb = ref<Record<string, string[]>>(
+    usesBackend()
+      ? {}
+      : { [DEFAULT_CHURCH]: ['品格力 - 自律', '品格力 - 感謝', '品格力 - 勇氣', '品格力 - 正直'] }
+  )
+  const _rawCharThemes = usesBackend()
+    ? null
+    : safeGet<unknown>('superstart_character_themes_db', null)
   if (_rawCharThemes !== null) {
     try {
       if (Array.isArray(_rawCharThemes)) {
@@ -143,10 +150,14 @@ export const useCoursesStore = defineStore('courses', () => {
     }
   }
 
-  const comingOfAgeThemesDb = ref<Record<string, string[]>>({
-    [DEFAULT_CHURCH]: ['基督教歷史', '台灣攝理歷史', '情感教育', 'R的使命與精神']
-  })
-  const _rawAgeThemes = safeGet<unknown>('superstart_coming_of_age_themes_db', null)
+  const comingOfAgeThemesDb = ref<Record<string, string[]>>(
+    usesBackend()
+      ? {}
+      : { [DEFAULT_CHURCH]: ['基督教歷史', '台灣攝理歷史', '情感教育', 'R的使命與精神'] }
+  )
+  const _rawAgeThemes = usesBackend()
+    ? null
+    : safeGet<unknown>('superstart_coming_of_age_themes_db', null)
   if (_rawAgeThemes !== null) {
     try {
       if (Array.isArray(_rawAgeThemes)) {
@@ -315,15 +326,16 @@ export const useCoursesStore = defineStore('courses', () => {
         progressDb.value = {}
         feedbackDb.value = {}
         feedbackSeenDb.value = {}
+        shiningProjectDb.value = {}
       }
     )
   }
 
-  persistToStorage(shiningProjectDb, 'superstart_shining_project_db')
+  persistUnlessBackend(shiningProjectDb, 'superstart_shining_project_db')
 
-  persistToStorage(characterThemesDb, 'superstart_character_themes_db')
+  persistUnlessBackend(characterThemesDb, 'superstart_character_themes_db')
 
-  persistToStorage(comingOfAgeThemesDb, 'superstart_coming_of_age_themes_db')
+  persistUnlessBackend(comingOfAgeThemesDb, 'superstart_coming_of_age_themes_db')
 
   persistUnlessBackend(lecturers, 'superstart_lecturers_db')
 
