@@ -186,6 +186,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Course } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
+import { usesBackend } from '@/utils/backendMode'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
 import type { FeedbackItem } from '@/components/student/StudentBookingList.vue'
@@ -212,6 +213,18 @@ const StudentCourseDetail = defineAsyncComponent(
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const bookingsStore = useBookingsStore()
+
+// With the backend (utils/backendMode.ts): this student's listening records and the lecturers to
+// choose from come from the server
+if (usesBackend() && authStore.currentUser) {
+  void Promise.all([
+    coursesStore.loadProgress(authStore.currentUser.username),
+    coursesStore.loadLecturers()
+  ]).then((results) => {
+    const failed = results.find((r) => !r.success)
+    if (failed) toast(failed.message, 'error')
+  })
+}
 
 // ─── Student Booking (for tab badge only - detail handled in StudentBookingList) ────
 

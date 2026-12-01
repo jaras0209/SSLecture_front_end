@@ -78,11 +78,17 @@ describe('avatarSrc()', () => {
   })
 
   it('returns a placeholder until the style loads, then a locally generated SVG', async () => {
-    const url = dicebearAvatarUrl('bottts', 'placeholder-check')
-    expect(avatarSrc(url)).toBe(AVATAR_PLACEHOLDER)
+    // A fresh copy of the module: the tests run in random order, and one that ran before may
+    // have loaded this style already
+    vi.resetModules()
+    const fresh = await import('@/utils/avatar')
+    const url = fresh.dicebearAvatarUrl('bottts', 'placeholder-check')
+    expect(fresh.avatarSrc(url)).toBe(fresh.AVATAR_PLACEHOLDER)
 
-    await loaded(url)
-    const src = avatarSrc(url)!
+    await vi.waitFor(() => expect(fresh.avatarSrc(url)).not.toBe(fresh.AVATAR_PLACEHOLDER), {
+      timeout: 5000
+    })
+    const src = fresh.avatarSrc(url)!
     expect(src.startsWith('data:image/svg+xml')).toBe(true)
     expect(svgOf(src)).toContain('<svg')
   })

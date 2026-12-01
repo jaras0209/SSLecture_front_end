@@ -55,6 +55,13 @@ import { translate as t } from '@/i18n'
 import { listenSessionProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
 import { assignOnServer, fetchAssignments, unassignOnServer } from '@/stores/parts/careBackend'
+import {
+  addSessionOnServer,
+  fetchProgress,
+  fetchProgressOverview,
+  progressRecords,
+  updateSessionOnServer
+} from '@/stores/parts/progressBackend'
 import { ApiError } from '@/utils/api'
 
 export type { SaveResult } from '@/stores/parts/results'
@@ -66,7 +73,9 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Progress database (persistent)
   const progressDb = ref<UserProgressDb>(
-    safeGet<UserProgressDb>('superstart_progress_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<UserProgressDb>('superstart_progress_db', {}, { clearOnError: true })
   )
 
   // Page restrictions database (persistent)
@@ -152,10 +161,13 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   // Lecturers list (persistent) — migrate existing entries to have church
+  // With the backend the lecturers come from the server (loadLecturers), not the demo ones
   const lecturers = ref<Lecturer[]>(
-    safeGet<Lecturer[]>('superstart_lecturers_db', [], { clearOnError: true })
+    usesBackend() ? [] : safeGet<Lecturer[]>('superstart_lecturers_db', [], { clearOnError: true })
   )
-  if (lecturers.value.length > 0) {
+  if (usesBackend()) {
+    // nothing here until the server answers
+  } else if (lecturers.value.length > 0) {
     // Migrate existing to have church
     lecturers.value.forEach((l) => {
       if (!l.church) l.church = DEFAULT_CHURCH
@@ -283,18 +295,20 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   // Watchers to persist state
-  persistToStorage(progressDb, 'superstart_progress_db')
+  persistUnlessBackend(progressDb, 'superstart_progress_db')
 
   persistToStorage(restrictionsDb, 'superstart_restrictions_db')
 
   persistUnlessBackend(studentTeacherDb, 'superstart_student_teacher_db')
-  // With the backend: the caretakers the server showed one person are forgotten when they sign
-  // out or someone else signs in
+  // With the backend: the caretakers and listening records the server showed one person are
+  // forgotten when they sign out or someone else signs in
   if (usesBackend()) {
     watch(
       () => useAuthStore().currentUser?.username,
       (now, before) => {
-        if (now !== before) studentTeacherDb.value = {}
+        if (now === before) return
+        studentTeacherDb.value = {}
+        progressDb.value = {}
       }
     )
   }
@@ -305,7 +319,7 @@ export const useCoursesStore = defineStore('courses', () => {
 
   persistToStorage(comingOfAgeThemesDb, 'superstart_coming_of_age_themes_db')
 
-  persistToStorage(lecturers, 'superstart_lecturers_db')
+  persistUnlessBackend(lecturers, 'superstart_lecturers_db')
 
   persistToStorage(teachingStatsDb, 'superstart_teaching_stats_db')
 
@@ -496,6 +510,92 @@ export const useCoursesStore = defineStore('courses', () => {
         if (current) delete current[role]
       }
       return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  // ── Listening records, with the backend (step 4) ──────────────────────────
+  // The same rules are checked here first (for the same messages), then the server's answer is
+  // put where the in-browser version keeps it, so the pages read it the same way.
+
+  /** One student's records, with every listen (their own page) */
+  async function loadProgress(username: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const view = await fetchProgress(username)
+      progressDb.value = { ...progressDb.value, [username]: progressRecords(view) }
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  /** The records of every student this person may see (teacher, pastor and parent pages) */
+  async function loadProgressOverview(): Promise<{ success: boolean; message: string }> {
+    try {
+      const list = await fetchProgressOverview()
+      progressDb.value = Object.fromEntries(list.map((v) => [v.username, progressRecords(v)]))
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  async function addListenSessionOnServer(
+    username: string,
+    courseId: string,
+    entry: Omit<ListenSession, 'id' | 'createdAt'>
+  ): Promise<SaveResult> {
+    const problem = listenSessionProblem(entry)
+    if (problem) return refused(problem)
+    try {
+      const saved = await addSessionOnServer(username, courseId, {
+        ...entry,
+        lecturer: entry.lecturer.trim()
+      })
+      const records = progressDb.value[username] ?? {}
+      const record = records[courseId]
+      progressDb.value = {
+        ...progressDb.value,
+        [username]: {
+          ...records,
+          [courseId]: {
+            courseId,
+            completed: true,
+            notes: saved.notes || record?.notes || '',
+            lastUpdated: saved.createdAt,
+            sessions: [...(record?.sessions ?? []), saved]
+          }
+        }
+      }
+      return SAVED
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  async function updateListenSessionOnServer(
+    username: string,
+    courseId: string,
+    sessionId: string,
+    patch: { listenedAt?: string; notes?: string; lecturer?: string }
+  ): Promise<SaveResult> {
+    const record = progressDb.value[username]?.[courseId]
+    const session = record?.sessions.find((s) => s.id === sessionId)
+    if (!record || !session) return { success: false, message: t('stores.courses.sessionNotFound') }
+    const next = {
+      lecturer: (patch.lecturer ?? session.lecturer).trim(),
+      listenedAt: patch.listenedAt ?? session.listenedAt,
+      notes: patch.notes ?? session.notes
+    }
+    const problem = listenSessionProblem(next)
+    if (problem) return refused(problem)
+    try {
+      const saved = await updateSessionOnServer(username, courseId, sessionId, next)
+      Object.assign(session, saved)
+      record.lastUpdated = nowIso()
+      progressDb.value = { ...progressDb.value }
+      return SAVED
     } catch (err) {
       return failure(err)
     }
@@ -704,6 +804,10 @@ export const useCoursesStore = defineStore('courses', () => {
     removeStudentCaretaker,
     loadAssignments,
     setCaretakerOnServer,
+    loadProgress,
+    loadProgressOverview,
+    addListenSessionOnServer,
+    updateListenSessionOnServer,
     getStudentCaretaker,
     isStudentCaredBy,
     releaseCaretaker,

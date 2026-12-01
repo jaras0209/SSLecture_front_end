@@ -70,6 +70,12 @@ export class Api {
     return status === 200
   }
 
+  /** Whether the backend has courses, lecturers and listening records (step 4) */
+  async hasProgressApi(token: string): Promise<boolean> {
+    const { status } = await this.call('GET', '/courses', undefined, token)
+    return status === 200
+  }
+
   /** Register a student of 愛與話語 and give them a gender (as an admin) */
   async student(prefix: string, gender: 'male' | 'female', adminToken: string): Promise<string> {
     const username = newUsername(prefix)

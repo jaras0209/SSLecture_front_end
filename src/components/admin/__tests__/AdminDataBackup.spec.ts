@@ -125,9 +125,9 @@ describe('AdminDataBackup', () => {
       localStorage.clear()
       const { wrapper } = mountAsAdmin()
       expect(wrapper.text()).toContain(t('admin.backup.descBackend'))
-      useCoursesStore().progressDb = { kid: {} }
+      useCoursesStore().restrictionsDb = { kid: ['/shining'] }
       const backup = createBackup(new Date('2026-11-01T02:00:00Z'))
-      expect(backup.data.superstart_progress_db).toEqual({ kid: {} })
+      expect(backup.data.superstart_restrictions_db).toEqual({ kid: ['/shining'] })
       expect(backup.data).not.toHaveProperty('superstart_users_db')
 
       await choose(wrapper, JSON.stringify(backup))
@@ -137,7 +137,7 @@ describe('AdminDataBackup', () => {
       )
       resolveConfirm(true)
       await flushPromises()
-      expect(stored('superstart_progress_db')).toEqual({ kid: {} })
+      expect(stored('superstart_restrictions_db')).toEqual({ kid: ['/shining'] })
       expect(wrapper.emitted('restored')).toHaveLength(1)
     } finally {
       vi.unstubAllEnvs()

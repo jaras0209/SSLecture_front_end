@@ -9,6 +9,19 @@ import { normalizeLecturerTitle } from '@/utils/lecturerTitle'
 import { translate as t } from '@/i18n'
 import { MAX_LENGTH } from '@/utils/limits'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
+import {
+  createLecturerOnServer as postLecturer,
+  deleteLecturerOnServer as deleteLecturerRequest,
+  fetchLecturers,
+  updateLecturerOnServer as putLecturer
+} from '@/stores/parts/progressBackend'
+import { ApiError } from '@/utils/api'
+
+/** A failed call as a result for the page; anything unexpected is rethrown */
+function failed(err: unknown): SaveResult {
+  if (err instanceof ApiError) return { success: false, message: err.message }
+  throw err
+}
 
 export function createCourseLecturers({ lecturers }: { lecturers: Ref<Lecturer[]> }) {
   // Lecturer actions
@@ -115,11 +128,95 @@ export function createCourseLecturers({ lecturers }: { lecturers: Ref<Lecturer[]
     return lecturers.value.find((l) => l.linkedUsername === username)
   }
 
+  // ── With the backend (step 4; utils/backendMode.ts) ──────────────────────
+  // The same rules are checked here first, for the same messages; the server checks them again
+  // (and for lecturers this browser doesn't know about), and its answer replaces the list here.
+
+  /** The lecturers from the server (all churches': students pick from their church's) */
+  async function loadLecturers(): Promise<SaveResult> {
+    try {
+      lecturers.value = await fetchLecturers()
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function addLecturerOnServer(
+    name: string,
+    title: string,
+    courseIds: string[],
+    church: string,
+    linkedUsername?: string
+  ): Promise<SaveResult> {
+    const problem = lecturerProblem({ name, title, church, linkedUsername })
+    if (problem) return problem
+    try {
+      const saved = await postLecturer({
+        name: name.trim(),
+        title: normalizeLecturerTitle(title),
+        courseIds,
+        church,
+        linkedUsername
+      })
+      lecturers.value.push(saved)
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** `linkedUsername` '' unlinks the account */
+  async function updateLecturerOnServer(
+    id: string,
+    name: string,
+    title: string,
+    courseIds: string[],
+    church?: string,
+    linkedUsername?: string
+  ): Promise<SaveResult> {
+    if (!lecturers.value.some((l) => l.id === id)) {
+      return { success: false, message: t('stores.courses.lecturerNotFound') }
+    }
+    const problem = lecturerProblem(
+      { name, title, church, linkedUsername: linkedUsername || undefined },
+      id
+    )
+    if (problem) return problem
+    try {
+      const saved = await putLecturer(id, {
+        name: name.trim(),
+        title: normalizeLecturerTitle(title),
+        courseIds,
+        church,
+        linkedUsername: linkedUsername ?? ''
+      })
+      lecturers.value = lecturers.value.map((l) => (l.id === id ? saved : l))
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function deleteLecturerOnServer(id: string): Promise<SaveResult> {
+    try {
+      await deleteLecturerRequest(id)
+      deleteLecturer(id)
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
   return {
     getLecturersByChurch,
     addLecturer,
     updateLecturer,
     deleteLecturer,
+    loadLecturers,
+    addLecturerOnServer,
+    updateLecturerOnServer,
+    deleteLecturerOnServer,
     lecturerLinkedTo,
     getLecturerByUsername
   }

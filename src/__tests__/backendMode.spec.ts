@@ -21,6 +21,11 @@ import AdminDashboard from '@/views/AdminDashboard.vue'
 import TeacherDashboard from '@/views/TeacherDashboard.vue'
 import TeacherPastorOverview from '@/components/teacher/TeacherPastorOverview.vue'
 import { useCoursesStore } from '@/stores/courses'
+import StudentDashboard from '@/views/StudentDashboard.vue'
+import StudentCourseDetail from '@/components/student/StudentCourseDetail.vue'
+import TeacherLecturerModal from '@/components/teacher/TeacherLecturerModal.vue'
+import TeacherSettingsPanel from '@/components/teacher/TeacherSettingsPanel.vue'
+import { DOMWrapper } from '@vue/test-utils'
 import App from '@/App.vue'
 import router from '@/router'
 import i18n from '@/i18n'
@@ -376,6 +381,8 @@ describe('care pages with the backend', () => {
           .mockReturnValueOnce(new Promise((resolve) => (finishLoading = resolve)))
           .mockReturnValue(done()) as unknown as ReturnType<typeof vi.fn>
         vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
       },
       { attachTo: document.body }
     )
@@ -403,6 +410,8 @@ describe('care pages with the backend', () => {
       auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
       vi.spyOn(auth, 'loadVisibleAccounts').mockReturnValue(done())
       vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
     })
     const set = vi
       .spyOn(useCoursesStore(), 'setCaretakerOnServer')
@@ -454,6 +463,152 @@ describe('care pages with the backend', () => {
     await flushPromises()
     expect(bind).toHaveBeenLastCalledWith('parent', 'student', false)
     expect(toastTexts()).toContain('不同教會')
+  })
+})
+
+describe('listening records and lecturers with the backend', () => {
+  const STUDENT_A = { ...STUDENT, church: '愛與話語' }
+  const LECTURER = {
+    id: 'l-1',
+    name: '張牧師',
+    title: 'pastor',
+    church: '愛與話語',
+    courseIds: ['bible-01']
+  }
+
+  it('the student page loads its records and the lecturers, and says when it cannot', async () => {
+    let loads: unknown[] = []
+    const { wrapper } = mountPrepared(StudentDashboard, () => {
+      useAuthStore().currentUser = { ...STUDENT_A }
+      const courses = useCoursesStore()
+      loads = [
+        vi.spyOn(courses, 'loadProgress').mockReturnValue(done()),
+        vi.spyOn(courses, 'loadLecturers').mockReturnValue(refused('連線失敗'))
+      ]
+    })
+    await flushPromises()
+    expect(loads[0]).toHaveBeenCalledWith('student')
+    expect(loads[1]).toHaveBeenCalled()
+    expect(toastTexts()).toContain('連線失敗')
+    wrapper.unmount()
+  })
+
+  it('a student records and edits a listen on the server', async () => {
+    const course = { id: 'bible-01' }
+    const { wrapper } = mountPrepared(
+      StudentCourseDetail,
+      () => {
+        useAuthStore().currentUser = { ...STUDENT_A }
+        useCoursesStore().lecturers = [{ ...LECTURER }]
+      },
+      { props: { selectedCourse: null } }
+    )
+    const courses = useCoursesStore()
+    const add = vi
+      .spyOn(courses, 'addListenSessionOnServer')
+      .mockResolvedValueOnce({ success: false, message: '權限不足' })
+      .mockImplementationOnce(async () => {
+        courses.progressDb = {
+          student: {
+            'bible-01': {
+              courseId: 'bible-01',
+              completed: true,
+              notes: '',
+              lastUpdated: '',
+              sessions: [
+                {
+                  id: 's-1',
+                  lecturer: '張牧師 牧師',
+                  listenedAt: '2026-03-01T19:30',
+                  notes: '好',
+                  createdAt: ''
+                }
+              ]
+            }
+          }
+        }
+        return { success: true, message: '' }
+      })
+    await wrapper.setProps({
+      selectedCourse: courses.courses.find((c) => c.id === course.id)!
+    })
+    await wrapper.find('#lecturer-select').setValue('張牧師 牧師')
+    await wrapper.find('#listened-time-input').setValue('2026-03-01T19:30')
+    await wrapper.find('#notes-input').setValue('好')
+    await wrapper.find('.save-row button').trigger('click')
+    await flushPromises()
+    expect(add).toHaveBeenCalledWith('student', 'bible-01', {
+      lecturer: '張牧師 牧師',
+      listenedAt: '2026-03-01T19:30',
+      notes: '好'
+    })
+    expect(wrapper.find('[role="alert"]').text()).toBe('權限不足')
+    await wrapper.find('.save-row button').trigger('click')
+    await flushPromises()
+    expect(toastTexts()).toContain(t('student.course.recorded'))
+
+    const update = vi
+      .spyOn(courses, 'updateListenSessionOnServer')
+      .mockResolvedValue({ success: true, message: '' })
+    await wrapper.find('.btn-edit-session').trigger('click')
+    await wrapper.find('.edit-session-form textarea').setValue('改過')
+    await wrapper.find('.edit-session-form .btn-primary').trigger('click')
+    await flushPromises()
+    expect(update).toHaveBeenCalledWith(
+      'student',
+      'bible-01',
+      's-1',
+      expect.objectContaining({ notes: '改過' })
+    )
+    expect(wrapper.find('.edit-session-form').exists()).toBe(false)
+  })
+
+  it('lecturers are added, changed and deleted on the server', async () => {
+    const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
+    const modal = mountWith(TeacherLecturerModal, {
+      props: { modelValue: true, lecturer: null, church: '愛與話語' },
+      attachTo: document.body
+    })
+    const courses = useCoursesStore()
+    const add = vi
+      .spyOn(courses, 'addLecturerOnServer')
+      .mockResolvedValue({ success: false, message: '這間教會已有同名、同稱謂的講師' })
+    await $('#input-lecturer-name').setValue('林長老')
+    await $('#btn-save-lecturer').trigger('click')
+    await flushPromises()
+    expect(add).toHaveBeenCalledWith('林長老', expect.any(String), [], '愛與話語', undefined)
+    expect(document.body.textContent).toContain('這間教會已有同名、同稱謂的講師')
+    expect(modal.wrapper.emitted('update:modelValue')).toBeUndefined()
+    modal.wrapper.unmount()
+
+    const editing = mountWith(TeacherLecturerModal, {
+      props: { modelValue: true, lecturer: { ...LECTURER }, church: '愛與話語' },
+      attachTo: document.body
+    })
+    const update = vi
+      .spyOn(useCoursesStore(), 'updateLecturerOnServer')
+      .mockResolvedValue({ success: true, message: '' })
+    await $('#btn-save-lecturer').trigger('click')
+    await flushPromises()
+    expect(update).toHaveBeenCalledWith('l-1', '張牧師', 'pastor', ['bible-01'], '愛與話語', '')
+    expect(editing.wrapper.emitted('update:modelValue')).toEqual([[false]])
+    editing.wrapper.unmount()
+
+    const panel = mountWith(TeacherSettingsPanel, {
+      props: { isAdmin: false, church: '愛與話語' },
+      attachTo: document.body
+    })
+    useCoursesStore().lecturers = [{ ...LECTURER }]
+    await flushPromises()
+    const remove = vi
+      .spyOn(useCoursesStore(), 'deleteLecturerOnServer')
+      .mockResolvedValue({ success: false, message: '權限不足' })
+    await panel.wrapper.find('.lecturer-card .btn-danger').trigger('click')
+    resolveConfirm(true)
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith('l-1')
+    expect(toastTexts()).toContain('權限不足')
+    panel.wrapper.unmount()
   })
 })
 

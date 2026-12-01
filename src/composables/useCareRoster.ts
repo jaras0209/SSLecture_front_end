@@ -8,9 +8,9 @@ import { usesBackend } from '@/utils/backendMode'
 export type CareLoadState = 'loading' | 'ready' | 'failed'
 
 /**
- * With the backend: load the accounts and caretakers this person may see (GET /users,
- * GET /assignments) for the teacher, pastor and parent pages, and say how it went. In the demo
- * the state is 'ready' at once.
+ * With the backend: load the accounts, caretakers and listening records this person may see
+ * (GET /users, GET /assignments, GET /progress) and the lecturers, for the teacher, pastor and
+ * parent pages, and say how it went. In the demo the state is 'ready' at once.
  */
 export function useCareRoster() {
   const authStore = useAuthStore()
@@ -23,7 +23,9 @@ export function useCareRoster() {
     state.value = 'loading'
     const results = await Promise.all([
       authStore.loadVisibleAccounts(),
-      coursesStore.loadAssignments()
+      coursesStore.loadAssignments(),
+      coursesStore.loadProgressOverview(),
+      coursesStore.loadLecturers()
     ])
     const failed = results.find((r) => !r.success)
     state.value = failed ? 'failed' : 'ready'

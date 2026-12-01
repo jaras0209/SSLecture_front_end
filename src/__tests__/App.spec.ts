@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import App from '@/App.vue'
@@ -48,6 +48,17 @@ const links = (wrapper: Wrapper) => wrapper.findAll('.navbar-link').map((a) => a
 const body = () => new DOMWrapper(document.body)
 
 describe('App', () => {
+  // The pages load on demand: load them all first, so the first test to go to one (they run in
+  // random order) doesn't check before it has arrived
+  beforeAll(async () => {
+    await Promise.all(
+      router
+        .getRoutes()
+        .map((r) => r.components?.default)
+        .filter((c): c is () => Promise<unknown> => typeof c === 'function')
+        .map((load) => load())
+    )
+  })
   beforeEach(() => {
     document.body.innerHTML = ''
   })
@@ -310,11 +321,13 @@ describe('App', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => {})
       refuseStorageWrites()
       const courses = useCoursesStore()
-      courses.addListenSession('student', courses.courses[0].id, {
-        lecturer: '',
+      // A change that is saved here (one the store refuses writes nothing)
+      const saved = courses.addListenSession('student', courses.courses[0].id, {
+        lecturer: '張牧師 牧師',
         listenedAt: '2026-03-01T19:30',
         notes: '寫好的心得'
       })
+      expect(saved.success).toBe(true)
       await flushPromises() // the store's watcher schedules the write
       flushPersistence()
       await flushPromises()

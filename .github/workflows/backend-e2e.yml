@@ -1,8 +1,8 @@
 name: Front end with the backend
 
 # 以瀏覽器測試「接上後端」的前端（VITE_DEMO_MODE=false）：啟動 SSLecture_backend 與 MySQL 8.4，
-# 以後端模式建置前端，執行 e2e-backend/ 的測試（登入、註冊、登出、修改密碼、管理員、可見範圍與關懷配對）。
-# 只在登入、管理員與關懷相關的檔案改動時執行；另每週執行一次，抓出後端的改動造成的不一致。
+# 以後端模式建置前端，執行 e2e-backend/ 的測試（登入、註冊、登出、修改密碼、管理員、可見範圍與關懷配對、聽課紀錄與講師、備份）。
+# 只在這些功能相關的檔案改動時執行；另每週執行一次，抓出後端的改動造成的不一致。
 on:
   push:
     paths:
@@ -11,9 +11,15 @@ on:
       - src/stores/parts/authBackend.ts
       - src/stores/parts/adminBackend.ts
       - src/stores/parts/careBackend.ts
+      - src/stores/parts/progressBackend.ts
+      - src/stores/parts/courseLecturers.ts
       - src/stores/courses.ts
-      - src/components/teacher/TeacherPastorOverview.vue
+      - src/composables/useCareRoster.ts
+      - src/utils/backup.ts
+      - src/components/teacher/**
+      - src/components/student/StudentCourseDetail.vue
       - src/views/TeacherDashboard.vue
+      - src/views/StudentDashboard.vue
       - src/utils/api.ts
       - src/utils/backendMode.ts
       - src/utils/session.ts
@@ -34,9 +40,15 @@ on:
       - src/stores/parts/authBackend.ts
       - src/stores/parts/adminBackend.ts
       - src/stores/parts/careBackend.ts
+      - src/stores/parts/progressBackend.ts
+      - src/stores/parts/courseLecturers.ts
       - src/stores/courses.ts
-      - src/components/teacher/TeacherPastorOverview.vue
+      - src/composables/useCareRoster.ts
+      - src/utils/backup.ts
+      - src/components/teacher/**
+      - src/components/student/StudentCourseDetail.vue
       - src/views/TeacherDashboard.vue
+      - src/views/StudentDashboard.vue
       - src/utils/api.ts
       - src/utils/backendMode.ts
       - src/utils/session.ts

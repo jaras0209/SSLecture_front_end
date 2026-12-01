@@ -23,6 +23,7 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const stale = () =>
@@ -73,8 +74,15 @@ describe('recoverFromStaleFile', () => {
   })
 
   it("asks rather than risks reloading over and over when it can't keep track", () => {
-    vi.spyOn(sessionStorage, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
+    // A stand-in storage (stubGlobal is undone after each test; a spy put on happy-dom's
+    // sessionStorage itself would outlive the test and break the ones after it)
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      }
     })
     recoverFromStaleFile(stale(), '/a')
     expect(nav.assign).not.toHaveBeenCalled()

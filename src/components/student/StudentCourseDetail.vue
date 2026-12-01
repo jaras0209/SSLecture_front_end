@@ -307,6 +307,7 @@ import { ref, computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useToast } from '@/composables/useToast'
+import { usesBackend } from '@/utils/backendMode'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Course, ListenSession } from '@/stores/courses'
@@ -420,14 +421,20 @@ const editDraftUnlisted = computed(
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 
-function saveNoteAndProgress() {
+async function saveNoteAndProgress() {
   if (!props.selectedCourse || !authStore.currentUser) return
 
-  const result = coursesStore.addListenSession(
-    authStore.currentUser.username,
-    props.selectedCourse.id,
-    { lecturer: selectedLecturer.value, listenedAt: listenedAt.value, notes: notesText.value }
-  )
+  const entry = {
+    lecturer: selectedLecturer.value,
+    listenedAt: listenedAt.value,
+    notes: notesText.value
+  }
+  const username = authStore.currentUser.username
+  const courseId = props.selectedCourse.id
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await coursesStore.addListenSessionOnServer(username, courseId, entry)
+    : coursesStore.addListenSession(username, courseId, entry)
   // Not saved (no lecturer, no time, or a time in the future): say why, keep what was typed
   listenError.value = result.success ? '' : result.message
   if (!result.success) return
@@ -448,18 +455,18 @@ function startEditSession(session: ListenSession) {
   editSessionDraft.notes = session.notes
 }
 
-function saveEditSession(sessionId: string) {
+async function saveEditSession(sessionId: string) {
   if (!props.selectedCourse || !authStore.currentUser) return
-  const result = coursesStore.updateListenSession(
-    authStore.currentUser.username,
-    props.selectedCourse.id,
-    sessionId,
-    {
-      lecturer: editSessionDraft.lecturer,
-      listenedAt: editSessionDraft.listenedAt,
-      notes: editSessionDraft.notes
-    }
-  )
+  const patch = {
+    lecturer: editSessionDraft.lecturer,
+    listenedAt: editSessionDraft.listenedAt,
+    notes: editSessionDraft.notes
+  }
+  const username = authStore.currentUser.username
+  const courseId = props.selectedCourse.id
+  const result = usesBackend()
+    ? await coursesStore.updateListenSessionOnServer(username, courseId, sessionId, patch)
+    : coursesStore.updateListenSession(username, courseId, sessionId, patch)
   editError.value = result.success ? '' : result.message
   if (result.success) editingSessionId.value = null
 }

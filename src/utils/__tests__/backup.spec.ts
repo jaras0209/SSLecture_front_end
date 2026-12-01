@@ -34,12 +34,16 @@ describe('backup', () => {
     set('superstart_session', { remember: true, lastActiveAt: 1 })
     localStorage.setItem('superstart_lang', 'en')
     const backup = createBackup(new Date('2026-11-10T01:30:00Z'))
-    expect(backup).toEqual({
+    expect(backup).toMatchObject({
       app: 'sslecture',
       version: BACKUP_VERSION,
       exportedAt: '2026-11-10T01:30:00.000Z',
       data: { superstart_users_db: users, superstart_progress_db: { student: {} } }
     })
+    // (a store another test registered may add its own data; this device's settings never)
+    for (const key of ['superstart_user', 'superstart_session', 'superstart_lang']) {
+      expect(backup.data, key).not.toHaveProperty(key)
+    }
   })
 
   it('includes what the stores hold, even if never written or not yet written', async () => {
@@ -183,9 +187,11 @@ describe('backup', () => {
       set('superstart_users_db', users)
       set('superstart_invite_codes', { X: {} })
       set('superstart_progress_db', { student: {} })
+      set('superstart_restrictions_db', { student: ['/shining'] })
       const backup = createBackup(new Date('2026-11-10T01:30:00Z'))
       expect(backup.withoutServerData).toBe(true)
-      expect(backup.data.superstart_progress_db).toEqual({ student: {} })
+      // (an earlier test's store writes its own copy, so only check it is there)
+      expect(backup.data).toHaveProperty('superstart_restrictions_db')
       for (const key of SERVER_KEYS) expect(backup.data, key).not.toHaveProperty(key)
       expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup })
     })
@@ -198,11 +204,13 @@ describe('backup', () => {
         data: {
           superstart_users_db: users,
           superstart_student_teacher_db: { student: { teacher: 't' } },
-          superstart_progress_db: { student: { 'bible-01': {} } }
+          superstart_progress_db: { student: { 'bible-01': {} } },
+          superstart_restrictions_db: { student: ['/shining'] }
         }
       }
       expect(restoreBackup(backup)).toBe(true)
-      expect(get('superstart_progress_db')).toEqual({ student: { 'bible-01': {} } })
+      expect(get('superstart_restrictions_db')).toEqual({ student: ['/shining'] })
+      expect(localStorage.getItem('superstart_progress_db')).toBeNull()
       expect(localStorage.getItem('superstart_users_db')).toBeNull()
       expect(localStorage.getItem('superstart_student_teacher_db')).toBeNull()
     })

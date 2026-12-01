@@ -154,6 +154,7 @@ import { vDialog } from '@/directives/dialog'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
+import { usesBackend } from '@/utils/backendMode'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Lecturer } from '@/stores/courses'
@@ -253,26 +254,44 @@ function onLinkedUsernameChange(username: string) {
   }
 }
 
-function saveLecturer() {
+async function saveLecturer() {
   const linkedUsername =
     lecturerForm.value.linkMode === 'link' ? lecturerForm.value.linkedUsername || '' : ''
 
-  const result = props.lecturer
-    ? coursesStore.updateLecturer(
-        props.lecturer.id,
-        lecturerForm.value.name,
-        lecturerForm.value.title,
-        lecturerForm.value.courseIds,
-        props.church,
-        linkedUsername
-      )
-    : coursesStore.addLecturer(
-        lecturerForm.value.name,
-        lecturerForm.value.title,
-        lecturerForm.value.courseIds,
-        props.church,
-        linkedUsername || undefined
-      )
+  // With the backend the server keeps the lecturers (utils/backendMode.ts)
+  const result = usesBackend()
+    ? props.lecturer
+      ? await coursesStore.updateLecturerOnServer(
+          props.lecturer.id,
+          lecturerForm.value.name,
+          lecturerForm.value.title,
+          lecturerForm.value.courseIds,
+          props.church,
+          linkedUsername
+        )
+      : await coursesStore.addLecturerOnServer(
+          lecturerForm.value.name,
+          lecturerForm.value.title,
+          lecturerForm.value.courseIds,
+          props.church,
+          linkedUsername || undefined
+        )
+    : props.lecturer
+      ? coursesStore.updateLecturer(
+          props.lecturer.id,
+          lecturerForm.value.name,
+          lecturerForm.value.title,
+          lecturerForm.value.courseIds,
+          props.church,
+          linkedUsername
+        )
+      : coursesStore.addLecturer(
+          lecturerForm.value.name,
+          lecturerForm.value.title,
+          lecturerForm.value.courseIds,
+          props.church,
+          linkedUsername || undefined
+        )
   // Not saved (no name, the church already has them, the account is taken): say why
   saveError.value = result.success ? '' : result.message
   if (!result.success) return

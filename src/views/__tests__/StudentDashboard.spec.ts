@@ -133,9 +133,10 @@ describe('StudentDashboard', () => {
     expect(nums().slice(0, 2)).toEqual([`0/${total}`, '0%'])
     expect(wrapper.find('.motivation-text').text()).toBe(t('student.motivation.start'))
 
-    courses.courses.forEach((c) => courses.addListenSession('student', c.id, listen))
-    await wrapper.vm.$nextTick()
-    expect(nums().slice(0, 2)).toEqual([`${total}/${total}`, '100%'])
+    for (const c of courses.courses) {
+      expect(courses.addListenSession('student', c.id, listen).success).toBe(true)
+    }
+    await vi.waitFor(() => expect(nums().slice(0, 2)).toEqual([`${total}/${total}`, '100%']))
     expect(wrapper.find('.motivation-text').text()).toBe(t('student.motivation.done'))
   })
 

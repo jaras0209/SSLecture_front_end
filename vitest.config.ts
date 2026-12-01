@@ -14,6 +14,9 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
+    // 測試檔與檔內的測試以隨機順序執行，讓依賴執行順序的測試盡早失敗（例如沒清掉前一個測試留下的資料）。
+    // 失敗時以 `npx vitest run --sequence.seed=<輸出開頭的 seed>` 重現同一個順序
+    sequence: { shuffle: { files: true, tests: true } },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

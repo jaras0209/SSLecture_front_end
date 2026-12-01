@@ -70,7 +70,7 @@
 - [ ] **已停用帳號的名稱不可重新使用**（`409 USERNAME_TAKEN`）：歷史資料掛在該名稱下
 - [ ] **已發生事件的日期**：聽課時間不可晚於現在 1 小時以上、生日與專題課日期不可晚於今天（API 規格聽課紀錄與
   `PATCH /shining/:username` 的 Validation 規則、資料庫 5.17）。前端的對應在 `src/utils/recordRules.ts`
-- [ ] **講師不重複**：同教會不可有同名同稱謂的講師、一個帳號只連結一筆講師資料（`409 LECTURER_EXISTS` /
+- [x] **講師不重複**：同教會不可有同名同稱謂的講師、一個帳號只連結一筆講師資料（`409 LECTURER_EXISTS` /
   `LECTURER_ACCOUNT_LINKED`，資料庫 `uq_lecturers_*` 唯一索引）
 - [ ] **專題主題改名時同步學員的紀錄**：`PUT /themes/:themeId` 在同一個交易中更新該教會學員的
   `shining_lectures.theme_name`（API 規格〈專題主題 Themes〉、資料庫 5.3）
@@ -132,9 +132,13 @@
 
 各 store 函式對應的 API 見 `docs/backend_api_spec.md` 第 13 節。
 
-- [ ] 使用者與性別：`authStore.setGender()` → `PUT /users/:username/gender`；`/auth/me`、`/admin/users` 回傳 `gender`、`loginMethod`
-- [ ] 家長綁定：`bindChild()` / `unbindChild()` / `parentsOf()` / `childrenOf()` → `/parents/:parentUsername/children`、`/students/:studentUsername/parents`
-- [ ] 關懷指派：`/assignments` 已不含 `parent`；處理 `403 STUDENT_NOT_VISIBLE`
+- [x] 使用者與性別：`authStore.setGender()` → `PUT /users/:username/gender`；`/auth/me`、`/admin/users` 回傳 `gender`、`loginMethod`
+- [x] 家長綁定：`bindChild()` / `unbindChild()` / `parentsOf()` / `childrenOf()` → `/parents/:parentUsername/children`、`/students/:studentUsername/parents`
+- [x] 關懷指派：`/assignments` 已不含 `parent`；處理 `403 STUDENT_NOT_VISIBLE`
+- [x] 聽課紀錄與講師（步驟 4）：接上後端時學員頁面以 `GET /progress/:me?includeSessions=true`、教師與牧者頁面以
+  `GET /progress?includeSessions=true` 載入，登記與修改聽課、新增修改刪除講師改呼叫 API（`src/stores/parts/progressBackend.ts`）；
+  兩者只放在記憶體，不寫入瀏覽器
+- [ ] 課程清單：前端仍用內建的清單（與資料庫 7.1 的課程相同）；之後若由後台維護課程，改用 `GET /courses`
 - [x] 刪除帳號 / 變更角色：接上後端時 `AdminUserTable` 呼叫 `DELETE` / `PUT /admin/users/:username`，以回應的 `cleanup` 筆數顯示提示
 - [ ] 全部改接後端後，移除前端的 `useAccountCleanup()`、`cancelOpenSessionsOf()`、`releaseCaretaker()`、`unlinkLecturerAccount()`、
   `releaseStudent()`（示範模式還在用）

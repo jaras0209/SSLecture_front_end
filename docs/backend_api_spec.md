@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.16.2
+> **文件版本**：v1.17.0
 > **最後更新**：2026-11-26
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -570,7 +570,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 ## 3. 課程 Courses
 
-> 課程清單由後端維護，前端只讀取。
+> 課程清單由後端維護（資料庫 7.1 的種子資料），前端只讀取。前端目前仍使用內建的同一份清單（含說明與卡片顏色），
+> 之後若由後台維護課程再改用這兩個端點。
 
 ### `GET /courses`
 **說明**：取得所有課程清單
@@ -638,7 +639,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 > Session 建立後，允許學員修改聽課時間、講師與心得。
 
 ### `GET /progress/:username`
-**說明**：取得某學員所有課程的進度總覽
+**說明**：取得某學員所有課程的進度總覽（只列有聽課紀錄的課程）
+
+**Query Params**：`includeSessions`（選填，`true` 時每門課附上 `sessions`，新的在前；格式同下方的 Session）
 
 **權限**：
 - `student`：只能查詢自己
@@ -665,6 +668,18 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   }
 }
 ```
+
+---
+
+### `GET /progress`
+**說明**：檢視者看得到的所有學員的進度，一次查出（教師、牧者、家長頁面的名冊；牧者總覽的講師統計與教師查看心得
+需要每一次聽課，所以前端帶 `includeSessions=true`）
+
+**權限**：已登入，依[可見範圍規則](#可見範圍規則誰看得到誰)（學員只有自己）
+
+**Query Params**：`church`（選填，同 `GET /users`）、`includeSessions`（選填，同上）
+
+**Response**：`GET /progress/:username` 的 `data` 組成的陣列，每位看得到的學員一筆（沒有紀錄的學員 `records` 為空）
 
 ---
 
@@ -738,7 +753,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 **權限**：
 - `student`：只能修改自己的紀錄
-- `teacher` / `admin`：可協助修改
+- `teacher`（看得到這位學員）/ `admin`：可協助修改；其他人 `403 FORBIDDEN`
 
 **Request Body**（所有欄位均選填，只傳要修改的欄位）：
 ```json
@@ -873,7 +888,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ### `POST /lecturers`
 **說明**：新增講師
 
-**權限**：該教會的 `teacher`、`pastor`；`admin` 可管理任何教會（前端「設定」分頁）
+**權限**：該教會的 `teacher`、`pastor`；`admin` 與沒有所屬教會的 `pastor` 可管理任何教會（前端「設定」分頁）；
+其他人 `403 FORBIDDEN`
 
 **Request Body**：
 ```json
@@ -896,7 +912,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 | `linkedUsername` | string? | 否 | 連結已登入教師帳號（空則為自訂講師） |
 
 > [!NOTE]
-> `linkedUsername` 為空表示「自訂／外來講員」，不連結系統帳號。`PUT` 時未傳此欄位則維持現有的連結。
+> `linkedUsername` 為空表示「自訂／外來講員」，不連結系統帳號；只能連結啟用中的 `teacher` / `pastor` 帳號
+> （否則 `400 VALIDATION_ERROR`）。`PUT` 時未傳此欄位（或 `null`）則維持現有的連結，空字串取消連結。
 > 早期資料的 `title` 可能是中文（如「牧師」），讀取或搬移時請依上表換成代碼（前端 `src/utils/lecturerTitle.ts`）；
 > 認不得的稱謂原樣保留。
 
@@ -918,7 +935,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ---
 
 ### `DELETE /lecturers/:lecturerId`
-**說明**：刪除講師
+**說明**：刪除講師（停用：學員的聽課紀錄只存講師名稱，不受影響；名稱可再用於新的講師）
 
 **權限**：同 `POST /lecturers`
 
@@ -1034,7 +1051,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ---
 
 ### `GET /assignments/teacher/:teacherUsername/students`
-**說明**：取得某輔導教師管理的所有學員列表（含聽課進度，與[第 4 節](#4-聽課紀錄-listen-sessions)一起在步驟 4 實作）
+**說明**：取得某輔導教師管理的所有學員列表（含完成的課程數）
 
 **權限**：
 - `teacher`：只能查詢自己
@@ -2149,9 +2166,10 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `superstart_feedback_seen_db` | `GET /progress/:username/feedback/unread`、`POST .../feedback/seen` |
 | `superstart_retired_usernames` | 不需要 API：已停用的帳號列仍在，名稱的唯一限制照常生效 |
 
-接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes` 由伺服器取得，
+接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes`、
+`superstart_progress_db`、`superstart_lecturers_db` 由伺服器取得，
 **只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
-以前留在瀏覽器的這三項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
+以前留在瀏覽器的這幾項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
 管理員的「資料備份」因此只匯出、還原其他仍在瀏覽器的資料（`src/utils/backup.ts` 的 `SERVER_KEYS`），並在畫面上說明。
 
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
@@ -2164,6 +2182,9 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `addListenSession()` | `POST /progress/:username/:courseId/sessions` |
 | `updateListenSession()` | `PATCH /progress/:username/:courseId/sessions/:sessionId` |
 | `getStudentProgress()` | `GET /progress/:username/:courseId/sessions` |
+| `addListenSession()` / `updateListenSession()` | 接上後端時改用 `addListenSessionOnServer()` / `updateListenSessionOnServer()`（已完成） |
+| `loadProgress()` / `loadProgressOverview()` | `GET /progress/:username?includeSessions=true`、`GET /progress?includeSessions=true`（學員頁面；教師、牧者、家長頁面；已完成） |
+| `addLecturer()` / `updateLecturer()` / `deleteLecturer()` | 接上後端時改用 `loadLecturers()`、`addLecturerOnServer()` 等：`/lecturers`（已完成） |
 | `assignStudentCaretaker()` / `removeStudentCaretaker()` | 接上後端時改用 `setCaretakerOnServer()`：`PUT /assignments/:studentUsername`、`DELETE /assignments/:studentUsername/:role`（已完成） |
 | `loadAssignments()` / `loadVisibleAccounts()` | `GET /assignments`、`GET /users`（教師、牧者、家長頁面載入時；已完成） |
 | `bindChild()` / `unbindChild()` | 接上後端時改用 `setChildBinding()`：`PUT` / `DELETE /parents/:parentUsername/children/:studentUsername`（已完成） |
@@ -2285,6 +2306,15 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.17.0（2026-12-01）課程、講師與聽課紀錄（後端步驟 4）
+
+- 第 4 節新增 `GET /progress`（看得到的所有學員的進度，一次查出）；`GET /progress/:username` 與它都接受 `includeSessions=true`
+- `PATCH` 聽課紀錄：協助修改的教師須看得到這位學員
+- 第 5 節：沒有所屬教會的牧者可管理任何教會的講師；只能連結教師或牧者帳號；`PUT` 的 `linkedUsername` 空字串取消連結；
+  `DELETE` 是停用
+- 第 3 節：前端仍用內建的課程清單（與種子資料相同）
+- 第 13 節：聽課紀錄與講師已改接，接上後端時只放在記憶體
 
 ### v1.16.2（2026-11-30）名冊的教會篩選與瀏覽器儲存
 

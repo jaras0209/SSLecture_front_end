@@ -222,9 +222,10 @@ import { CHURCHES } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Lecturer } from '@/stores/courses'
 import { useToast } from '@/composables/useToast'
+import { usesBackend } from '@/utils/backendMode'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 
-const { confirm } = useToast()
+const { confirm, toast } = useToast()
 const { t } = useI18n()
 const { tLecturerTitle } = useI18nHelper()
 
@@ -312,9 +313,14 @@ async function handleDeleteTheme(type: ThemeType, theme: string) {
 
 async function handleDeleteLecturer(id: string) {
   const ok = await confirm(t('teacher.settings.deleteLecturerConfirm'))
-  if (ok) {
-    coursesStore.deleteLecturer(id)
+  if (!ok) return
+  // With the backend the server keeps the lecturers (utils/backendMode.ts)
+  if (usesBackend()) {
+    const result = await coursesStore.deleteLecturerOnServer(id)
+    if (!result.success) toast(result.message, 'error')
+    return
   }
+  coursesStore.deleteLecturer(id)
 }
 </script>
 
