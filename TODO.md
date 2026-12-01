@@ -142,17 +142,20 @@
 - [x] 刪除帳號 / 變更角色：接上後端時 `AdminUserTable` 呼叫 `DELETE` / `PUT /admin/users/:username`，以回應的 `cleanup` 筆數顯示提示
 - [ ] 全部改接後端後，移除前端的 `useAccountCleanup()`、`cancelOpenSessionsOf()`、`releaseCaretaker()`、`unlinkLecturerAccount()`、
   `releaseStudent()`（示範模式還在用）
-- [ ] 我的授課：`useMyLectures()` 改用 `GET /bookings/sessions?lecturerUsername=&includeAttendees=true`；
-  出席記錄走 `PATCH /bookings/sessions/:id/attendees/:username`（處理 `409 BOOKING_NOT_CONFIRMED`）
-- [ ] 教會預約總覽（牧者）：`ChurchBookings` 改用 `GET /bookings/sessions?church=`（管理員不帶 church 查全部）
-- [ ] 教師的預約面板：使用回應的 `hiddenAttendeeCount`，不再由前端過濾學員
+- [x] 預約（第二階段）：接上後端時各頁面以 `GET /bookings/sessions?includeAttendees=true` 載入看得到的場次與學員
+  （伺服器依角色過濾：我的授課、教會預約總覽、家長看孩子的預約都由此而來），建立、確認、取消、完成、講師記錄出席、
+  學員心得改呼叫 API（`src/stores/parts/bookingsBackend.ts`）；只放在記憶體
+- [x] 教師的預約面板：加上回應的 `hiddenAttendeeCount`（看不到的學員只顯示人數）
 - [x] 心得回覆：`coursesStore.getFeedback()` / `addFeedback()` 改用 `GET` / `POST /progress/:username/:courseId/feedback`
       （新表 `course_feedback`，見 `docs/database_schema.md` 2.20）
 - [x] 新回覆提醒：`coursesWithUnreadFeedback()` / `markFeedbackSeen()` 改用 `GET /progress/:username/feedback/unread`、
       `POST /progress/:username/:courseId/feedback/seen`（新表 `course_feedback_reads`，見 2.21）
-- [ ] 家長看孩子的預約：`StudentBookingsSummary` 改用 `GET /bookings/sessions?studentUsername=`（後端檢查家長綁定）
 - [x] 個人資料：接上後端時 `authStore.saveProfile()` 呼叫 `PATCH /auth/me`
-- [ ] 專題主題：`addTheme()` / `updateTheme()` / `deleteTheme()` 改用 `/themes`（處理 `409 THEME_EXISTS`）
+- [x] 閃耀計畫與專題主題（第二階段）：接上後端時學員頁面 `GET /shining/:me`、其他頁面 `GET /shining`；填寫與主題的新增、
+  改名、刪除改呼叫 `PATCH /shining/:u`、`/themes`（`src/stores/parts/shiningBackend.ts`）；只放在記憶體
+- [x] 年度教學統計、頁面存取限制（第二階段）：`loadTeachingStats()` / `saveTeachingStatsOnServer()`、
+  `loadRestrictions()` / `toggleRestrictionOnServer()`；登入者的限制隨 `GET /auth/me` 的 `restrictedPages` 帶回
+- [ ] 牧者總覽的教會概況：目前由已載入的名冊與進度計算；若之後要減少載入的資料，改用 `GET /admin/church-summary`
 - [x] 管理員：接上後端時帳號列表、建立、重設密碼、性別、刪除與邀請碼都呼叫 `/admin/users`、`/admin/invite-codes`
   （`src/stores/parts/adminBackend.ts`）；全部改接後可移除 `retiredUsernames`
 - [x] 登入：接上後端時 `authStore.signIn()` 把「記住我」送成 `rememberMe`；`src/utils/session.ts` 的閒置計時與提醒保留，

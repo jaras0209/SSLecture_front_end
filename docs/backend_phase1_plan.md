@@ -1,13 +1,14 @@
 # SSLecture 後端第一階段工作計畫
 
-> **文件版本**：v1.4.1  
-> **最後更新**：2026-11-26  
+> **文件版本**：v1.5.0  
+> **最後更新**：2026-12-01  
 > **資料庫**：MySQL 8.4 LTS（建表 SQL 見[資料庫設計第 6 節](./database_schema.md#6-sql-建表語句mysql)）  
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Java 25、Spring Boot 4、Liquibase）；本 repository 只有前端與文件  
 > **相關文件**：[文件導覽](./README.md)・[API 規格](./backend_api_spec.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・[待辦清單](../TODO.md)
 
 第一階段的目標：**教會能以帳號密碼登入，完成最常用的流程**（帳號與邀請碼、關懷配對、聽課紀錄、心得回覆），
-並以真實資料試辦。閃耀計畫、預約、教學統計、社群登入放到第二階段，前端在那之前繼續使用瀏覽器裡的資料。
+並以真實資料試辦。閃耀計畫、預約、教學統計、社群登入放到第二階段；其中閃耀計畫、預約、教學統計與頁面存取限制已完成
+（見〈第二階段〉），接上後端時所有資料都在伺服器上。
 
 ---
 
@@ -48,7 +49,7 @@
 |------|------|----------|
 | 0 專案骨架 | 完成。資料庫由 PostgreSQL ＋ H2 改為 MySQL 8.4、資料庫規則的錯誤回傳對應的錯誤碼，已合併進後端的 main（CI 在 MySQL 8.4 通過） | 以瀏覽器對真正的後端測試（`e2e-backend/`，CI 的 `backend-e2e.yml`） |
 | 1 登入與帳號 | 大致完成：登入、註冊、換發 Token、登出、重設密碼、`GET` / `PATCH /auth/me`、嘗試次數限制、記住我、`token_version` | 完成：登入、註冊、登出、Token 換發、修改密碼、個人資料（`VITE_DEMO_MODE=false` 時，見 `src/utils/backendMode.ts`）。家長以邀請碼註冊時選擇孩子（步驟 3）。尚未：社群登入（第二階段） |
-| 2 管理員與邀請碼 | 完成：`/admin/users`（列表、建立、改角色與清理、重設密碼、性別、停用）、`/admin/invite-codes`（列表、產生、作廢），已合併進後端的 main | 完成：管理員頁面的帳號列表、建立、改角色、性別、重設密碼、刪除，以及邀請碼，接上後端時改呼叫 API（`src/stores/parts/adminBackend.ts`）。頁面存取限制、教會概況仍在瀏覽器裡（第二階段） |
+| 2 管理員與邀請碼 | 完成：`/admin/users`（列表、建立、改角色與清理、重設密碼、性別、停用）、`/admin/invite-codes`（列表、產生、作廢），已合併進後端的 main | 完成：管理員頁面的帳號列表、建立、改角色、性別、重設密碼、刪除，以及邀請碼，接上後端時改呼叫 API（`src/stores/parts/adminBackend.ts`）。頁面存取限制也已改接（第二階段） |
 | 3 性別、關懷配對與家長綁定 | 完成：可見範圍規則集中在 `care/Visibility.java`；`GET /users`、`/assignments`（列表、查詢、設定、移除）、家長綁定、`PUT /users/:username/gender`、`POST /auth/invite-codes/preview`、家長註冊時綁定孩子。`GET /assignments/teacher/:t/students` 需要聽課進度，延到步驟 4 | 完成：教師、牧者、家長頁面的名冊與配對從伺服器載入（`src/stores/parts/careBackend.ts`）；指派輔導教師、接手學員、家長綁定、性別改呼叫 API；註冊時預覽邀請碼並選擇孩子。瀏覽器測試：`e2e-backend/care.backend.ts` |
 | 4 課程、講師與聽課紀錄 | 完成：`GET /courses`、`/courses/:id`；`/lecturers`（列表、新增、修改、停用，同名同稱謂與帳號只連結一筆的檢查）；聽課紀錄（`GET /progress/:username`、`/progress`（看得到的所有學員，一次查出）、新增、修改、刪除，聽課時間以台灣時間解讀、不可晚於現在 1 小時以上）；`GET /assignments/teacher/:t/students` | 完成：學員頁面的聽課紀錄、教師與牧者頁面的名冊進度與講師統計從伺服器載入；登記與修改聽課、講師的新增修改刪除改呼叫 API（`src/stores/parts/progressBackend.ts`），只放在記憶體。課程清單仍用前端內建的（與資料庫 7.1 相同）。瀏覽器測試：`e2e-backend/progress.backend.ts` |
 | 5 心得回覆 | 完成：`GET` / `POST /progress/:u/:c/feedback`、`feedback/unread`、`feedback/seen`（只有學員本人），以及一次取得的 `GET /progress/:u/feedback`、`GET /feedback` | 完成：學員頁面載入自己的回覆與已讀狀態、打開課程時標記已讀；教師、牧者頁面載入看得到的學員的回覆並回覆（`src/stores/parts/courseFeedback.ts`），只放在記憶體。學員頁面載入時顯示「正在載入」、失敗時可重新載入。瀏覽器測試：`e2e-backend/progress.backend.ts` |
@@ -101,19 +102,21 @@
 - 匯入示範站的資料：管理員匯出備份檔，以 `scripts/backup-to-sql.py` 轉成 SQL 後匯入（資料庫設計第 9 節）。
   工具會先列出不符合資料庫規則的資料，請在前端修正後重新匯出；密碼雜湊後每個人第一次登入時須更換，匯入後刪除備份檔與 SQL 檔
 - 不匯入時，改以[資料庫設計 7.2](./database_schema.md#72-第一個管理員) 建立第一個管理員
-- 第二階段的功能在試辦期間仍存在瀏覽器裡，正式切換前再匯入一次
+- 匯入工具也搬移閃耀計畫、專題主題、預約、教學統計與頁面存取限制（第二階段已改接，接上後端時都在伺服器上）
 
 ---
 
 ## 3. 第二階段
 
-| 項目 | API 規格 | 備註 |
+| 項目 | API 規格 | 進度 |
 |------|----------|------|
-| 閃耀計畫與專題主題 | [第 7 節](./backend_api_spec.md#7-閃耀計畫-shining-project) | 主題改名時同步學員的紀錄（資料庫 5.3） |
-| 聽課預約 | [第 10 節](./backend_api_spec.md#10-聽課預約-booking-system) | 預約的時間規則、講師看得到自己授課的全部學員 |
-| 年度教學統計、頁面存取限制 | [第 9 節](./backend_api_spec.md#9-年度教學統計-teaching-stats)、第 8 節 | |
-| 社群登入（Google / LINE） | [`oauth2_social_login_spec.md`](./oauth2_social_login_spec.md) | 需要 Redis；先完成該文件第 9 章的平台設定 |
-| 信箱驗證、寄信重設密碼 | [帳號與信箱（規劃）](./backend_api_spec.md#帳號與信箱規劃) | 需要寄信服務 |
+| 聽課預約 | [第 10 節](./backend_api_spec.md#10-聽課預約-booking-system) | 完成（2026-12-01）：後端 `booking` 套件；前端以 `GET /bookings/sessions?includeAttendees=true` 一次載入，建立、確認、取消、完成（一併送出出席）、講師記錄出席、學員心得改呼叫 API（`src/stores/parts/bookingsBackend.ts`）。教師看不到的學員只顯示人數（`hiddenAttendeeCount`）。瀏覽器測試：`e2e-backend/bookings.backend.ts` |
+| 閃耀計畫與專題主題 | [第 7 節](./backend_api_spec.md#7-閃耀計畫-shining-project) | 完成（2026-12-01）：後端 `shining` 套件，主題改名時同步學員的紀錄（資料庫 5.3）；前端學員頁面 `GET /shining/:me`、其他頁面 `GET /shining`，填寫與主題管理改呼叫 API（`src/stores/parts/shiningBackend.ts`）。瀏覽器測試：`e2e-backend/shining.backend.ts` |
+| 年度教學統計、頁面存取限制、教會概況 | [第 9 節](./backend_api_spec.md#9-年度教學統計-teaching-stats)、第 8 節 | 完成（2026-12-01）：後端 `stats`、`restriction` 套件與 `GET /admin/church-summary`；前端填報與管理員切換限制改呼叫 API，登入者的限制隨 `GET /auth/me` 帶回。牧者總覽的教會概況仍由已載入的資料計算。瀏覽器測試：`e2e-backend/stats.backend.ts` |
+| 社群登入（Google / LINE） | [`oauth2_social_login_spec.md`](./oauth2_social_login_spec.md) | 未開始：需要 Redis；先完成該文件第 9 章的平台設定 |
+| 信箱驗證、寄信重設密碼 | [帳號與信箱（規劃）](./backend_api_spec.md#帳號與信箱規劃) | 未開始：需要寄信服務 |
+
+接上後端時，所有資料都只放在記憶體、不寫入瀏覽器；管理員的「資料備份」只說明資料由後端的資料庫備份。
 
 ---
 
@@ -126,6 +129,11 @@
 ---
 
 ## 版本紀錄
+
+### v1.5.0（2026-12-01）第二階段：預約、閃耀計畫、教學統計與頁面限制
+
+- 〈第二階段〉加上進度：預約、閃耀計畫與專題主題、年度教學統計、頁面存取限制完成；社群登入與寄信仍未開始
+- 步驟 6：匯入工具也搬移第二階段的資料，不再需要正式切換前再匯入一次
 
 ### v1.4.1（2026-11-26）後端已合併
 

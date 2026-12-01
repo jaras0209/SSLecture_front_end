@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.18.0
-> **最後更新**：2026-11-26
+> **文件版本**：v1.19.0
+> **最後更新**：2026-12-01
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -411,12 +411,14 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
     "loginMethod": "credentials",
     "mustChangePassword": false,
     "childUsernames": null,
+    "restrictedPages": ["/shining"],
     "lastLoginAt": "2026-11-10T01:30:00Z",
     "createdAt": "2025-01-01T00:00:00Z"
   }
 }
 ```
 
+- `restrictedPages`：管理員對這個帳號關閉的頁面（見〈`GET /page-restrictions`〉），沒有時為 `[]`
 - `mustChangePassword` 為 `true` 時前端只顯示「請先設定新密碼」頁（其他 API 也會回 `403 PASSWORD_CHANGE_REQUIRED`）
 - `childUsernames` 只用於 `parent`，其他角色為 `null`；`loginMethod` 為 `google` / `line` 時沒有密碼，前端不顯示「修改密碼」
 
@@ -1191,10 +1193,23 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 ## 7. 閃耀計畫 Shining Project
 
-### `GET /shining/:username`
-**說明**：取得某學員的閃耀計畫完整資料
+### `GET /shining`
+**說明**：登入者看得到的所有學員的閃耀計畫，一次查出（教師、牧者、家長頁面；前端 `loadShiningOverview()`）
 
-**權限**：同學員關懷配對的讀取權限
+**權限**：登入即可，依〈可見範圍規則〉只列看得到的學員；還沒有資料的學員不列出
+
+**Response**：`data` 為以帳號為鍵的物件，每一筆與下方 `GET /shining/:username` 的 `data` 相同：
+```json
+{ "success": true, "data": { "student01": { "username": "student01", "name": "王小明", "...": "..." } } }
+```
+
+---
+
+### `GET /shining/:username`
+**說明**：取得某學員的閃耀計畫完整資料（學員頁面；前端 `loadShining()`）
+
+**權限**：看得到這位學員的人（本人、綁定的家長、教師、牧者、`admin`），否則 `403 STUDENT_NOT_VISIBLE`。
+還沒有資料時回傳空白的欄位（勾選項皆為 `false`、`updatedAt` 為 `null`）
 
 **Response**：
 ```json
@@ -1246,7 +1261,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 **權限**：
 - `student`：只能更新自己的資料
-- `teacher`：可協助更新其管理學員的資料
+- `teacher`：可協助更新看得到的學員的資料
+- `pastor`：可更新負責教會的學員（沒有所屬教會的牧者不限）
 - `admin`：可更新任何人
 
 **Request Body**（所有欄位均選填）：
@@ -1277,6 +1293,10 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 前端在 `src/utils/recordRules.ts` 檢查同一套規則（聽課紀錄也是），日期欄位也不讓選未來的日期。
 
+- 勾選項（`faithPhase1` 等）只更新傳入的項目；`characterLectures` / `comingOfAgeTopics` 只更新傳入的主題，
+  某主題的值為 `null` 時刪除該筆登記
+- 回應為更新後的完整資料（同 `GET /shining/:username`）
+
 > ⚠️ **注意**：學員完成**目前課程目錄中的所有課程**時，`faithPhase2.courses30` 視為已勾選（前端 `isShiningChecked()`、
 > `hasCompletedAllCourses()`），不受傳入值影響；此時前端的勾選框也會鎖定。未全部完成前，學員可以自己勾選
 > （例如在其他地方聽完的）。
@@ -1292,17 +1312,21 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 | 方法 | 端點 | 說明 |
 |------|------|------|
-| `GET` | `/themes?church=愛與話語&type=character` | 依順序列出；`type` 為 `character` 或 `comingOfAge` |
-| `POST` | `/themes` | `{ "church": "愛與話語", "type": "character", "name": "品格力 - 謙卑" }`，加在最後 |
+| `GET` | `/themes?church=愛與話語&type=character` | 依順序列出；`type` 為 `character` 或 `comingOfAge`；兩者都可省略（全部教會、全部類型） |
+| `POST` | `/themes` | `{ "church": "愛與話語", "type": "character", "name": "品格力 - 謙卑" }`，加在最後；同名的已刪除主題重新啟用（沿用原本的 `id`） |
 | `PUT` | `/themes/:themeId` | `{ "name": "新名稱" }` 改名 |
-| `DELETE` | `/themes/:themeId` | 刪除（軟刪除 `is_active = FALSE`） |
+| `DELETE` | `/themes/:themeId` | 刪除（軟刪除 `is_active = FALSE`），回應 `{ "id": "…", "studentsWithRecords": 3 }` |
+
+每一筆主題為 `{ "id": "…", "church": "愛與話語", "type": "character", "name": "品格力 - 謙卑", "sortOrder": 3 }`；
+沒有所屬教會的牧者可管理任何教會的主題。
 
 - 名稱去掉前後空白後必填、最多 50 字元（`400 VALIDATION_ERROR`）；同一教會、同一類型的名稱不可重複（`409 THEME_EXISTS`）
 - 學員已登記的講座以主題**名稱**存放（`shining_lectures.theme_name`，見資料庫文件 5.3）：
   - **改名**時，在同一個交易中把該教會學員登記在舊名稱下的講座改到新名稱，否則這些紀錄在各畫面都不會再顯示
     （前端 `updateTheme()`）
   - **刪除**主題不改動已登記的講座（保留為歷史），但畫面只依現有主題列出，所以不會再顯示；
-    前端在確認刪除時告知有幾位學員登記過（`studentsWithThemeRecords()`）
+    前端在確認刪除時告知有幾位學員登記過（`studentsWithThemeRecords()`；接上後端時以回應的 `studentsWithRecords` 告知）
+  - 改名成某個已刪除主題的名稱時，該已刪除主題讓出名稱；學員在新名稱下已有登記的，保留原有的那筆
 
 ---
 
@@ -1456,7 +1480,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ### `GET /admin/church-summary`
 **說明**：取得各教會的統計數據
 
-**權限**：`admin` / `pastor`（牧者只能看自己負責的教會）
+**權限**：`admin` / `pastor`（牧者只能看自己負責的教會，沒有所屬教會的牧者看全部），其他角色 `403 FORBIDDEN`
 
 **Response**：
 ```json
@@ -1472,6 +1496,26 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   ]
 }
 ```
+
+- 只列啟用中的教會與帳號；`completionRate` 為該教會學員平均聽過的課程比例（0–1，取到小數第三位），
+  沒有學員時為 `0`
+- 前端的牧者總覽目前以已載入的名冊與進度自行計算（資料相同），尚未呼叫此端點
+
+---
+
+### `GET /page-restrictions`
+**說明**：頁面存取限制，以帳號為鍵（前端 `loadRestrictions()`，管理員的帳號列表）
+
+**權限**：登入即可；`admin` 取得每個有限制的帳號，其他人只取得自己的（沒有時為 `{}`）
+
+**Response**：
+```json
+{ "success": true, "data": { "student01": ["/shining"] } }
+```
+
+登入者自己的限制也隨 `GET /auth/me` 的 `restrictedPages` 帶回，前端以此決定能開哪些頁面
+（`isPageRestricted()`）。重新開啟網站時以 `GET /auth/me` 更新；已登入期間被關閉的頁面，取得後立即離開。
+頁面限制只決定前端顯示哪些頁面，資料的存取權限仍由各 API 檢查。
 
 ---
 
@@ -1502,6 +1546,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ```json
 { "page": "/shining" }
 ```
+
+`page` 須為以 `/` 開頭的頁面路徑（否則 `400 VALIDATION_ERROR`）。回應同 `GET /admin/page-restrictions/:username`
+（切換後的清單；前端 `toggleRestrictionOnServer()`）。
 
 ---
 
@@ -1589,8 +1636,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：取得教學統計列表（可依年度篩選）
 
 **權限**：
-- `teacher`：只能查詢自己的統計
+- `teacher`、`pastor`：只能查詢自己的統計（前端 `loadTeachingStats()`）
 - `admin`：可查詢所有人
+- 其他角色：`403 FORBIDDEN`
 
 **Query Params**：
 | 參數 | 型別 | 說明 |
@@ -1623,8 +1671,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：教師填報或更新某年度的教學統計（冪等操作，有則更新，無則新增）
 
 **權限**：
-- `teacher`：只能填報自己（`:teacherUsername` 必須等於自己）
-- `admin`：可代為填報任何教師
+- `teacher`、`pastor`：只能填報自己（`:teacherUsername` 必須等於自己；前端 `saveTeachingStatsOnServer()`）
+- `admin`：可代為填報任何教師或牧者
+- `church` 取自該帳號目前所屬的教會；`submittedAt` 為最後一次填報的時間
 
 **Request Body**：
 ```json
@@ -1658,8 +1707,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ```
 
 **錯誤**：
-- `400 VALIDATION_ERROR`：欄位非整數或為負數
+- `400 VALIDATION_ERROR`：欄位缺漏、非整數或為負數，或年度超出範圍
 - `403 FORBIDDEN`：教師嘗試填報他人數據
+- `404 USER_NOT_FOUND`：`:teacherUsername` 不是啟用中的教師或牧者帳號
 
 ---
 
@@ -1736,7 +1786,12 @@ GET /bookings/sessions?teacherUsername={username}&status={status}
 | `teacherUsername` | string | 否 | 篩選特定教師建立的場次 |
 | `lecturerUsername` | string | 否 | 篩選此帳號擔任講師的場次（透過 `Lecturer.linkedUsername`，即「我的授課」） |
 | `church` | string | 否 | 依教會篩選；`pastor` 只能查自己的教會（「教會預約總覽」，唯讀） |
+| `studentUsername` | string | 否 | 只列這位學員被邀請的場次 |
 | `status` | string | 否 | `pending \| confirmed \| completed \| cancelled` |
+| `includeAttendees` | boolean | 否 | `true` 時每筆附上 `attendees`（只列檢視者看得到的學員）與 `hiddenAttendeeCount`（看不到的人數，不含姓名） |
+
+所有參數都可省略：回傳檢視者看得到的全部場次（新的在前）。前端接上後端時以 `GET /bookings/sessions?includeAttendees=true`
+一次載入（`bookingsStore.loadBookings()`），預約資料只放在記憶體。
 
 **回應範例**
 ```json
@@ -1882,8 +1937,18 @@ POST /bookings/sessions/:sessionId/complete
 ```
 
 場次須為 `confirmed`（否則 `409 BOOKING_NOT_CONFIRMED`）且已到開始時間（否則 `409 BOOKING_NOT_STARTED`）。
-前端在同一個動作中先以下方的 `PATCH .../attendees/:studentUsername` 記錄每位學員的出席與回饋，再呼叫此端點
-（`bookingsStore.finishSession()`）；後端也可以讓此端點一併接收 `attendees`。
+此端點可一併接收每位學員的出席與回饋，與場次在同一個交易中寫入（任何一筆不符規則時整個不寫入）：
+```json
+{
+  "teacherSessionNotes": "整體場次順利",
+  "attendees": {
+    "student_a": { "attendanceStatus": "attended", "teacherFeedback": "表現積極" },
+    "student_b": { "attendanceStatus": "absent" }
+  }
+}
+```
+接上後端時前端以此一次送出（`bookingsStore.finishSessionOnServer()`）；示範模式仍是先逐一記錄每位學員再完成
+（`finishSession()`）。回應為完成後的場次（含 `attendees`）。
 
 ---
 
@@ -1908,11 +1973,12 @@ GET /bookings/sessions/:sessionId/attendees
 - 該場次的講師（連結帳號）、同教會 `pastor`、`admin`：回傳全部學員
 - 學員：只回傳自己的那一筆
 
-**回應範例**
+**回應範例**（`hiddenAttendeeCount` 對看得到全部學員的人為 `0`）
 ```json
 {
   "success": true,
-  "data": [
+  "data": {
+    "attendees": [
     {
       "sessionId": "2b9c3f0e-5d1a-4c7e-9a52-6f1d3e8b7a40",
       "studentUsername": "student_a",
@@ -1924,7 +1990,9 @@ GET /bookings/sessions/:sessionId/attendees
       "createdAt": "2026-07-01T02:00:00.000Z",
       "updatedAt": "2026-07-15T08:00:00.000Z"
     }
-  ]
+  ],
+    "hiddenAttendeeCount": 0
+  }
 }
 ```
 
@@ -2184,23 +2252,23 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `superstart_progress_db` | `GET /progress/:username` |
 | `superstart_lecturers_db` | `GET /lecturers` |
 | `superstart_student_teacher_db` | `GET /assignments/:studentUsername` |
-| `superstart_shining_project_db` | `GET /shining/:username` |
-| `superstart_restrictions_db` | `GET /admin/page-restrictions/:username` |
-| `superstart_character_themes_db` | 建議新增：`GET /themes?type=character&church=...` |
-| `superstart_coming_of_age_themes_db` | 建議新增：`GET /themes?type=comingOfAge&church=...` |
+| `superstart_shining_project_db` | `GET /shining/:username`、`GET /shining` |
+| `superstart_restrictions_db` | `GET /page-restrictions`（自己的隨 `GET /auth/me` 的 `restrictedPages`） |
+| `superstart_character_themes_db` | `GET /themes`（`type=character`） |
+| `superstart_coming_of_age_themes_db` | `GET /themes`（`type=comingOfAge`） |
 | `superstart_teaching_stats_db` | `GET /teaching-stats` / `PUT /teaching-stats/:username/:year` |
-| `superstart_booking_sessions_db` | `GET /bookings/sessions` / `POST /bookings/sessions` |
-| `superstart_booking_attendees_db` | `GET /bookings/sessions/:id/attendees` / `PATCH /bookings/sessions/:id/attendees/:username` |
+| `superstart_booking_sessions_db` | `GET /bookings/sessions?includeAttendees=true` / `POST /bookings/sessions` |
+| `superstart_booking_attendees_db` | 隨上一列的 `attendees` 載入；`PATCH /bookings/sessions/:id/attendees/:username` |
 | `superstart_invite_codes` | `GET` / `POST /admin/invite-codes`、`DELETE /admin/invite-codes/:code` |
 | `superstart_feedback_db` | `GET` / `POST /progress/:username/:courseId/feedback` |
 | `superstart_feedback_seen_db` | `GET /progress/:username/feedback/unread`、`POST .../feedback/seen` |
 | `superstart_retired_usernames` | 不需要 API：已停用的帳號列仍在，名稱的唯一限制照常生效 |
 
-接上後端時，`superstart_users_db`、`superstart_student_teacher_db`、`superstart_invite_codes`、
-`superstart_progress_db`、`superstart_lecturers_db`、`superstart_feedback_db`、`superstart_feedback_seen_db` 由伺服器取得，
+接上後端時，上表**所有**資料都由伺服器取得（第二階段起，預約、閃耀計畫、專題主題、教學統計、頁面限制也是），
 **只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
-以前留在瀏覽器的這幾項在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
-管理員的「資料備份」因此只匯出、還原其他仍在瀏覽器的資料（`src/utils/backup.ts` 的 `SERVER_KEYS`），並在畫面上說明。
+以前留在瀏覽器的這些在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
+管理員的「資料備份」因此只說明資料由後端的資料庫備份，不再提供匯出與還原，也不再提醒備份
+（`src/utils/backup.ts` 的 `SERVER_KEYS` 涵蓋全部）。
 
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
 `superstart_lang`（語言）、`superstart_last_backup_at`（上次備份時間）；`superstart_user` 改由 `GET /auth/me` 取得。
@@ -2220,15 +2288,17 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `loadAssignments()` / `loadVisibleAccounts()` | `GET /assignments`、`GET /users`（教師、牧者、家長頁面載入時；已完成） |
 | `bindChild()` / `unbindChild()` | 接上後端時改用 `setChildBinding()`：`PUT` / `DELETE /parents/:parentUsername/children/:studentUsername`（已完成） |
 | `setGender()` | 接上後端時改用 `setGenderOnServer()`：`PUT /users/:username/gender`（已完成） |
-| `getShiningProject()` | `GET /shining/:username` |
-| `updateShiningBasicInfo()` | `PATCH /shining/:username` |
+| `getShiningProject()` | 接上後端時先 `loadShining()`（`GET /shining/:username`）或 `loadShiningOverview()`（`GET /shining`）（已完成） |
+| `updateShiningBasicInfo()` 等 | 接上後端時改用 `updateShiningBasicInfoOnServer()`、`updateShiningChecklistOnServer()` 等：`PATCH /shining/:username`（已完成） |
 | `addLecturer()` | `POST /lecturers` |
 | `updateLecturer()` | `PUT /lecturers/:lecturerId` |
 | `deleteLecturer()` | `DELETE /lecturers/:lecturerId` |
-| `toggleRestriction()` | `POST /admin/page-restrictions/:username/toggle` |
-| `saveTeachingStats()` | `PUT /teaching-stats/:username/:year` |
-| `getTeachingStats()` | `GET /teaching-stats?teacherUsername=...&year=...` |
+| `toggleRestriction()` | 接上後端時改用 `toggleRestrictionOnServer()`：`POST /admin/page-restrictions/:username/toggle`；載入：`loadRestrictions()`（`GET /page-restrictions`）（已完成） |
+| `saveTeachingStats()` | 接上後端時改用 `saveTeachingStatsOnServer()`：`PUT /teaching-stats/:username/:year`（已完成） |
+| `getTeachingStats()` | 接上後端時先 `loadTeachingStats()`：`GET /teaching-stats`（已完成） |
 | `getAllTeachingStats()` | `GET /teaching-stats/summary?year=...` |
+| `bookingsStore.loadBookings()` | `GET /bookings/sessions?includeAttendees=true`（各頁面載入時；已完成） |
+| 接上後端時：`proposeSessionOnServer()`、`confirmSessionOnServer()`、`cancelSessionOnServer()`、`finishSessionOnServer()`、`recordAttendanceOnServer()`、`saveStudentFeedbackOnServer()` | 下列對應的端點（已完成；`finishSessionOnServer()` 以 `complete` 一併送出出席） |
 | `bookingsStore.proposeSession()`（先檢查時間，再呼叫 `createSession()`） | `POST /bookings/sessions` |
 | `bookingsStore.confirmSession()`（確認時間）、`updateSessionStatus()`（取消） | `PATCH /bookings/sessions/:id/status` |
 | `bookingsStore.updatePrep()` | `PATCH /bookings/sessions/:id/prep` |
@@ -2260,7 +2330,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `authStore.consumeInviteCode()` | 由 `POST /auth/register`、`PUT /auth/complete-profile` 在後端處理 |
 | `authStore.unbindChildEverywhere()`、`coursesStore.releaseStudent()` / `releaseCaretaker()` / `unlinkLecturerAccount()` | 由 `DELETE` / `PUT /admin/users/:username` 在後端處理（同 `releaseRole()`） |
 | `coursesStore.updateShiningChecklist()` / `updateShiningCustomChallenge()` / `updateShiningLecture()` | `PATCH /shining/:username`（只傳變更的欄位） |
-| `coursesStore.addTheme()` / `updateTheme()` / `deleteTheme()`（改名會一併移動學員的紀錄，見〈專題主題 Themes〉） | `POST` / `PUT` / `DELETE /themes` |
+| `coursesStore.addTheme()` / `updateTheme()` / `deleteTheme()`（改名會一併移動學員的紀錄，見〈專題主題 Themes〉） | 接上後端時改用 `loadThemes()`、`addThemeOnServer()` / `updateThemeOnServer()` / `deleteThemeOnServer()`：`GET` / `POST` / `PUT` / `DELETE /themes`（已完成） |
 | `bookingsStore.updateSessionProp()` | 依欄位對應 `PATCH /bookings/sessions/:id/status` 或 `/prep` |
 
 ### 搬移既有資料
@@ -2337,6 +2407,16 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.19.0（2026-12-01）預約、閃耀計畫、教學統計與頁面限制（第二階段）
+
+- 第 7 節新增 `GET /shining`（看得到的所有學員，一次查出）；`PATCH` 某主題的講座值為 `null` 時刪除；牧者可更新負責教會的學員；
+  專題主題的回應格式、同名已刪除主題重新啟用、`DELETE` 回應 `studentsWithRecords`
+- 第 8 節新增 `GET /page-restrictions`；`GET /auth/me` 帶回 `restrictedPages`；`GET /admin/church-summary` 的計算方式
+- 第 9 節：牧者也可填報自己的統計；`404 USER_NOT_FOUND`
+- 第 10 節：`GET /bookings/sessions` 新增 `studentUsername`、`includeAttendees`（附 `hiddenAttendeeCount`），參數都可省略；
+  `complete` 可一併接收 `attendees`；`GET .../attendees` 的回應改為 `{ attendees, hiddenAttendeeCount }`
+- 第 13 節：所有資料接上後端時都只放在記憶體；管理員的資料備份只顯示說明
 
 ### v1.18.0（2026-12-01）心得回覆（後端步驟 5）
 
