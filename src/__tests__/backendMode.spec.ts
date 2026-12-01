@@ -21,11 +21,13 @@ import AdminDashboard from '@/views/AdminDashboard.vue'
 import TeacherDashboard from '@/views/TeacherDashboard.vue'
 import TeacherPastorOverview from '@/components/teacher/TeacherPastorOverview.vue'
 import { useCoursesStore } from '@/stores/courses'
+import { useBookingsStore } from '@/stores/bookings'
 import StudentDashboard from '@/views/StudentDashboard.vue'
 import StudentCourseDetail from '@/components/student/StudentCourseDetail.vue'
 import TeacherLecturerModal from '@/components/teacher/TeacherLecturerModal.vue'
 import TeacherSettingsPanel from '@/components/teacher/TeacherSettingsPanel.vue'
 import TeacherNotesDialog from '@/components/teacher/TeacherNotesDialog.vue'
+import TeacherBookingPanel from '@/components/teacher/TeacherBookingPanel.vue'
 import { DOMWrapper } from '@vue/test-utils'
 import App from '@/App.vue'
 import router from '@/router'
@@ -216,6 +218,7 @@ describe('admin pages with the backend', () => {
         return done('')
       })
       vi.spyOn(store, 'loadInviteCodes').mockReturnValue(refused('沒有權限'))
+      vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
     })
     await flushPromises()
     expect(loaded).toBe(1)
@@ -385,6 +388,7 @@ describe('care pages with the backend', () => {
         vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
+        vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
       },
       { attachTo: document.body }
     )
@@ -415,6 +419,7 @@ describe('care pages with the backend', () => {
       vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
       vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
       vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
+      vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
     })
     const set = vi
       .spyOn(useCoursesStore(), 'setCaretakerOnServer')
@@ -491,7 +496,8 @@ describe('listening records and lecturers with the backend', () => {
           .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
           .mockReturnValue(done()),
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
-        vi.spyOn(courses, 'loadLecturers').mockReturnValue(done())
+        vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
+        vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
       ] as unknown as ReturnType<typeof vi.fn>[]
     })
     await flushPromises()
@@ -724,6 +730,136 @@ describe('replies to notes with the backend', () => {
     const seen = vi.spyOn(courses, 'markFeedbackSeenOnServer').mockResolvedValue()
     await wrapper.setProps({ selectedCourse: courses.courses.find((c) => c.id === 'bible-01')! })
     expect(seen).toHaveBeenCalledWith('student', 'bible-01')
+  })
+})
+
+describe('bookings with the backend', () => {
+  const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
+  const $$ = (sel: string) => new DOMWrapper(document.body).findAll(sel)
+
+  function mountPanel() {
+    return mountPrepared(
+      TeacherBookingPanel,
+      () => {
+        loadServerAccounts()
+        useAuthStore().currentUser = {
+          username: 'teacher',
+          role: 'teacher',
+          loginMethod: 'credentials',
+          church: '愛與話語'
+        }
+        useCoursesStore().lecturers = [
+          {
+            id: 'l-1',
+            name: '張牧師',
+            title: 'pastor',
+            church: '愛與話語',
+            courseIds: ['bible-01']
+          }
+        ]
+      },
+      { attachTo: document.body }
+    )
+  }
+
+  function existing(status: 'pending' | 'confirmed', confirmedAt?: string) {
+    const bookings = useBookingsStore()
+    const session = bookings.createSession({
+      courseId: 'bible-01',
+      courseTitle: '聖經時觀',
+      lecturerId: 'l-1',
+      lecturerName: '張牧師',
+      lecturerTitle: 'pastor',
+      teacherUsername: 'teacher',
+      proposedAt: '2099-01-10T10:00',
+      durationMinutes: 90,
+      prep: { scriptures: [], readingNotes: '', materials: '' },
+      studentUsernames: ['student'],
+      church: '愛與話語'
+    })
+    if (status === 'confirmed')
+      bookings.updateSessionStatus(session.id, 'confirmed', { confirmedAt })
+    return session
+  }
+
+  it('a teacher proposes a booking on the server', async () => {
+    const { wrapper } = mountPanel()
+    const propose = vi
+      .spyOn(useBookingsStore(), 'proposeSessionOnServer')
+      .mockResolvedValueOnce({ success: false, message: '無法存取此學員' })
+      .mockResolvedValue({ success: true, message: '' })
+    await wrapper.find('#btn-create-booking').trigger('click')
+    await $('#booking-course-select').setValue('bible-01')
+    await $('#booking-lecturer-select').setValue('l-1')
+    await $('#booking-time').setValue('2099-02-01T09:30')
+    await $$('.attendee-check-item input')[0].setValue(true)
+    await $('#btn-submit-booking').trigger('click')
+    await flushPromises()
+    expect(propose).toHaveBeenCalledWith(
+      expect.objectContaining({
+        courseId: 'bible-01',
+        lecturerId: 'l-1',
+        studentUsernames: ['student']
+      })
+    )
+    expect(document.body.textContent).toContain('無法存取此學員')
+    await $('#btn-submit-booking').trigger('click')
+    await flushPromises()
+    expect(toastTexts()).toContain(t('teacher.booking.toastCreated'))
+    wrapper.unmount()
+  })
+
+  it('a teacher confirms and cancels on the server', async () => {
+    const { wrapper } = mountPanel()
+    const session = existing('pending')
+    await flushPromises()
+    const bookings = useBookingsStore()
+    const confirmTime = vi
+      .spyOn(bookings, 'confirmSessionOnServer')
+      .mockResolvedValue({ success: true, message: '' })
+    await wrapper.find('.booking-card-actions .btn-outline').trigger('click')
+    await $('#confirm-time-input').setValue('2099-01-11T14:00')
+    await $('#btn-submit-confirm').trigger('click')
+    await flushPromises()
+    expect(confirmTime).toHaveBeenCalledWith(session.id, '2099-01-11T14:00')
+    expect(toastTexts()).toContain(t('teacher.booking.toastTimeConfirmed'))
+
+    const cancel = vi
+      .spyOn(bookings, 'cancelSessionOnServer')
+      .mockResolvedValueOnce({ success: false, message: '場次狀態流轉不合法' })
+      .mockResolvedValue({ success: true, message: '' })
+    await wrapper.find('.booking-card-actions .btn-danger').trigger('click')
+    await $('#booking-cancel-reason').setValue('  時間衝突  ')
+    await $('#btn-confirm-cancel').trigger('click')
+    await flushPromises()
+    expect(cancel).toHaveBeenCalledWith(session.id, '時間衝突')
+    expect(toastTexts()).toContain('場次狀態流轉不合法')
+    await $('#btn-confirm-cancel').trigger('click')
+    await flushPromises()
+    expect(toastTexts()).toContain(t('teacher.booking.toastCancelled'))
+    wrapper.unmount()
+  })
+
+  it('a teacher completes a booking on the server, with attendance in the same call', async () => {
+    const { wrapper } = mountPanel()
+    const session = existing('confirmed', '2020-01-10T10:00')
+    await flushPromises()
+    const finish = vi
+      .spyOn(useBookingsStore(), 'finishSessionOnServer')
+      .mockResolvedValue({ success: true, message: '' })
+    await wrapper.find('.booking-card-actions .btn-primary').trigger('click')
+    await $('#complete-session-notes').setValue('大家都很投入')
+    await $('#btn-submit-complete').trigger('click')
+    await flushPromises()
+    expect(finish).toHaveBeenCalledWith(
+      session.id,
+      '大家都很投入',
+      expect.objectContaining({
+        student: expect.objectContaining({ attendanceStatus: 'attended' })
+      })
+    )
+    expect(toastTexts()).toContain(t('teacher.booking.toastFeedbackSaved'))
+    wrapper.unmount()
   })
 })
 

@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import CharCount from '@/components/shared/CharCount.vue'
 /**
@@ -225,13 +226,20 @@ function close() {
   emit('update:modelValue', false)
 }
 
-function submit() {
+async function submit() {
   if (!props.session) return
-  const result = bookingsStore.finishSession(
-    props.session.id,
-    completeForm.value.teacherNotes,
-    completeForm.value.attendeeData
-  )
+  // With the backend the server keeps it, in one call (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await bookingsStore.finishSessionOnServer(
+        props.session.id,
+        completeForm.value.teacherNotes,
+        completeForm.value.attendeeData
+      )
+    : bookingsStore.finishSession(
+        props.session.id,
+        completeForm.value.teacherNotes,
+        completeForm.value.attendeeData
+      )
   submitError.value = result.success ? '' : result.message
   if (!result.success) return
   close()

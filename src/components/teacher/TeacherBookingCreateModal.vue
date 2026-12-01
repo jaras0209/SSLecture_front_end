@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { nowLocal } from '@/utils/bookingRules'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -223,7 +224,7 @@ function close() {
   emit('update:modelValue', false)
 }
 
-function submit() {
+async function submit() {
   const f = form.value
   if (!f.courseId || !f.lecturerId || !f.proposedAt) {
     toast(t('teacher.booking.toastSelectCourse'), 'warning')
@@ -238,7 +239,7 @@ function submit() {
   if (!course || !lecturer) return
 
   const cleanScriptures = f.prep.scriptures.filter((s) => s.trim() !== '')
-  const result = bookingsStore.proposeSession({
+  const booking = {
     courseId: f.courseId,
     courseTitle: course.title,
     lecturerId: f.lecturerId,
@@ -250,7 +251,11 @@ function submit() {
     prep: { ...f.prep, scriptures: cleanScriptures },
     studentUsernames: f.studentUsernames,
     church: myChurch.value
-  })
+  }
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await bookingsStore.proposeSessionOnServer(booking)
+    : bookingsStore.proposeSession(booking)
   submitError.value = result.success ? '' : result.message
   if (!result.success) return
   close()

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
+import { useBookingsStore } from '@/stores/bookings'
 import { useToast } from '@/composables/useToast'
 import { usesBackend } from '@/utils/backendMode'
 
@@ -15,6 +16,7 @@ export type CareLoadState = 'loading' | 'ready' | 'failed'
 export function useCareRoster() {
   const authStore = useAuthStore()
   const coursesStore = useCoursesStore()
+  const bookingsStore = useBookingsStore()
   const { toast } = useToast()
   const state = ref<CareLoadState>(usesBackend() ? 'loading' : 'ready')
 
@@ -26,7 +28,8 @@ export function useCareRoster() {
       coursesStore.loadAssignments(),
       coursesStore.loadProgressOverview(),
       coursesStore.loadFeedbackOverview(),
-      coursesStore.loadLecturers()
+      coursesStore.loadLecturers(),
+      bookingsStore.loadBookings()
     ])
     const failed = results.find((r) => !r.success)
     state.value = failed ? 'failed' : 'ready'

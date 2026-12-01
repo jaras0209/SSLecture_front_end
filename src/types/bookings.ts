@@ -21,6 +21,8 @@ export interface BookingPrep {
 /** 預約場次 */
 export interface BookingSession {
   id: string
+  /** 接上後端時：這場預約中檢視者看不到的學員人數（伺服器只給人數，不給姓名） */
+  hiddenAttendeeCount?: number
 
   // 課程
   courseId: string

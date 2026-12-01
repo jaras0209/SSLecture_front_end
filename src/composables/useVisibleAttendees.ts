@@ -36,7 +36,8 @@ export function useVisibleAttendees() {
             )
           )
         : []
-    return { shown, hidden: all.length - shown.length }
+    // With the backend the server leaves out who this person can't see, and says how many
+    return { shown, hidden: all.length - shown.length + (session?.hiddenAttendeeCount ?? 0) }
   }
 
   return { viewer, attendeesOf }

@@ -198,6 +198,7 @@ import { useCoursesStore } from '@/stores/courses'
 import type { Course } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
 import { useStudentRecords } from '@/composables/useStudentRecords'
+import { usesBackend } from '@/utils/backendMode'
 import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
@@ -260,12 +261,25 @@ function openFeedbackModal(item: FeedbackItem | FeedbackItemLocal) {
   showStudentFeedbackModal.value = true
 }
 
-function submitStudentFeedback(feedback: string) {
+async function submitStudentFeedback(feedback: string) {
   const item = feedbackItem.value
   if (!item) return
-  bookingsStore.updateAttendee(item.session.id, item.attendee.studentUsername, {
-    studentFeedback: feedback
-  })
+  // With the backend the server keeps it (utils/backendMode.ts)
+  if (usesBackend()) {
+    const result = await bookingsStore.saveStudentFeedbackOnServer(
+      item.session.id,
+      item.attendee.studentUsername,
+      feedback
+    )
+    if (!result.success) {
+      toast(result.message, 'error')
+      return
+    }
+  } else {
+    bookingsStore.updateAttendee(item.session.id, item.attendee.studentUsername, {
+      studentFeedback: feedback
+    })
+  }
   toast(t('student.feedbackSaved'))
 }
 

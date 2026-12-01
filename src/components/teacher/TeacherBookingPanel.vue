@@ -270,6 +270,7 @@
 </template>
 
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { nowLocal } from '@/utils/bookingRules'
 import { MAX_LENGTH } from '@/utils/limits'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -357,15 +358,18 @@ function openConfirmBooking(session: BookingSession) {
   showConfirmBookingModal.value = true
 }
 
-function submitConfirmBooking() {
+async function submitConfirmBooking() {
   if (!confirmForm.value.confirmedAt) {
     toast(t('teacher.booking.toastEnterTime'), 'warning')
     return
   }
-  const result = bookingsStore.confirmSession(
-    confirmingSessionId.value,
-    confirmForm.value.confirmedAt
-  )
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await bookingsStore.confirmSessionOnServer(
+        confirmingSessionId.value,
+        confirmForm.value.confirmedAt
+      )
+    : bookingsStore.confirmSession(confirmingSessionId.value, confirmForm.value.confirmedAt)
   // e.g. the proposed time has passed meanwhile: say so and let another time be chosen
   confirmError.value = result.success ? '' : result.message
   if (!result.success) return
@@ -395,11 +399,20 @@ function cancelBooking(session: BookingSession) {
   showCancelModal.value = true
 }
 
-function confirmCancelBooking() {
+async function confirmCancelBooking() {
   if (!cancelTargetSession.value) return
-  bookingsStore.updateSessionStatus(cancelTargetSession.value.id, 'cancelled', {
-    cancelReason: cancelReasonText.value.trim()
-  })
+  const reason = cancelReasonText.value.trim()
+  if (usesBackend()) {
+    const result = await bookingsStore.cancelSessionOnServer(cancelTargetSession.value.id, reason)
+    if (!result.success) {
+      toast(result.message, 'error')
+      return
+    }
+  } else {
+    bookingsStore.updateSessionStatus(cancelTargetSession.value.id, 'cancelled', {
+      cancelReason: reason
+    })
+  }
   showCancelModal.value = false
   cancelTargetSession.value = null
   toast(t('teacher.booking.toastCancelled'), 'info')

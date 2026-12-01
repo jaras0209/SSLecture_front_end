@@ -83,6 +83,7 @@ import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { scrollMotion } from '@/utils/motion'
 import { usesBackend } from '@/utils/backendMode'
+import { useBookingsStore } from '@/stores/bookings'
 import { useToast } from '@/composables/useToast'
 
 const { t } = useI18n()
@@ -96,7 +97,11 @@ const { toast } = useToast()
 
 // With the backend: show the server's accounts and invite codes (utils/backendMode.ts)
 if (usesBackend()) {
-  void Promise.all([authStore.loadAccounts(), authStore.loadInviteCodes()]).then((results) => {
+  void Promise.all([
+    authStore.loadAccounts(),
+    authStore.loadInviteCodes(),
+    useBookingsStore().loadBookings()
+  ]).then((results) => {
     const failed = results.find((r) => !r.success)
     if (failed) toast(failed.message, 'error')
   })

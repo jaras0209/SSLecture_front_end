@@ -1,8 +1,22 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { safeGet } from '@/utils/storage'
 import { normalizeLecturerTitle } from '@/utils/lecturerTitle'
-import { persistToStorage } from '@/utils/persist'
+import { persistUnlessBackend } from '@/utils/persist'
+import { usesBackend } from '@/utils/backendMode'
+import { useAuthStore } from '@/stores/auth'
+import { ApiError } from '@/utils/api'
+import {
+  attendeeKey,
+  attendeeRecord,
+  completeOnServer,
+  createBookingOnServer,
+  fetchBookings,
+  sessionRecord,
+  updateAttendeeOnServer,
+  updateStatusOnServer,
+  type SessionView
+} from '@/stores/parts/bookingsBackend'
 import { toLocalDateTimeInput } from '@/utils/datetime'
 import { createId } from '@/utils/id'
 import { translate as t } from '@/i18n'
@@ -46,12 +60,17 @@ import type {
 export const useBookingsStore = defineStore('bookings', () => {
   // ── State ──────────────────────────────────────────────────────────────────
 
+  // With the backend the bookings come from the server (loadBookings), kept in memory only
   const sessionsDb = ref<BookingSessionsDb>(
-    safeGet<BookingSessionsDb>('superstart_booking_sessions_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<BookingSessionsDb>('superstart_booking_sessions_db', {}, { clearOnError: true })
   )
 
   const attendeesDb = ref<BookingAttendeesDb>(
-    safeGet<BookingAttendeesDb>('superstart_booking_attendees_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<BookingAttendeesDb>('superstart_booking_attendees_db', {}, { clearOnError: true })
   )
 
   // Lecturer titles used to be stored as Chinese text; they are codes now
@@ -61,9 +80,21 @@ export const useBookingsStore = defineStore('bookings', () => {
 
   // ── Persistence ────────────────────────────────────────────────────────────
 
-  persistToStorage(sessionsDb, 'superstart_booking_sessions_db')
+  persistUnlessBackend(sessionsDb, 'superstart_booking_sessions_db')
 
-  persistToStorage(attendeesDb, 'superstart_booking_attendees_db')
+  persistUnlessBackend(attendeesDb, 'superstart_booking_attendees_db')
+
+  // With the backend: what the server showed one person is forgotten when someone else signs in
+  if (usesBackend()) {
+    watch(
+      () => useAuthStore().currentUser?.username,
+      (now, before) => {
+        if (now === before) return
+        sessionsDb.value = {}
+        attendeesDb.value = {}
+      }
+    )
+  }
 
   // ── Getters ────────────────────────────────────────────────────────────────
 
@@ -339,7 +370,160 @@ export const useBookingsStore = defineStore('bookings', () => {
     return SAVED
   }
 
+  // ── With the backend (phase 2; utils/backendMode.ts) ──────────────────────
+  // The same rules are checked here first (for the same messages), then the server's answer is
+  // put where the in-browser version keeps it.
+
+  /** A failed call as a result for the page; anything unexpected is rethrown */
+  function failed(err: unknown): SaveResult {
+    if (err instanceof ApiError) return { success: false, message: err.message }
+    throw err
+  }
+
+  /** Keep a booking as the server returned it, with the students it lists */
+  function putSession(view: SessionView): BookingSession {
+    const session = sessionRecord(view)
+    sessionsDb.value[session.id] = session
+    if (view.attendees) {
+      for (const key of Object.keys(attendeesDb.value)) {
+        if (key.startsWith(`att_${session.id}_`)) delete attendeesDb.value[key]
+      }
+      for (const a of view.attendees) {
+        const attendee = attendeeRecord(a)
+        attendeesDb.value[attendee.id] = attendee
+      }
+    }
+    return session
+  }
+
+  /** Every booking this person may see (teacher, pastor, parent, student and admin pages) */
+  async function loadBookings(): Promise<SaveResult> {
+    try {
+      const list = await fetchBookings()
+      sessionsDb.value = {}
+      attendeesDb.value = {}
+      list.forEach(putSession)
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function proposeSessionOnServer(
+    params: Parameters<typeof createSession>[0]
+  ): Promise<SaveResult & { session?: BookingSession }> {
+    const problem = bookingTimeProblem(params.proposedAt)
+    if (problem) return refused(problem)
+    try {
+      const view = await createBookingOnServer({
+        courseId: params.courseId,
+        courseTitle: params.courseTitle,
+        lecturerId: params.lecturerId,
+        lecturerName: params.lecturerName,
+        lecturerTitle: params.lecturerTitle,
+        proposedAt: params.proposedAt,
+        durationMinutes: params.durationMinutes,
+        prep: params.prep,
+        studentUsernames: params.studentUsernames,
+        church: params.church
+      })
+      return { ...SAVED, session: putSession(view) }
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function confirmSessionOnServer(
+    sessionId: string,
+    confirmedAt: string
+  ): Promise<SaveResult> {
+    const session = sessionsDb.value[sessionId]
+    if (!session) return { success: false, message: t('stores.bookings.notFound') }
+    if (session.status !== 'pending') return refused('notPending')
+    const problem = bookingTimeProblem(confirmedAt)
+    if (problem) return refused(problem)
+    try {
+      putSession(await updateStatusOnServer(sessionId, { status: 'confirmed', confirmedAt }))
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function cancelSessionOnServer(
+    sessionId: string,
+    cancelReason: string
+  ): Promise<SaveResult> {
+    try {
+      putSession(await updateStatusOnServer(sessionId, { status: 'cancelled', cancelReason }))
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** Complete with each student's attendance and feedback, in one call (as finishSession) */
+  async function finishSessionOnServer(
+    sessionId: string,
+    teacherNotes: string,
+    attendees: Parameters<typeof finishSession>[2]
+  ): Promise<SaveResult> {
+    const session = sessionsDb.value[sessionId]
+    if (!session) return { success: false, message: t('stores.bookings.notFound') }
+    const problem = completionProblem(session)
+    if (problem) return refused(problem)
+    try {
+      putSession(await completeOnServer(sessionId, teacherNotes, attendees))
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  async function saveAttendee(
+    sessionId: string,
+    studentUsername: string,
+    body: Parameters<typeof updateAttendeeOnServer>[2]
+  ): Promise<SaveResult> {
+    try {
+      const saved = await updateAttendeeOnServer(sessionId, studentUsername, body)
+      attendeesDb.value[attendeeKey(sessionId, studentUsername)] = saved
+      return SAVED
+    } catch (err) {
+      return failed(err)
+    }
+  }
+
+  /** A lecturer records one student's attendance (as recordAttendance) */
+  async function recordAttendanceOnServer(
+    sessionId: string,
+    studentUsername: string,
+    attendanceStatus: BookingAttendee['attendanceStatus']
+  ): Promise<SaveResult> {
+    const session = sessionsDb.value[sessionId]
+    if (!session) return { success: false, message: t('stores.bookings.notFound') }
+    const problem = recordingProblem(session)
+    if (problem) return refused(problem)
+    return saveAttendee(sessionId, studentUsername, { attendanceStatus })
+  }
+
+  /** A student's own feedback on a booking */
+  function saveStudentFeedbackOnServer(
+    sessionId: string,
+    studentUsername: string,
+    studentFeedback: string
+  ): Promise<SaveResult> {
+    return saveAttendee(sessionId, studentUsername, { studentFeedback })
+  }
+
   return {
+    loadBookings,
+    proposeSessionOnServer,
+    confirmSessionOnServer,
+    cancelSessionOnServer,
+    finishSessionOnServer,
+    recordAttendanceOnServer,
+    saveStudentFeedbackOnServer,
     sessionsDb,
     attendeesDb,
     getAttendeesForSession,

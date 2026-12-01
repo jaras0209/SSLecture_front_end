@@ -87,6 +87,7 @@
  * （合併規則見 useMyLectures）。講師看得到全部學員（不分男女），並可記錄出席；
  * 預約本身仍由安排的教師管理。時間已過、尚未記錄出席的課會標示出來。
  */
+import { usesBackend } from '@/utils/backendMode'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
@@ -111,8 +112,11 @@ const parts = computed(() => [
 /** Lectures that are over with attendance left to record */
 const dueKeys = computed(() => new Set(awaitingAttendance.value.map((l) => l.key)))
 
-function record(row: LectureAttendee, status: AttendanceStatus) {
-  const result = bookingsStore.recordAttendance(row.sessionId, row.studentUsername, status)
+async function record(row: LectureAttendee, status: AttendanceStatus) {
+  // With the backend the server keeps it (utils/backendMode.ts)
+  const result = usesBackend()
+    ? await bookingsStore.recordAttendanceOnServer(row.sessionId, row.studentUsername, status)
+    : bookingsStore.recordAttendance(row.sessionId, row.studentUsername, status)
   if (!result.success) {
     toast(result.message, 'error')
     return
