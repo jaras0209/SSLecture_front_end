@@ -7,33 +7,36 @@
       </p>
     </div>
 
-    <p class="backup-last" :class="{ overdue }">
-      {{ lastExport }}
-    </p>
+    <!-- With the backend everything is on the server: the note above is all there is -->
+    <template v-if="!backend">
+      <p class="backup-last" :class="{ overdue }">
+        {{ lastExport }}
+      </p>
 
-    <p class="backup-caution">⚠️ {{ $t('admin.backup.caution') }}</p>
+      <p class="backup-caution">⚠️ {{ $t('admin.backup.caution') }}</p>
 
-    <div class="backup-actions">
-      <button id="btn-export-backup" type="button" class="btn btn-primary" @click="exportAll">
-        {{ $t('admin.backup.export') }}
-      </button>
+      <div class="backup-actions">
+        <button id="btn-export-backup" type="button" class="btn btn-primary" @click="exportAll">
+          {{ $t('admin.backup.export') }}
+        </button>
 
-      <label for="backup-file" class="btn btn-outline backup-import-label">
-        {{ $t('admin.backup.import') }}
-      </label>
-      <input
-        id="backup-file"
-        ref="fileInput"
-        type="file"
-        accept="application/json,.json"
-        class="sr-only"
-        aria-describedby="backup-import-hint"
-        @change="importFile"
-      />
-    </div>
-    <p id="backup-import-hint" class="backup-hint">{{ $t('admin.backup.importHint') }}</p>
+        <label for="backup-file" class="btn btn-outline backup-import-label">
+          {{ $t('admin.backup.import') }}
+        </label>
+        <input
+          id="backup-file"
+          ref="fileInput"
+          type="file"
+          accept="application/json,.json"
+          class="sr-only"
+          aria-describedby="backup-import-hint"
+          @change="importFile"
+        />
+      </div>
+      <p id="backup-import-hint" class="backup-hint">{{ $t('admin.backup.importHint') }}</p>
 
-    <p v-if="problem" class="alert-box error backup-problem" role="alert">{{ problem }}</p>
+      <p v-if="problem" class="alert-box error backup-problem" role="alert">{{ problem }}</p>
+    </template>
   </section>
 </template>
 
@@ -63,10 +66,7 @@ import {
 import { noteSignOutReason } from '@/utils/session'
 import { usesBackend } from '@/utils/backendMode'
 
-/**
- * With the backend the accounts, caretakers and invite codes are on the server: the backup has
- * only what is still kept in this browser, and restoring leaves the server's data as it is
- */
+/** With the backend everything is on the server, backed up with its database: only a note here */
 const backend = usesBackend()
 
 const emit = defineEmits<{
@@ -135,12 +135,10 @@ async function importFile() {
   }
   const { backup } = parsed
   const ok = await confirm(
-    backend
-      ? t('admin.backup.confirmRestoreBackend', { date: tDateTime(backup.exportedAt) })
-      : t('admin.backup.confirmRestore', {
-          date: tDateTime(backup.exportedAt),
-          n: accountCount(backup)
-        })
+    t('admin.backup.confirmRestore', {
+      date: tDateTime(backup.exportedAt),
+      n: accountCount(backup)
+    })
   )
   if (!ok) return
 

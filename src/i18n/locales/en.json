@@ -792,8 +792,7 @@
         "goto": "Go to backup",
         "later": "Remind me later"
       },
-      "descBackend": "Accounts, caretakers, invite codes, listening records, feedback replies and lecturers are kept on the server and backed up with the backend's database, not in this backup file. Everything else (the Shining project, bookings, themes, teaching stats…) is still only in this computer's browser: keep exporting backups regularly.",
-      "confirmRestoreBackend": "Replace the Shining projects, bookings, themes and other data on this computer with this backup (exported {date})? The current data will be overwritten and can't be recovered. Accounts, caretakers, invite codes, listening records, feedback replies and lecturers are on the server and are not restored from the file. You will need to sign in again."
+      "descBackend": "All data is kept on the server and backed up with the backend's database: there is nothing to export here."
     }
   },
   "roleLabel": {

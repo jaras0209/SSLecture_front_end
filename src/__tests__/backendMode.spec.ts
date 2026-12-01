@@ -228,6 +228,8 @@ describe('admin pages with the backend', () => {
       })
       vi.spyOn(store, 'loadInviteCodes').mockReturnValue(refused('沒有權限'))
       vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadRestrictions').mockReturnValue(done())
+      vi.spyOn(useCoursesStore(), 'loadTeachingStats').mockReturnValue(done())
     })
     await flushPromises()
     expect(loaded).toBe(1)
@@ -400,6 +402,7 @@ describe('care pages with the backend', () => {
         vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadShiningOverview').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadThemes').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadTeachingStats').mockReturnValue(done())
       },
       { attachTo: document.body }
     )

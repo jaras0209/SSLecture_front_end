@@ -3,7 +3,8 @@ import TeacherStatsReport from '@/components/teacher/TeacherStatsReport.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { UserRole } from '@/types/auth'
-import { mountPrepared, t } from '@/__tests__/helpers'
+import { flushPromises } from '@vue/test-utils'
+import { mountPrepared, t, toastTexts } from '@/__tests__/helpers'
 
 const CHURCH = '愛與話語'
 const YEAR = new Date().getFullYear()
@@ -82,6 +83,46 @@ describe('TeacherStatsReport', () => {
     vi.advanceTimersByTime(3000)
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.stats-saved-msg').exists()).toBe(false)
+  })
+
+  it('with the backend, saves on the server and says when it could not', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'false')
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    try {
+      // the accounts are on the server: only the signed-in person is known here
+      const { wrapper } = mountPrepared(TeacherStatsReport, () => {
+        useAuthStore().currentUser = {
+          username: 'teacher',
+          role: 'teacher',
+          loginMethod: 'credentials',
+          church: CHURCH
+        }
+      })
+      const courses = useCoursesStore()
+      const save = vi
+        .spyOn(courses, 'saveTeachingStatsOnServer')
+        .mockResolvedValueOnce({ success: false, message: 'nope' })
+        .mockResolvedValueOnce({ success: true, message: '' })
+      const local = vi.spyOn(courses, 'saveTeachingStats')
+      await fill(wrapper, [1, 2, 3, 4])
+      await wrapper.find('#btn-save-stats').trigger('click')
+      await flushPromises()
+      expect(save).toHaveBeenCalledWith('teacher', YEAR, {
+        oneOnOne30: 1,
+        oneToMany30: 2,
+        oneOnOneShining: 3,
+        oneToManyShining: 4
+      })
+      expect(toastTexts()).toContain('nope')
+      expect(wrapper.find('.stats-saved-msg').exists()).toBe(false)
+
+      await wrapper.find('#btn-save-stats').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.stats-saved-msg').text()).toBe(t('teacher.stats.savedMsg'))
+      expect(local).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('counts blank, negative and fractional entries as whole people', async () => {

@@ -1,9 +1,8 @@
 /**
  * Listening records and lecturers with the backend (step 4 of docs/backend_phase1_plan.md), and
- * the admin's backup, which then leaves out what the server keeps. Skipped when the backend has
+ * the admin's backup page, which then only says the server keeps everything. Skipped when the backend has
  * no courses API yet.
  */
-import { readFile } from 'node:fs/promises'
 import { DEMO_PASSWORD, STRONG_PASSWORD, expect, newUsername, signIn, test } from './fixtures'
 
 test.describe('listening records with the backend', () => {
@@ -105,30 +104,18 @@ test.describe('listening records with the backend', () => {
     await expect(page.locator('.course-card').first().locator('.badge-new-reply')).toHaveCount(0)
   })
 
-  test("the admin's backup leaves out what the server keeps", async ({ page }, testInfo) => {
+  test("the admin's backup page says everything is on the server", async ({ page }) => {
     await signIn(page, 'admin', DEMO_PASSWORD)
-    await expect(page.locator('#btn-export-backup')).toBeVisible()
     await expect(page.locator('.admin-section', { hasText: '資料備份' })).toContainText(
-      '存在伺服器上'
+      '所有資料都存在伺服器上'
     )
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.click('#btn-export-backup')
-    ])
-    const file = testInfo.outputPath('backup.json')
-    await download.saveAs(file)
-    const backup = JSON.parse(await readFile(file, 'utf8'))
-    expect(backup.withoutServerData).toBe(true)
-    for (const key of [
-      'superstart_feedback_db',
-      'superstart_feedback_seen_db',
-      'superstart_users_db',
-      'superstart_invite_codes',
-      'superstart_student_teacher_db',
-      'superstart_progress_db',
-      'superstart_lecturers_db'
-    ]) {
-      expect(backup.data, key).not.toHaveProperty(key)
-    }
+    await expect(page.locator('#btn-export-backup')).toHaveCount(0)
+    await expect(page.locator('#backup-file')).toHaveCount(0)
+    // nothing left in this browser for a backup either
+    expect(
+      await page.evaluate(() =>
+        Object.keys(localStorage).filter((k) => k.startsWith('superstart_') && k.endsWith('_db'))
+      )
+    ).toEqual([])
   })
 })

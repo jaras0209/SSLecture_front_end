@@ -245,8 +245,13 @@ onSessionExpired(() => {
   authStore.logout()
   void router.replace('/login')
 })
-// The account may have changed elsewhere since this device signed in (role, profile)
-void authStore.refreshCurrentUser()
+// The account may have changed elsewhere since this device signed in (role, profile, the pages an
+// admin closed): a page closed since then is left at once; one opened since opens on the next visit
+void Promise.all([authStore.refreshCurrentUser(), router.isReady()]).then(() => {
+  const me = authStore.currentUser
+  const path = router.currentRoute.value.path
+  if (me && coursesStore.isPageRestricted(me.username, path)) void router.replace('/unauthorized')
+})
 
 // Another tab signed in or out (the session lives in localStorage): follow it
 watch(

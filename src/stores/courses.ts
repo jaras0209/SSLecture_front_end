@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { membersOf } from '@/utils/scope'
 import { useAuthStore } from '@/stores/auth'
 import { safeGet, safeSet } from '@/utils/storage'
-import { persistToStorage, persistUnlessBackend } from '@/utils/persist'
+import { persistUnlessBackend } from '@/utils/persist'
 import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
@@ -62,7 +62,7 @@ import {
   progressRecords,
   updateSessionOnServer
 } from '@/stores/parts/progressBackend'
-import { ApiError } from '@/utils/api'
+import { ApiError, apiGet, apiPost } from '@/utils/api'
 
 export type { SaveResult } from '@/stores/parts/results'
 
@@ -80,7 +80,9 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Page restrictions database (persistent)
   const restrictionsDb = ref<PageRestrictionsDb>(
-    safeGet<PageRestrictionsDb>('superstart_restrictions_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<PageRestrictionsDb>('superstart_restrictions_db', {}, { clearOnError: true })
   )
 
   // Student-Teacher care assignments mapping database (persistent)
@@ -247,7 +249,9 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Teaching Stats database (persistent)
   const teachingStatsDb = ref<TeachingStatsDb>(
-    safeGet<TeachingStatsDb>('superstart_teaching_stats_db', {}, { clearOnError: true })
+    usesBackend()
+      ? {}
+      : safeGet<TeachingStatsDb>('superstart_teaching_stats_db', {}, { clearOnError: true })
   )
 
   // Caretakers' replies to a student's notes on a course (kept as history)
@@ -312,7 +316,7 @@ export const useCoursesStore = defineStore('courses', () => {
   // Watchers to persist state
   persistUnlessBackend(progressDb, 'superstart_progress_db')
 
-  persistToStorage(restrictionsDb, 'superstart_restrictions_db')
+  persistUnlessBackend(restrictionsDb, 'superstart_restrictions_db')
 
   persistUnlessBackend(studentTeacherDb, 'superstart_student_teacher_db')
   // With the backend: the caretakers and listening records the server showed one person are
@@ -339,7 +343,7 @@ export const useCoursesStore = defineStore('courses', () => {
 
   persistUnlessBackend(lecturers, 'superstart_lecturers_db')
 
-  persistToStorage(teachingStatsDb, 'superstart_teaching_stats_db')
+  persistUnlessBackend(teachingStatsDb, 'superstart_teaching_stats_db')
 
   persistUnlessBackend(feedbackDb, 'superstart_feedback_db')
 
@@ -485,9 +489,40 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   function isPageRestricted(username: string, page: string): boolean {
+    // With the backend the signed-in person's own come with their account (GET /auth/me)
+    const me = useAuthStore().currentUser
+    if (usesBackend() && me?.username === username) {
+      return (me.restrictedPages ?? []).includes(page)
+    }
     const userRestrictions = restrictionsDb.value[username]
     if (!userRestrictions) return false
     return userRestrictions.includes(page)
+  }
+
+  /** With the backend: every account's closed pages (the admin's account table) */
+  async function loadRestrictions(): Promise<{ success: boolean; message: string }> {
+    try {
+      restrictionsDb.value = await apiGet<PageRestrictionsDb>('/page-restrictions')
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
+  async function toggleRestrictionOnServer(
+    username: string,
+    page: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const saved = await apiPost<{ username: string; restrictedPages: string[] }>(
+        `/admin/page-restrictions/${encodeURIComponent(username)}/toggle`,
+        { page }
+      )
+      restrictionsDb.value = { ...restrictionsDb.value, [username]: saved.restrictedPages }
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
   }
 
   // ── Care, with the backend (step 3; utils/backendMode.ts) ─────────────────
@@ -818,6 +853,8 @@ export const useCoursesStore = defineStore('courses', () => {
     getStudentProgress,
     toggleRestriction,
     isPageRestricted,
+    loadRestrictions,
+    toggleRestrictionOnServer,
     assignStudentCaretaker,
     removeStudentCaretaker,
     loadAssignments,

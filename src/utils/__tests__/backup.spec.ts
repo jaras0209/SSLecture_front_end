@@ -12,6 +12,7 @@ import {
   parseBackup,
   restoreBackup,
   SERVER_KEYS,
+  localKeys,
   type Backup
 } from '@/utils/backup'
 import { persistToStorage } from '@/utils/persist'
@@ -182,37 +183,29 @@ describe('backup', () => {
     })
     afterEach(() => vi.unstubAllEnvs())
 
-    it('leaves out what the server keeps, and says so', () => {
-      // Left over from before; the server has the accounts now
+    it('keeps everything on the server: a backup holds nothing, and says so', () => {
+      // Left over from before
       set('superstart_users_db', users)
-      set('superstart_invite_codes', { X: {} })
       set('superstart_progress_db', { student: {} })
-      set('superstart_restrictions_db', { student: ['/shining'] })
+      expect(localKeys()).toEqual([])
       const backup = createBackup(new Date('2026-11-10T01:30:00Z'))
       expect(backup.withoutServerData).toBe(true)
-      // (an earlier test's store writes its own copy, so only check it is there)
-      expect(backup.data).toHaveProperty('superstart_restrictions_db')
-      for (const key of SERVER_KEYS) expect(backup.data, key).not.toHaveProperty(key)
+      expect(backup.data).toEqual({})
+      // such a file is still a backup (nothing to restore from it)
       expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup })
+      for (const key of BACKUP_KEYS) expect(SERVER_KEYS, key).toContain(key)
     })
 
-    it("restores only what this browser keeps, and leaves the server's data out", () => {
+    it('restores nothing into this browser', () => {
       const backup: Backup = {
         app: 'sslecture',
         version: BACKUP_VERSION,
         exportedAt: '2026-11-10T01:30:00.000Z',
-        data: {
-          superstart_users_db: users,
-          superstart_student_teacher_db: { student: { teacher: 't' } },
-          superstart_progress_db: { student: { 'bible-01': {} } },
-          superstart_restrictions_db: { student: ['/shining'] }
-        }
+        data: { superstart_users_db: users, superstart_restrictions_db: { student: ['/shining'] } }
       }
       expect(restoreBackup(backup)).toBe(true)
-      expect(get('superstart_restrictions_db')).toEqual({ student: ['/shining'] })
-      expect(localStorage.getItem('superstart_progress_db')).toBeNull()
       expect(localStorage.getItem('superstart_users_db')).toBeNull()
-      expect(localStorage.getItem('superstart_student_teacher_db')).toBeNull()
+      expect(localStorage.getItem('superstart_restrictions_db')).toBeNull()
     })
   })
 })

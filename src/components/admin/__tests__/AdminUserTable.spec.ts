@@ -253,6 +253,36 @@ describe('AdminUserTable', () => {
     expect(courses.isPageRestricted('teacher', '/teacher')).toBe(false)
   })
 
+  it('with the backend, limits pages on the server and says when it could not', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'false')
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    try {
+      const { wrapper, auth } = mountAsAdmin()
+      // the accounts the admin sees come from the server
+      auth.usersDb.teacher = { passwordHash: '', role: 'teacher', church: '愛與話語' }
+      await wrapper.vm.$nextTick()
+      const courses = useCoursesStore()
+      const toggle = vi
+        .spyOn(courses, 'toggleRestrictionOnServer')
+        .mockResolvedValueOnce({ success: true, message: '' })
+        .mockResolvedValueOnce({ success: false, message: 'nope' })
+      const local = vi.spyOn(courses, 'toggleRestriction')
+      const [, teacher] = row(wrapper, 'teacher').findAll<HTMLInputElement>(
+        'input[type="checkbox"]'
+      )
+      await teacher.setValue(true)
+      await flushPromises()
+      expect(toggle).toHaveBeenCalledWith('teacher', '/teacher')
+      expect(toastTexts()).not.toContain('nope')
+      await teacher.setValue(false)
+      await flushPromises()
+      expect(toastTexts()).toContain('nope')
+      expect(local).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("doesn't let the admin change, limit, reset or delete their own account", async () => {
     const { wrapper } = mountAsAdmin()
     await wrapper.vm.$nextTick()

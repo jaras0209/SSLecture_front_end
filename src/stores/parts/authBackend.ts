@@ -40,6 +40,8 @@ export interface MeResponse {
   childUsernames?: string[] | null
   lastLoginAt?: string | null
   createdAt?: string | null
+  /** The pages an admin closed for this account */
+  restrictedPages?: string[] | null
 }
 
 /** `POST /auth/login`, `POST /auth/refresh` */
@@ -63,7 +65,8 @@ export function userFromMe(me: MeResponse): User {
     email: me.email ?? undefined,
     gender: me.gender ?? undefined,
     lastLoginAt: me.lastLoginAt ?? undefined,
-    mustChangePassword: me.mustChangePassword || undefined
+    mustChangePassword: me.mustChangePassword || undefined,
+    restrictedPages: me.restrictedPages?.length ? me.restrictedPages : undefined
   }
 }
 

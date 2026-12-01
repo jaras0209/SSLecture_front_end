@@ -72,6 +72,7 @@ import { ref, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore } from '@/stores/auth'
+import { useCoursesStore } from '@/stores/courses'
 import AdminCreateUserPanel from '@/components/admin/AdminCreateUserPanel.vue'
 import AdminUserTable from '@/components/admin/AdminUserTable.vue'
 import AdminChurchOverview from '@/components/admin/AdminChurchOverview.vue'
@@ -100,7 +101,9 @@ if (usesBackend()) {
   void Promise.all([
     authStore.loadAccounts(),
     authStore.loadInviteCodes(),
-    useBookingsStore().loadBookings()
+    useBookingsStore().loadBookings(),
+    useCoursesStore().loadRestrictions(),
+    useCoursesStore().loadTeachingStats()
   ]).then((results) => {
     const failed = results.find((r) => !r.success)
     if (failed) toast(failed.message, 'error')

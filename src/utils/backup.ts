@@ -35,7 +35,9 @@ export type BackupKey = (typeof BACKUP_KEYS)[number]
 /**
  * What the server keeps when the backend is used (utils/backendMode.ts): the stores hold it in
  * memory only (persistUnlessBackend), so it is not in this browser to back up, and restoring it
- * here would do nothing. The backend's database is backed up instead.
+ * here would do nothing. The backend's database is backed up instead. That is every key now, so
+ * with the backend the page offers no backup at all (AdminDataBackup.vue); a file made with an
+ * earlier version is still marked and refused by scripts/backup-to-sql.py.
  */
 export const SERVER_KEYS: readonly BackupKey[] = [
   'superstart_users_db',
@@ -50,7 +52,9 @@ export const SERVER_KEYS: readonly BackupKey[] = [
   'superstart_booking_attendees_db',
   'superstart_shining_project_db',
   'superstart_character_themes_db',
-  'superstart_coming_of_age_themes_db'
+  'superstart_coming_of_age_themes_db',
+  'superstart_restrictions_db',
+  'superstart_teaching_stats_db'
 ]
 
 /** The keys this browser backs up and restores: all of them in the demo */
@@ -103,6 +107,8 @@ export function noteBackup(at: number): void {
 
 /** Whether it is time to remind the admin to back up */
 export function backupOverdue(now = Date.now()): boolean {
+  // With the backend everything is on the server, backed up with its database
+  if (usesBackend()) return false
   const last = lastBackupAt()
   return last === null || now - last > BACKUP_REMIND_AFTER_MS
 }

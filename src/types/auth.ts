@@ -35,6 +35,8 @@ export interface User {
   lastLoginAt?: string // 上次登入時間
   gender?: Gender // 性別（教師與學員；由牧者設定）
   mustChangePassword?: boolean // 管理員建立或重設密碼後，下次登入須先改密碼
+  /** 接上後端時：管理員對這個帳號關閉的頁面（GET /auth/me 的 restrictedPages） */
+  restrictedPages?: string[]
 }
 
 /** 邀請碼 */

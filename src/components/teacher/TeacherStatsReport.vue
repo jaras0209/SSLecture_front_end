@@ -152,16 +152,19 @@
 </template>
 
 <script setup lang="ts">
+import { usesBackend } from '@/utils/backendMode'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
+import { useToast } from '@/composables/useToast'
 
 const { t } = useI18n()
 const { tDateTime } = useI18nHelper()
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
+const { toast } = useToast()
 
 const currentYear = new Date().getFullYear()
 const availableYears = Array.from({ length: 5 }, (_, i) => currentYear - i)
@@ -204,7 +207,7 @@ function headcount(value: unknown): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-function handleSaveStats() {
+async function handleSaveStats() {
   const username = authStore.currentUser?.username
   const church = authStore.currentUser?.church || ''
   if (!username) return
@@ -215,7 +218,20 @@ function handleSaveStats() {
     oneOnOneShining: headcount(f.oneOnOneShining),
     oneToManyShining: headcount(f.oneToManyShining)
   }
-  coursesStore.saveTeachingStats(username, statsYear.value, church, statsForm.value)
+  // With the backend the server keeps it (utils/backendMode.ts)
+  if (usesBackend()) {
+    const result = await coursesStore.saveTeachingStatsOnServer(
+      username,
+      statsYear.value,
+      statsForm.value
+    )
+    if (!result.success) {
+      toast(result.message, 'error')
+      return
+    }
+  } else {
+    coursesStore.saveTeachingStats(username, statsYear.value, church, statsForm.value)
+  }
   statsLastSubmit.value = coursesStore.getTeachingStats(username, statsYear.value).submittedAt || ''
   statsSavedMsg.value = t('teacher.stats.savedMsg')
   setTimeout(() => {

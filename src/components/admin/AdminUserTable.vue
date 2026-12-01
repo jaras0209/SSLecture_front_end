@@ -224,7 +224,13 @@ function reportCleanup(s: ReleaseSummary) {
   )
 }
 
-function toggleRestriction(username: string, page: string) {
+async function toggleRestriction(username: string, page: string) {
+  // With the backend the server keeps them (utils/backendMode.ts)
+  if (backend) {
+    const result = await coursesStore.toggleRestrictionOnServer(username, page)
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
   coursesStore.toggleRestriction(username, page)
 }
 
