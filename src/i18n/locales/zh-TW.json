@@ -91,10 +91,13 @@
       "studentRoleHint": "其他身分需要邀請碼",
       "church": "所屬教會",
       "churchLockedBadge": "🔒 由邀請碼指定",
-      "bindChildren": "綁定我的孩子（SS學員帳號）",
-      "noStudentsAlert": "目前 {church} 教會尚無任何 SS學員帳號，請先由 SS學員 完成帳號註冊後，再回來建立家長帳號。",
-      "atLeastOneStudent": "請至少勾選一位學員，才能建立家長帳號。",
-      "submit": "完成註冊並登入"
+      "bindChildren": "綁定我的孩子（填寫孩子的 SS學員帳號）",
+      "submit": "完成註冊並登入",
+      "childUsernameHint": "請填寫孩子註冊時使用的帳號；不知道的話，可以問孩子或教會的老師。有多位孩子時可再新增。",
+      "childUsernameLabel": "第 {n} 位孩子的帳號",
+      "childUsernamePlaceholder": "孩子的帳號",
+      "addChild": "再新增一位孩子",
+      "removeChild": "移除第 {n} 位孩子"
     },
     "passwordRules": {
       "minLength": "至少 6 個字元（必要）",
@@ -123,7 +126,8 @@
     "validation": {
       "fillAll": "請填寫所有欄位！",
       "selectChurch": "請選擇所屬教會！",
-      "parentBindStudent": "家長帳號必須至少綁定一位 SS學員！"
+      "parentBindStudent": "家長帳號必須至少綁定一位 SS學員！",
+      "tooManyChildren": "一次最多綁定 {n} 位孩子"
     },
     "forgotModal": {
       "title": "忘記密碼",
@@ -956,6 +960,7 @@
       "ATTENDEE_ALREADY_EXISTS": "這位學員已經在此預約中",
       "CHURCH_REQUIRED": "請選擇所屬教會",
       "INVALID_INVITE_CODE": "邀請碼無效",
+      "CHILD_NOT_FOUND": "找不到這個孩子的帳號，請確認帳號是否正確（須為同一間教會的 SS學員）",
       "INVITE_CODE_ALREADY_USED": "邀請碼已被使用，無法作廢",
       "INVITE_CODE_NOT_FOUND": "找不到此邀請碼",
       "INTERNAL_ERROR": "伺服器發生錯誤，請稍後再試",

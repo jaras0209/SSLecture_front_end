@@ -189,11 +189,14 @@ describe('care with the backend', () => {
       ok({
         role: 'parent',
         church: '愛與話語',
-        expiresAt: '2026-12-07T00:00:00Z',
-        students: [{ username: 's.m', displayName: '小明' }]
+        expiresAt: '2026-12-07T00:00:00Z'
       })
     const result = await useAuthStore().previewInviteCode('SS-PAR-ABCD2345')
-    expect(result.invite).toMatchObject({ role: 'parent', students: [{ username: 's.m' }] })
+    expect(result.invite).toEqual({
+      role: 'parent',
+      church: '愛與話語',
+      expiresAt: '2026-12-07T00:00:00Z'
+    })
     expect(calls[0]).toMatchObject({ body: { code: 'SS-PAR-ABCD2345' }, auth: undefined })
     routes['POST /auth/invite-codes/preview'] = () => fail(400, 'INVALID_INVITE_CODE')
     expect(await useAuthStore().previewInviteCode('NOPE')).toEqual({

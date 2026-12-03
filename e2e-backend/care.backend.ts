@@ -66,11 +66,16 @@ test.describe('care with the backend', () => {
     await page.goto('login')
     await page.locator('.tab-btn').nth(1).click()
     await page.fill('#reg-invite-code', code)
-    // The server's preview gives the church's students to choose from
-    await page.locator(`input[type=checkbox][value="${mine}"]`).check()
-    await expect(page.locator(`input[type=checkbox][value="${other}"]`)).toBeVisible()
+    // The church's students are not listed: the parent types their child's username
+    await expect(page.locator('#reg-child-0')).toBeVisible()
+    await expect(page.getByText(other)).toHaveCount(0)
     await page.fill('#reg-username', parent)
     await page.fill('#reg-password', STRONG_PASSWORD)
+    // a username that isn't a student of the church is refused, without saying why
+    await page.fill('#reg-child-0', 'no.such.child')
+    await page.locator('form.auth-form button[type=submit]').click()
+    await expect(page.getByText('找不到這個孩子的帳號')).toBeVisible()
+    await page.fill('#reg-child-0', mine.toUpperCase())
     await page.locator('form.auth-form button[type=submit]').click()
     await page.waitForURL((url) => !url.pathname.endsWith('/login'))
 

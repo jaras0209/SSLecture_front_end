@@ -185,7 +185,7 @@ test.describe('login page', () => {
     await page.fill('#reg-invite-code', 'SS-PAR-AB12')
     await page.fill('#reg-username', 'mom1')
     await page.fill('#reg-password', 'Abcdef1!')
-    await page.locator('.student-binding-option input').first().check()
+    await page.fill('#reg-child-0', 'student')
     await page.click('form.auth-form button[type=submit]')
     await expect(page).toHaveURL(/\/teacher$/)
 
@@ -616,7 +616,7 @@ test.describe('social sign-in', () => {
       }
     })
     await page.fill('#ob-invite-code', 'SS-PAR-CD34')
-    await page.locator('.student-binding-option', { hasText: 'student' }).locator('input').check()
+    await page.fill('#reg-child-0', 'student')
     await page.click('form.auth-form button[type=submit]')
     await expect(page).toHaveURL(/\/teacher$/)
 

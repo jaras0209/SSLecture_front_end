@@ -94,12 +94,10 @@
           </div>
         </div>
 
-        <!-- 家長邀請碼：選擇要綁定的孩子 -->
+        <!-- 家長邀請碼：填寫要綁定的孩子的帳號 -->
         <ChildPicker
           v-if="validatedInvite?.role === 'parent' && selectedChurch"
-          ref="childPicker"
           v-model="childUsernames"
-          :church="selectedChurch"
         />
 
         <button
@@ -116,7 +114,7 @@
 
 <script setup lang="ts">
 import { MAX_LENGTH } from '@/utils/limits'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, CHURCHES } from '@/stores/auth'
@@ -126,6 +124,7 @@ import type { InviteCode } from '@/stores/auth'
 import { homeRouteFor } from '@/router/homeRoute'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import ChildPicker from '@/components/auth/ChildPicker.vue'
+import { childUsernamesFrom } from '@/utils/account'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -150,9 +149,6 @@ const inviteCodeStatus = ref<'idle' | 'valid' | 'invalid'>('idle')
 const validatedInvite = ref<InviteCode | null>(null)
 const isSubmitting = ref(false)
 const childUsernames = ref<string[]>([])
-const childPicker = ref<InstanceType<typeof ChildPicker> | null>(null)
-// Children are listed per church; a different church starts the choice over
-watch(selectedChurch, () => (childUsernames.value = []))
 
 function onInviteCodeInput() {
   const code = inviteCodeInput.value.trim().toUpperCase()
@@ -188,11 +184,7 @@ async function handleComplete() {
   const asParent = validatedInvite.value?.role === 'parent'
   if (asParent) {
     // Same rule as registering with a password: a parent account needs a child to follow
-    if (!childPicker.value?.students.length) {
-      toast(t('auth.register.noStudentsAlert', { church: selectedChurch.value }), 'error')
-      return
-    }
-    if (childUsernames.value.length === 0) {
+    if (childUsernamesFrom(childUsernames.value).length === 0) {
       toast(t('auth.validation.parentBindStudent'), 'error')
       return
     }

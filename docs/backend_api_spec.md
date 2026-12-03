@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.19.0
-> **最後更新**：2026-12-01
+> **文件版本**：v1.19.1
+> **最後更新**：2026-12-03
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -110,7 +110,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 | API | 建議限制（同時以「帳號」與「來源 IP」各算一份） |
 |-----|-----------------------------------------------|
 | `POST /auth/login` | 同一帳號 15 分鐘內失敗 5 次 → 鎖 15 分鐘；同一 IP 15 分鐘內失敗 20 次 → 鎖 15 分鐘 |
-| `POST /auth/register`、`PUT /auth/complete-profile`（帶邀請碼） | 同一 IP 每小時邀請碼錯誤 10 次 → 鎖 1 小時 |
+| `POST /auth/register`、`PUT /auth/complete-profile`（帶邀請碼） | 同一 IP 每小時邀請碼或家長填寫的孩子帳號錯誤 10 次 → 鎖 1 小時 |
 | `POST /auth/password/forgot` | 同一帳號每小時 3 封、同一 IP 每小時 10 次（避免被拿來大量寄信） |
 | `POST /auth/password/reset`、`POST /auth/exchange` | 同一 IP 每 15 分鐘 20 次 |
 | 修改密碼（`POST /auth/reset-password` 改自己的密碼） | 同一帳號 15 分鐘內目前密碼錯誤 5 次 → 鎖 15 分鐘 |
@@ -250,9 +250,11 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ```
 
 - `username`：去掉前後空白後轉小寫儲存；3–30 字元，只用英數字與 `. _ -`，不分大小寫不可重複
-- `childUsernames`：邀請碼為 `parent` 時必填，至少一位該教會的學員（可選的學員見
-  [`POST /auth/invite-codes/preview`](#post-authinvite-codespreview)），註冊時一併建立綁定；
-  否則 `400 VALIDATION_ERROR`。其他角色忽略
+- `childUsernames`：邀請碼為 `parent` 時必填，由家長**自己填寫**孩子的帳號（不分大小寫、去掉前後空白，
+  重複與空白的忽略），最多 10 位，註冊時一併建立綁定；沒有填寫或超過 10 位回 `400 VALIDATION_ERROR`。
+  **每一位**都須是邀請碼教會中啟用的學員，否則整個註冊不成立，回 `400 CHILD_NOT_FOUND`：
+  不存在、別的教會、不是學員都回同一個錯誤、不指出是哪一位，並計入邀請碼的[嘗試次數限制](#嘗試次數限制)，
+  避免被用來猜其他孩子的帳號。其他角色忽略
 - `email`：選填；去掉前後空白後轉小寫儲存，不分大小寫不可與其他帳號重複
 - `password`：須符合[密碼規則](#密碼規則)
 
@@ -273,15 +275,16 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 **錯誤**：
 - `400 INVALID_INVITE_CODE`：邀請碼無效、過期或已作廢
-- `429 TOO_MANY_REQUESTS`：邀請碼錯誤太多次，暫時鎖住（見[嘗試次數限制](#嘗試次數限制)）
+- `400 CHILD_NOT_FOUND`：家長填寫的孩子帳號有任何一位不是邀請碼教會的學員
+- `429 TOO_MANY_REQUESTS`：邀請碼或孩子帳號錯誤太多次，暫時鎖住（見[嘗試次數限制](#嘗試次數限制)）
 - `400 VALIDATION_ERROR`：帳號或信箱格式不符（訊息指出哪個欄位）
 - `400 WEAK_PASSWORD`：密碼不符合[密碼規則](#密碼規則)
 - `409 USERNAME_TAKEN`：帳號已被使用（不分大小寫）
 - `409 EMAIL_TAKEN`：信箱已被其他帳號使用
 
 ### `POST /auth/invite-codes/preview`
-**說明**：註冊前查看邀請碼會給的角色與教會；家長邀請碼另附該教會的學員，讓家長選擇孩子。
-不使用邀請碼，可重複查詢。
+**說明**：註冊前查看邀請碼會給的角色與教會。不使用邀請碼，可重複查詢。
+不列出教會的學員：拿到家長邀請碼的人不應因此看到其他孩子的帳號，家長註冊時自己填寫孩子的帳號（`childUsernames`）。
 
 **權限**：公開；錯誤次數與註冊共用邀請碼的[嘗試次數限制](#嘗試次數限制)
 
@@ -297,12 +300,10 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   "data": {
     "role": "parent",
     "church": "愛與話語",
-    "expiresAt": "2026-12-07T00:00:00Z",
-    "students": [{ "username": "student01", "displayName": "王小明" }]
+    "expiresAt": "2026-12-07T00:00:00Z"
   }
 }
 ```
-- `students`：只在 `role` 為 `parent` 時列出（依建立時間），其他角色為空陣列；不含真實姓名、信箱等資料
 
 **錯誤**：`400 INVALID_INVITE_CODE`（無效、過期、已使用或作廢）、`429 TOO_MANY_REQUESTS`
 
@@ -516,8 +517,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 }
 ```
 
-- `childUsernames`：只在邀請碼為 `parent` 時使用，綁定的孩子（須為所選教會的學員，其餘忽略）；
-  與帳號密碼註冊相同，家長須至少綁定一位孩子（`400 VALIDATION_ERROR`）。前端以 `ChildPicker.vue` 選擇
+- `childUsernames`：只在邀請碼為 `parent` 時使用，家長填寫的孩子帳號；規則與錯誤同 `POST /auth/register`
+  （每一位都須是所選教會的學員，否則 `400 CHILD_NOT_FOUND`）。前端以 `ChildPicker.vue` 填寫
 ```
 ```
 
@@ -2231,6 +2232,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | 400 | `WEAK_PASSWORD` | 密碼不符合密碼規則（見 `POST /auth/register`） |
 | 400 | `CHURCH_REQUIRED` | 沒有選擇所屬教會（註冊、首次社群登入） |
 | 400 | `INVALID_INVITE_CODE` | 邀請碼無效、過期或已作廢 |
+| 400 | `CHILD_NOT_FOUND` | 家長填寫的孩子帳號不是這間教會的學員（不指出是哪一位） |
 | 400 | `INVITE_CODE_ALREADY_USED` | 邀請碼已被使用，無法作廢 |
 | 404 | `INVITE_CODE_NOT_FOUND` | 找不到此邀請碼 |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | 須先修改管理員設定的密碼 |
@@ -2407,6 +2409,13 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.19.1（2026-12-03）家長自己填寫孩子的帳號
+
+- `POST /auth/invite-codes/preview` 不再列出教會的學員（拿到邀請碼的人不應看到其他孩子的帳號）
+- `POST /auth/register`、`PUT /auth/complete-profile`：家長填寫孩子的帳號，每一位都須是邀請碼教會的學員，
+  否則 `400 CHILD_NOT_FOUND`（不指出是哪一位，計入嘗試次數限制）；最多 10 位
+- 第 12 節新增 `CHILD_NOT_FOUND`
 
 ### v1.19.0（2026-12-01）預約、閃耀計畫、教學統計與頁面限制（第二階段）
 

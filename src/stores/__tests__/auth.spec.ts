@@ -599,21 +599,60 @@ describe('useAuthStore', () => {
       expect(auth.updateProfile('amy', { realName: '王小美' }).success).toBe(true)
     })
 
-    it("binds a parent's chosen children, only students of their church", async () => {
+    it('binds the children a parent types, only if all are students of their church', async () => {
       const auth = useAuthStore()
       auth.usersDb.s2 = { passwordHash: 'x', role: 'student', church: '愛與話語' }
       auth.usersDb.far = { passwordHash: 'x', role: 'student', church: '主大明' }
       const code = auth.generateInviteCode('parent', '愛與話語', 'admin')
       auth.currentUser = google()
+      // the same answer whether a username is someone else's church, not a student, or no one
+      for (const wrong of ['far', 'teacher', 'ghost']) {
+        expect(
+          await auth.completeProfile({
+            churchId: '愛與話語',
+            username: 'dad',
+            inviteCode: code,
+            childUsernames: ['student', wrong]
+          })
+        ).toEqual({ success: false, message: t('api.codes.CHILD_NOT_FOUND') })
+      }
+      expect(
+        (
+          await auth.completeProfile({
+            churchId: '愛與話語',
+            inviteCode: code,
+            childUsernames: [' ']
+          })
+        ).message
+      ).toBe(t('auth.validation.parentBindStudent'))
+      expect(auth.currentUser?.role).toBe('student')
+
       await auth.completeProfile({
         churchId: '愛與話語',
         username: 'dad',
         inviteCode: code,
-        childUsernames: ['student', 's2', 'far', 'teacher', 'ghost']
+        childUsernames: [' Student ', 's2', '', 'student']
       })
       expect(auth.childrenOf('dad')).toEqual(['student', 's2'])
       expect(auth.currentUser?.childUsernames).toEqual(['student', 's2'])
       expect(auth.parentsOf('student')).toContain('dad')
+    })
+
+    it('registers a parent only with children of their church, at most ten', () => {
+      const auth = useAuthStore()
+      const many = Array.from({ length: 11 }, (_, i) => `kid${i}`)
+      expect(auth.register('mom', 'x', 'parent', '愛與話語', many).message).toBe(
+        t('auth.validation.tooManyChildren', { n: 10 })
+      )
+      expect(auth.register('mom', 'x', 'parent', '主大明', ['student']).message).toBe(
+        t('api.codes.CHILD_NOT_FOUND')
+      )
+      expect(auth.register('mom', 'x', 'parent', '愛與話語', []).message).toBe(
+        t('auth.validation.parentBindStudent')
+      )
+      expect(auth.usersDb.mom).toBeUndefined()
+      expect(auth.register('mom', 'x', 'parent', '愛與話語', ['STUDENT']).success).toBe(true)
+      expect(auth.usersDb.mom.childUsernames).toEqual(['student'])
     })
 
     it('binds no children for anyone but a parent', async () => {

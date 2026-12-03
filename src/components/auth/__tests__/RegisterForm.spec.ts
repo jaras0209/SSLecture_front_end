@@ -93,20 +93,46 @@ describe('RegisterForm', () => {
     expect(auth.getInviteCodes().find((c) => c.code === code)?.usedBy).toBe('newteacher')
   })
 
-  it('requires a parent to bind at least one student', async () => {
+  it("asks a parent for their children's usernames without listing the church's students", async () => {
     const { wrapper } = mountWith(RegisterForm)
     const auth = useAuthStore()
     const code = auth.generateInviteCode('parent', '愛與話語', 'admin', 7)
     await wrapper.find('#reg-invite-code').setValue(code)
+    await wrapper.find('#reg-invite-code').trigger('input')
     await fill(wrapper, 'mom', STRONG)
+    // no list of the church's students: one field to type into
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('student')
+    expect(wrapper.findAll('[id^="reg-child-"]')).toHaveLength(1)
 
     await wrapper.find('form').trigger('submit')
     expect(toastTexts().at(-1)).toBe(t('auth.validation.parentBindStudent'))
     expect(auth.usersDb.mom).toBeUndefined()
 
-    await wrapper.find('.student-binding-option input').setValue(true)
+    await wrapper.find('#reg-child-0').setValue('nobody')
+    await wrapper.find('form').trigger('submit')
+    expect(toastTexts().at(-1)).toBe(t('api.codes.CHILD_NOT_FOUND'))
+    expect(auth.usersDb.mom).toBeUndefined()
+
+    // a second child, then removed again
+    await wrapper.find('#btn-add-child').trigger('click')
+    expect(wrapper.findAll('[id^="reg-child-"]')).toHaveLength(2)
+    await wrapper.find('.btn-remove-child').trigger('click')
+    expect(wrapper.findAll('[id^="reg-child-"]')).toHaveLength(1)
+
+    await wrapper.find('#reg-child-0').setValue(' Student ')
     await wrapper.find('form').trigger('submit')
     expect(auth.usersDb.mom).toMatchObject({ role: 'parent', childUsernames: ['student'] })
+  })
+
+  it('lets a parent add up to ten children', async () => {
+    const { wrapper } = mountWith(RegisterForm)
+    const code = useAuthStore().generateInviteCode('parent', '愛與話語', 'admin', 7)
+    await wrapper.find('#reg-invite-code').setValue(code)
+    await wrapper.find('#reg-invite-code').trigger('input')
+    for (let i = 1; i < 10; i++) await wrapper.find('#btn-add-child').trigger('click')
+    expect(wrapper.findAll('[id^="reg-child-"]')).toHaveLength(10)
+    expect(wrapper.find('#btn-add-child').exists()).toBe(false)
   })
 
   it('registers with an optional email and the username as stored', async () => {

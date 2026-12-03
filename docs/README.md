@@ -10,7 +10,7 @@
 
 | 文件 | 內容 | 給誰看 | 版本 |
 | :--- | :--- | :--- | :--- |
-| [`backend_api_spec.md`](./backend_api_spec.md) | 所有 API 的請求與回應、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、資料模型、前端串接步驟 | 後端、串接 API 的前端 | v1.19.0 |
+| [`backend_api_spec.md`](./backend_api_spec.md) | 所有 API 的請求與回應、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、資料模型、前端串接步驟 | 後端、串接 API 的前端 | v1.19.1 |
 | [`database_schema.md`](./database_schema.md) | 22 張資料表、索引、設計決策、MySQL 建表 SQL 與連線設定、種子資料、ERD、從前端備份搬移資料 | 後端、資料庫管理 | v1.16.4 |
 | [`oauth2_social_login_spec.md`](./oauth2_social_login_spec.md) | Google / LINE 登入流程、Spring Security 設定、前端整合、帳號綁定、安全性、第三方平台設定 | 實作社群登入的後端 | v1.1.2 |
 | [`backend_phase1_plan.md`](./backend_phase1_plan.md) | 後端第一階段的工作順序（帳號密碼登入、管理員、關懷配對、聽課紀錄、心得回覆、試辦）、第二階段的項目、已決定與還沒決定的事 | 專案負責人、後端 | v1.5.0 |

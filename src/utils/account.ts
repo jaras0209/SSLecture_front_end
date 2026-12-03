@@ -34,6 +34,14 @@ export function usernameProblem(username: string): string | undefined {
   return undefined
 }
 
+/** How many children a parent binds at most when registering (same as the server) */
+export const MAX_CHILDREN = 10
+
+/** The children's usernames a parent typed: normalized, without blanks or repeats */
+export function childUsernamesFrom(entries: string[]): string[] {
+  return [...new Set(entries.map(normalizeUsername).filter((u) => u !== ''))]
+}
+
 export function isValidEmail(email: string): boolean {
   return EMAIL_PATTERN.test(email)
 }

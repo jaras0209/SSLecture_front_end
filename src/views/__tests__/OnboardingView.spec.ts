@@ -32,20 +32,23 @@ describe('OnboardingView', () => {
     vi.useRealTimers()
   })
 
-  it('lets a parent pick their children from the church the invite names', async () => {
+  it("asks a parent for their children's usernames in the church the invite names", async () => {
     vi.useFakeTimers()
     const { wrapper, code } = mountOnboarding('parent')
-    expect(wrapper.find('.student-binding-list').exists()).toBe(false)
+    expect(wrapper.find('#reg-child-0').exists()).toBe(false)
 
     await enterInvite(wrapper, code) // fills in the invite's church
-    const options = wrapper.findAll('.student-binding-option')
-    expect(options.map((o) => o.text())).toEqual(['🎒 student', '🎒 s2'])
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
 
     await submit(wrapper)
     expect(toastTexts().at(-1)).toBe(t('auth.validation.parentBindStudent'))
     expect(useAuthStore().currentUser?.church).toBeUndefined()
 
-    await options[1].find('input').setValue(true)
+    await wrapper.find('#reg-child-0').setValue('someone')
+    await submit(wrapper)
+    expect(toastTexts().at(-1)).toBe(t('api.codes.CHILD_NOT_FOUND'))
+
+    await wrapper.find('#reg-child-0').setValue('s2')
     await submit(wrapper)
     await vi.runAllTimersAsync()
     const auth = useAuthStore()
@@ -53,29 +56,11 @@ describe('OnboardingView', () => {
     expect(auth.childrenOf('oauth_1')).toEqual(['s2'])
   })
 
-  it('starts the choice over when the church changes', async () => {
-    const { wrapper, code } = mountOnboarding('parent')
-    await enterInvite(wrapper, code)
-    await wrapper.findAll('.student-binding-option input')[0].setValue(true)
-
-    await wrapper.find('#ob-church').setValue('主大明') // no students there
-    expect(wrapper.find('.alert-box.error').text()).toContain('主大明')
-    await submit(wrapper)
-    expect(toastTexts().at(-1)).toBe(t('auth.register.noStudentsAlert', { church: '主大明' }))
-
-    await wrapper.find('#ob-church').setValue(CHURCH)
-    expect(
-      wrapper
-        .findAll<HTMLInputElement>('.student-binding-option input')
-        .map((i) => i.element.checked)
-    ).toEqual([false, false])
-  })
-
   it('asks no one else about children', async () => {
     vi.useFakeTimers()
     const { wrapper, code } = mountOnboarding('teacher')
     await enterInvite(wrapper, code)
-    expect(wrapper.find('.student-binding-list').exists()).toBe(false)
+    expect(wrapper.find('#reg-child-0').exists()).toBe(false)
     await submit(wrapper)
     await vi.runAllTimersAsync()
     expect(useAuthStore().currentUser).toMatchObject({ role: 'teacher', church: CHURCH })

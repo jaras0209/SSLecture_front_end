@@ -176,12 +176,7 @@
     </div>
 
     <!-- Parent: Student Binding (only when invite is parent role) -->
-    <ChildPicker
-      v-if="effectiveRole === 'parent'"
-      v-model="registerForm.childUsernames"
-      :church="effectiveChurch"
-      :options="inviteStudents ?? undefined"
-    />
+    <ChildPicker v-if="effectiveRole === 'parent'" v-model="registerForm.childUsernames" />
 
     <button type="submit" class="btn btn-secondary w-full">
       {{ $t('auth.register.submit') }}
@@ -199,12 +194,11 @@ import type { UserRole, InviteCode } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import ChildPicker from '@/components/auth/ChildPicker.vue'
 import { afterLoginRoute } from '@/router/homeRoute'
-import { USERNAME_MIN, USERNAME_MAX } from '@/utils/account'
+import { USERNAME_MIN, USERNAME_MAX, childUsernamesFrom } from '@/utils/account'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { isStrongEnough } from '@/composables/usePasswordStrength'
 import PasswordStrengthMeter from '@/components/shared/PasswordStrengthMeter.vue'
 import { DEFAULT_CHURCH } from '@/types/auth'
-import { membersOf } from '@/utils/scope'
 import { usesBackend } from '@/utils/backendMode'
 
 const router = useRouter()
@@ -223,12 +217,10 @@ const validatedInvite = ref<InviteCode | null>(null)
 /** Registering with SSLecture_backend (utils/backendMode.ts): the server checks invite codes */
 const backend = usesBackend()
 
-/** With the backend: a parent code's students, from the server, to bind at registration */
-const inviteStudents = ref<string[] | null>(null)
 /** The code the latest preview asked about (an older answer arriving late is ignored) */
 let previewing = ''
 
-/** Ask the server what a complete code gives (role, church, and a parent code's students) */
+/** Ask the server what a complete code gives (role and church) */
 async function previewWithBackend(code: string) {
   previewing = code
   const result = await authStore.previewInviteCode(code)
@@ -244,7 +236,6 @@ async function previewWithBackend(code: string) {
       createdAt: '',
       expiresAt: invite.expiresAt
     }
-    inviteStudents.value = invite.students.map((s) => s.username)
   } else if (result.message === t('api.codes.INVALID_INVITE_CODE')) {
     inviteCodeStatus.value = 'invalid'
   } else {
@@ -260,13 +251,11 @@ function onInviteCodeInput() {
   if (!code || code.length < 8) {
     inviteCodeStatus.value = 'idle'
     validatedInvite.value = null
-    inviteStudents.value = null
     previewing = ''
     return
   }
   if (backend) {
     validatedInvite.value = null
-    inviteStudents.value = null
     void previewWithBackend(code)
     return
   }
@@ -300,14 +289,9 @@ const effectiveChurch = computed(() => validatedInvite.value?.church || register
 /** 角色標籤（i18n 版） */
 const { tRole: roleLabel, tDate } = useI18nHelper()
 
-// Compute available students for parent binding (uses effectiveChurch)
-const registerAvailableStudents = computed(() =>
-  membersOf(authStore.usersDb, 'student', effectiveChurch.value)
-)
-
 /**
  * Register with the backend. With an invite code the server sets the role and church (and says if
- * the code is wrong); a parent's children are bound later by a pastor (the server has the students).
+ * the code is wrong); a parent's children are checked and bound by the server.
  */
 async function registerWithBackend() {
   const inviteCode = inviteCodeInput.value.trim().toUpperCase()
@@ -316,11 +300,8 @@ async function registerWithBackend() {
     return
   }
   const parent = validatedInvite.value?.role === 'parent'
-  if (
-    parent &&
-    (inviteStudents.value?.length ?? 0) > 0 &&
-    registerForm.childUsernames.length === 0
-  ) {
+  const children = childUsernamesFrom(registerForm.childUsernames)
+  if (parent && children.length === 0) {
     toast(t('auth.validation.parentBindStudent'), 'error')
     return
   }
@@ -330,7 +311,7 @@ async function registerWithBackend() {
     church: registerForm.church,
     email: registerForm.email,
     inviteCode,
-    childUsernames: parent ? registerForm.childUsernames : undefined
+    childUsernames: parent ? children : undefined
   })
   if (!result.success) {
     toast(result.message, 'error')
@@ -359,16 +340,6 @@ function handleRegister() {
   if (role !== 'admin' && !church) {
     toast(t('auth.validation.selectChurch'), 'error')
     return
-  }
-  if (role === 'parent') {
-    if (registerAvailableStudents.value.length === 0) {
-      toast(t('auth.register.noStudentsAlert', { church }), 'error')
-      return
-    }
-    if (registerForm.childUsernames.length === 0) {
-      toast(t('auth.validation.parentBindStudent'), 'error')
-      return
-    }
   }
   const result = authStore.register(
     registerForm.username,

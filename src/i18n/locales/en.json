@@ -91,10 +91,13 @@
       "studentRoleHint": "Other roles require an invite code",
       "church": "Home Church",
       "churchLockedBadge": "🔒 Set by invite code",
-      "bindChildren": "Bind my children (SS student accounts)",
-      "noStudentsAlert": "No SS student accounts found in {church} church. Please have students register first.",
-      "atLeastOneStudent": "Please select at least one student to create a parent account.",
-      "submit": "Complete Registration & Sign In"
+      "bindChildren": "Link my children (their SS student usernames)",
+      "submit": "Complete Registration & Sign In",
+      "childUsernameHint": "Enter the username your child signed up with; if you don't know it, ask your child or a teacher at church. You can add more than one child.",
+      "childUsernameLabel": "Child {n}'s username",
+      "childUsernamePlaceholder": "Child's username",
+      "addChild": "Add another child",
+      "removeChild": "Remove child {n}"
     },
     "passwordRules": {
       "minLength": "At least 6 characters (required)",
@@ -123,7 +126,8 @@
     "validation": {
       "fillAll": "Please fill in all fields.",
       "selectChurch": "Please select your church.",
-      "parentBindStudent": "Parent account must bind at least one SS student."
+      "parentBindStudent": "Parent account must bind at least one SS student.",
+      "tooManyChildren": "You can link at most {n} children at a time"
     },
     "forgotModal": {
       "title": "Forgot Password",
@@ -956,6 +960,7 @@
       "ATTENDEE_ALREADY_EXISTS": "This student is already in the booking",
       "CHURCH_REQUIRED": "Please choose your church",
       "INVALID_INVITE_CODE": "Invalid invite code",
+      "CHILD_NOT_FOUND": "We couldn't find that child's account. Check the username (it must be an SS student of the same church).",
       "INVITE_CODE_ALREADY_USED": "This invite code has been used and can't be revoked",
       "INVITE_CODE_NOT_FOUND": "Invite code not found",
       "INTERNAL_ERROR": "Something went wrong on the server. Please try again later",

@@ -29,12 +29,11 @@ interface AssignmentView {
   pastor?: string | null
 }
 
-/** `POST /auth/invite-codes/preview` */
+/** `POST /auth/invite-codes/preview` (no students: a parent types their children's usernames) */
 export interface InvitePreview {
   role: UserRole
   church?: string | null
   expiresAt: string
-  students: { username: string; displayName?: string | null }[]
 }
 
 /** An account as the app keeps it (no password: the server keeps that) */

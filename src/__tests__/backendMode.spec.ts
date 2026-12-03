@@ -113,7 +113,7 @@ describe('signing in and registering with the backend', () => {
     expect(toastTexts()).toContain('註冊成功！')
   })
 
-  it("a parent code shows the role from the server and asks for one of the code's students", async () => {
+  it("a parent code shows the role from the server and asks for the children's usernames", async () => {
     const { wrapper } = mountWith(RegisterForm)
     const auth = useAuthStore()
     const signUp = vi.spyOn(auth, 'signUp').mockReturnValue(done())
@@ -125,8 +125,7 @@ describe('signing in and registering with the backend', () => {
             invite: {
               role: 'parent',
               church: '主大明',
-              expiresAt: '2026-12-07T00:00:00Z',
-              students: [{ username: 'kid.one', displayName: null }]
+              expiresAt: '2026-12-07T00:00:00Z'
             }
           }
         : { success: false, message: t('api.codes.INVALID_INVITE_CODE') }
@@ -142,8 +141,7 @@ describe('signing in and registering with the backend', () => {
 
     await enter('ss-par-abcd2345')
     expect(wrapper.text()).not.toContain(t('auth.register.inviteCheckedOnSubmit'))
-    const children = wrapper.findAll('input[type="checkbox"]')
-    expect(children.map((c) => c.attributes('value'))).toEqual(['kid.one'])
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
     await wrapper.find('#reg-username').setValue('mom')
     await wrapper.find('#reg-password').setValue('Abc123!x')
     await wrapper.find('form').trigger('submit')
@@ -151,9 +149,12 @@ describe('signing in and registering with the backend', () => {
     expect(signUp).not.toHaveBeenCalled()
     expect(toastTexts()).toContain(t('auth.validation.parentBindStudent'))
 
-    await children[0].setValue(true)
+    await wrapper.find('#reg-child-0').setValue(' Kid.One ')
+    await wrapper.find('#btn-add-child').trigger('click')
+    await wrapper.find('#reg-child-1').setValue('kid.one')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
+    // checked by the server: sent as typed, without blanks or repeats
     expect(signUp).toHaveBeenCalledWith(
       expect.objectContaining({ inviteCode: 'SS-PAR-ABCD2345', childUsernames: ['kid.one'] })
     )

@@ -53,6 +53,8 @@ import { DEFAULT_CHURCH } from '@/types/auth'
 import { defaultAvatarUrl, isAllowedAvatarUrl } from '@/utils/avatar'
 import { beginSession, endSession } from '@/utils/session'
 import {
+  childUsernamesFrom,
+  MAX_CHILDREN,
   normalizeUsername,
   normalizeEmail,
   usernameProblem,
@@ -382,6 +384,23 @@ export const useAuthStore = defineStore('auth', () => {
     return { success: true, message }
   }
 
+  /**
+   * Why a parent can't bind these children (what they typed), or undefined: every one must be a
+   * student of the church. Like the server, it doesn't say which one or why, so the form can't be
+   * used to find out other children's usernames.
+   */
+  function childrenError(entries: string[], church: string | undefined): string | undefined {
+    const children = childUsernamesFrom(entries)
+    if (children.length === 0) return t('auth.validation.parentBindStudent')
+    if (children.length > MAX_CHILDREN) {
+      return t('auth.validation.tooManyChildren', { n: MAX_CHILDREN })
+    }
+    const ok = children.every(
+      (u) => usersDb.value[u]?.role === 'student' && usersDb.value[u].church === church
+    )
+    return ok ? undefined : t('api.codes.CHILD_NOT_FOUND')
+  }
+
   function register(
     rawUsername: string,
     passwordHash: string,
@@ -394,12 +413,18 @@ export const useAuthStore = defineStore('auth', () => {
     const email = normalizeEmail(rawEmail)
     const error = usernameError(username) ?? emailError(email)
     if (error) return { success: false, message: error }
+    const memberOf = role === 'admin' ? undefined : church || DEFAULT_CHURCH
+    const children = role === 'parent' ? childUsernamesFrom(childUsernames ?? []) : undefined
+    if (children) {
+      const problem = childrenError(children, memberOf)
+      if (problem) return { success: false, message: problem }
+    }
 
     usersDb.value[username] = {
       passwordHash,
       role,
-      church: role === 'admin' ? undefined : church || DEFAULT_CHURCH,
-      childUsernames: role === 'parent' ? childUsernames || [] : undefined,
+      church: memberOf,
+      childUsernames: children,
       email: email || undefined
     }
 
@@ -408,8 +433,8 @@ export const useAuthStore = defineStore('auth', () => {
       role,
       loginMethod: 'credentials',
       avatarUrl: defaultAvatarUrl(username),
-      church: role === 'admin' ? undefined : church || DEFAULT_CHURCH,
-      childUsernames: role === 'parent' ? childUsernames || [] : undefined,
+      church: memberOf,
+      childUsernames: children,
       email: email || undefined
     }
     beginSession(false)
@@ -501,7 +526,7 @@ export const useAuthStore = defineStore('auth', () => {
     churchId: string
     username?: string
     inviteCode?: string
-    /** A parent's children to bind (students of the chosen church) */
+    /** A parent's children to bind, as typed (students of the chosen church) */
     childUsernames?: string[]
   }): Promise<{ success: boolean; message: string }> {
     // TODO: 後端就緒後，移除 mock，取消註解以下 fetch 呼叫
@@ -529,6 +554,10 @@ export const useAuthStore = defineStore('auth', () => {
     }
     if (payload.inviteCode) {
       const invite = validateInviteCode(payload.inviteCode)
+      if (invite?.role === 'parent') {
+        const problem = childrenError(payload.childUsernames ?? [], payload.churchId)
+        if (problem) return { success: false, message: problem }
+      }
       if (invite) {
         currentUser.value = {
           ...currentUser.value,
@@ -551,7 +580,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (currentUser.value.role === 'parent') {
       const me = currentUser.value.username
       const church = currentUser.value.church
-      ;(payload.childUsernames ?? [])
+      childUsernamesFrom(payload.childUsernames ?? [])
         .filter((u) => usersDb.value[u]?.role === 'student' && usersDb.value[u].church === church)
         .forEach((u) => bindChild(me, u))
       currentUser.value = { ...currentUser.value, childUsernames: childrenOf(me) }
@@ -832,7 +861,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /** What an invite code gives before registering (and a parent code's students to bind) */
+  /** What an invite code gives before registering (role and church) */
   async function previewInviteCode(code: string): Promise<AuthResult & { invite?: InvitePreview }> {
     try {
       return { success: true, message: '', invite: await previewInviteOnServer(code) }
