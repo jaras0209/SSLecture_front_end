@@ -4,6 +4,7 @@ import { safeGet, safeSet, safeRemove, onStorageChange } from '@/utils/storage'
 import { persistUnlessBackend } from '@/utils/persist'
 import { nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { randomPassword } from '@/utils/id'
+import { demoAccounts } from '@/mocks/demoAccounts'
 import { translate as t } from '@/i18n'
 import { createInviteCodes } from '@/stores/parts/inviteCodes'
 import { createAccountLinks } from '@/stores/parts/accountLinks'
@@ -100,22 +101,14 @@ export const useAuthStore = defineStore('auth', () => {
         mustChangePassword?: boolean
       }
     >
-  >({
-    // Demo teacher and student share a gender so the teacher can see the student
-    student: { passwordHash: '123456', role: 'student', church: DEFAULT_CHURCH, gender: 'male' },
-    teacher: { passwordHash: '123456', role: 'teacher', church: DEFAULT_CHURCH, gender: 'male' },
-    admin: { passwordHash: '123456', role: 'admin' },
-    parent: {
-      passwordHash: '123456',
-      role: 'parent',
-      church: DEFAULT_CHURCH,
-      childUsernames: ['student']
-    },
-    pastor: { passwordHash: '123456', role: 'pastor', church: DEFAULT_CHURCH }
-  })
-
-  // With the backend the accounts come from the server (loadVisibleAccounts), not the demo ones
-  if (usesBackend()) usersDb.value = {}
+  >(
+    // With the backend the accounts come from the server (loadVisibleAccounts), not the demo ones.
+    // Written out (not usesBackend()) so the backend build leaves the demo accounts out entirely
+    // (utils/backendMode.ts)
+    import.meta.env.VITE_DEMO_MODE === 'false' && import.meta.env.VITE_API_BASE_URL
+      ? {}
+      : demoAccounts()
+  )
 
   // Load registered users from localStorage if exists
   const savedDb = usesBackend()

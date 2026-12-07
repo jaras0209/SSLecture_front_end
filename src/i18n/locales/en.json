@@ -114,15 +114,6 @@
       "line": "Sign in with LINE",
       "connecting": "Connecting..."
     },
-    "demo": {
-      "title": "Quick test accounts (password: 123456)",
-      "filled": "Auto-filled {role} test account",
-      "chipStudent": "SS Student (student)",
-      "chipTeacher": "Mentor Teacher (teacher)",
-      "chipAdmin": "SS Central (admin)",
-      "chipParent": "Parent (parent)",
-      "chipPastor": "Pastor (pastor)"
-    },
     "validation": {
       "fillAll": "Please fill in all fields.",
       "selectChurch": "Please select your church.",

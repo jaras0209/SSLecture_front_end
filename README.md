@@ -47,7 +47,7 @@ SSLecture 是一個基於 **Vue 3 + TypeScript + Vite** 技術棧開發的現代
     資料庫文件的建表 SQL 或匯入工具改動時，另以 MySQL 8.4 實際建表、測試各項限制與備份匯入（`scripts/check-schema.py`、`.github/workflows/schema.yml`）。
     登入與管理員相關的程式改動時（及每週一次），啟動 `SSLecture_backend` 與 MySQL 8.4，以瀏覽器測試接上後端的前端（`e2e-backend/`、`.github/workflows/backend-e2e.yml`）。
     檢查項目：套件漏洞（`scripts/audit.mjs`；尚無修正版、確認不影響網站的個別漏洞可暫列 `.github/audit-exceptions.json`，附原因與到期日）、
-    ESLint、Prettier、單元測試與最低覆蓋率、型別檢查與建置、端對端測試
+    ESLint、Prettier、單元測試與最低覆蓋率、型別檢查與建置、接上後端的版本不帶入示範帳號（`scripts/check-backend-build.mjs`）、端對端測試
 
 ---
 
@@ -80,6 +80,7 @@ SSLecture/
 ├── e2e-backend/            # 接上後端的端對端測試（*.backend.ts，playwright.backend.config.ts；執行方式見該資料夾的 README）
 ├── scripts/
 │   ├── audit.mjs           # CI 的套件漏洞檢查（npm audit，高風險以上即失敗，例外見上）
+│   ├── check-backend-build.mjs # 以接上後端的設定建置，確認沒有示範帳號與它們的密碼
 │   ├── check-schema.py     # 以 MySQL 實際執行資料庫文件的建表 SQL、測試各項限制與備份匯入
 │   ├── gen-backend-changelog.py # 由資料庫文件產生後端的 Liquibase changelog，或比對兩邊一致（--check）
 │   ├── backup-to-sql.py    # 把前端的備份檔轉成匯入 MySQL 的 SQL（後端上線時用）
@@ -96,7 +97,7 @@ SSLecture/
 │   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useToast…）
 │   ├── directives/         # v-dialog：對話框的焦點管理與 Esc 關閉
 │   ├── i18n/               # Vue I18n 設定與語系檔（locales/zh-TW.json、en.json）
-│   ├── mocks/              # 開發期預設資料（30 堂課程），後端就緒後替換
+│   ├── mocks/              # 開發期預設資料（30 堂課程）、示範帳號（只在示範站）
 │   ├── router/             # 路由、導航守衛、捲動位置（index.ts）與各角色首頁（homeRoute.ts）
 │   ├── stores/             # Pinia：auth（帳號、邀請碼、登入）、courses（課程、進度、閃耀計畫、講師、配對）、bookings（預約、出席）
 │   │   └── parts/          # store 拆出的部分：講師、專題主題、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定
@@ -267,12 +268,12 @@ npm run preview
 | 變數名稱 | 說明 | 範例 |
 |------------|------|------|
 | `VITE_API_BASE_URL` | 後端 Spring Boot API 網址；**改變後須重新建置**，因為網站的 CSP 只允許連線到這個網址 | `http://localhost:8080`（開發） |
-| `VITE_DEMO_MODE` | `true`：示範模式，資料都存在瀏覽器裡，登入頁顯示快速測試帳號。`false` 且設定了 `VITE_API_BASE_URL`：登入、註冊、登出、修改密碼與個人資料改由後端處理（`src/utils/backendMode.ts`），其他資料仍在瀏覽器裡，依後端進度逐步改接 | `true`（目前的示範站） |
+| `VITE_DEMO_MODE` | `true`：示範模式，資料都存在瀏覽器裡，登入頁顯示快速測試帳號。`false` 且設定了 `VITE_API_BASE_URL`：所有資料都由後端處理（`src/utils/backendMode.ts`），建置時也不帶入示範帳號與快速測試帳號（`src/mocks/demoAccounts.ts`，CI 以 `scripts/check-backend-build.mjs` 檢查） | `true`（目前的示範站） |
 
 **接上本機的後端試用**：依 [`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend) 的 README 啟動後端
 （`docker compose up -d` 後 `./mvnw spring-boot:run`），再以 `VITE_DEMO_MODE=false npm run dev` 啟動前端
 （`.env.development` 的 `VITE_API_BASE_URL` 已是 `http://localhost:8080`，後端預設允許 `http://localhost:5173`）。
-示範帳號同樣是 `student`、`teacher`、`pastor`、`parent`、`admin`，密碼 `123456`。
+後端開發環境的示範帳號同樣是 `student`、`teacher`、`pastor`、`parent`、`admin`，密碼 `123456`（正式環境的後端沒有這些帳號）。
 
 詳細後端串接待辦清單請參閱 [`TODO.md`](./TODO.md)。
 

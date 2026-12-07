@@ -114,15 +114,6 @@
       "line": "LINE 登入",
       "connecting": "連線中..."
     },
-    "demo": {
-      "title": "快速測試帳號 (密碼皆為 123456)",
-      "filled": "已自動帶入 {role} 測試資料",
-      "chipStudent": "SS學員 (student)",
-      "chipTeacher": "輔導教師 (teacher)",
-      "chipAdmin": "SS中央 (admin)",
-      "chipParent": "家長 (parent)",
-      "chipPastor": "牧者 (pastor)"
-    },
     "validation": {
       "fillAll": "請填寫所有欄位！",
       "selectChurch": "請選擇所屬教會！",

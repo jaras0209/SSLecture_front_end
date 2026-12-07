@@ -43,6 +43,10 @@ jobs:
       - name: Type check and build
         run: npm run build
 
+      # 接上後端的版本不可帶入示範帳號與它們的密碼（src/mocks/demoAccounts.ts）
+      - name: Check the backend build has no demo accounts
+        run: node scripts/check-backend-build.mjs
+
       - name: Set up Playwright
         uses: ./.github/actions/setup-playwright
 

@@ -49,27 +49,8 @@
 
       <SocialLoginButtons />
 
-      <!-- Quick Demo Access Helper -->
-      <div v-if="showDemoAccounts" class="demo-helper">
-        <p class="demo-title">💡 {{ $t('auth.demo.title') }}</p>
-        <div class="demo-chips">
-          <button type="button" class="demo-chip" @click="fillDemo('student')">
-            {{ $t('auth.demo.chipStudent') }}
-          </button>
-          <button type="button" class="demo-chip" @click="fillDemo('teacher')">
-            {{ $t('auth.demo.chipTeacher') }}
-          </button>
-          <button type="button" class="demo-chip" @click="fillDemo('admin')">
-            {{ $t('auth.demo.chipAdmin') }}
-          </button>
-          <button type="button" class="demo-chip" @click="fillDemo('parent')">
-            {{ $t('auth.demo.chipParent') }}
-          </button>
-          <button type="button" class="demo-chip" @click="fillDemo('pastor')">
-            {{ $t('auth.demo.chipPastor') }}
-          </button>
-        </div>
-      </div>
+      <!-- Quick demo accounts: only in the demo (left out of the backend build) -->
+      <DemoAccounts v-if="DemoAccounts" @fill="fillDemo" />
     </div>
 
     <ForgotPasswordModal v-model="showForgotModal" />
@@ -77,10 +58,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useToast } from '@/composables/useToast'
 import LanguageSwitcher from '@/components/shared/LanguageSwitcher.vue'
 import LoginForm from '@/components/auth/LoginForm.vue'
 import RegisterForm from '@/components/auth/RegisterForm.vue'
@@ -88,11 +68,13 @@ import SocialLoginButtons from '@/components/auth/SocialLoginButtons.vue'
 import ForgotPasswordModal from '@/components/auth/ForgotPasswordModal.vue'
 import { takeSignOutReason } from '@/utils/session'
 
-const { toast } = useToast()
 const { t } = useI18n()
 
-// Mock 階段的快速測試帳號；接上真正的後端後在正式環境把 VITE_DEMO_MODE 設為 false
-const showDemoAccounts = import.meta.env.VITE_DEMO_MODE === 'true'
+// 示範站的快速測試帳號。以建置時固定的條件載入，其他版本不會帶入它與示範帳號（utils/backendMode.ts）
+const DemoAccounts =
+  import.meta.env.VITE_DEMO_MODE === 'true'
+    ? defineAsyncComponent(() => import('@/components/auth/DemoAccounts.vue'))
+    : null
 
 const route = useRoute()
 const router = useRouter()
@@ -127,10 +109,9 @@ const loginForm = reactive({
   password: ''
 })
 
-function fillDemo(role: string) {
-  loginForm.username = role
-  loginForm.password = '123456'
-  toast(t('auth.demo.filled', { role }), 'success')
+function fillDemo(username: string, password: string) {
+  loginForm.username = username
+  loginForm.password = password
 }
 </script>
 
@@ -212,48 +193,6 @@ function fillDemo(role: string) {
   background: white;
   color: var(--primary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-/* Demo chip list */
-.demo-helper {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px dashed #e2e8f0;
-  text-align: center;
-}
-
-.demo-title {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-}
-
-.demo-chips {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.demo-chip {
-  /* <button> reset so it looks like the former <span> chip */
-  border: none;
-  font-family: inherit;
-  line-height: inherit;
-  padding: 0.25rem 0.6rem;
-  background: rgba(59, 130, 246, 0.08);
-  color: var(--primary);
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.demo-chip:hover {
-  background: var(--primary);
-  color: white;
 }
 
 @keyframes spin-pulse {

@@ -1,12 +1,12 @@
 # TODO：後端串接待辦清單
 
 > **建立時間**：2026-08-12
-> **最後更新**：2026-11-27（後端 changelog 由文件產生並由 CI 比對：API 規格 v1.15.0、資料庫 v1.16.2、第一階段計畫 v1.4.1）
+> **最後更新**：2026-12-07（對照後端程式與測試逐項更新；後端已有容器映像，見〈部署（試辦）〉）
 > **目的**：追蹤前端 Mock 實作中，待後端 Spring Boot 就緒後需實作或替換的所有項目
 > **參考文件**（從哪裡讀起見 [`docs/README.md`](./docs/README.md) 文件導覽）：
-> - [`docs/backend_api_spec.md`](./docs/backend_api_spec.md)（v1.15.0：API、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、第 13 節 Store → API 對照）
-> - [`docs/backend_phase1_plan.md`](./docs/backend_phase1_plan.md)（v1.4.1：後端第一階段的工作順序與目前進度、第二階段的項目）
-> - [`docs/database_schema.md`](./docs/database_schema.md)（v1.16.2：MySQL 8.4 建表 SQL、種子資料、5.10–5.17 設計決策、第 9 節資料搬移）
+> - [`docs/backend_api_spec.md`](./docs/backend_api_spec.md)（v1.19.1：API、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、第 13 節 Store → API 對照）
+> - [`docs/backend_phase1_plan.md`](./docs/backend_phase1_plan.md)（v1.5.0：後端第一階段的工作順序與目前進度、第二階段的項目）
+> - [`docs/database_schema.md`](./docs/database_schema.md)（v1.16.4：MySQL 8.4 建表 SQL、種子資料、5.10–5.17 設計決策、第 9 節資料搬移）
 > - [`docs/oauth2_social_login_spec.md`](./docs/oauth2_social_login_spec.md)（v1.1.2：社群登入流程、8.5 社群帳號規則）
 
 ---
@@ -21,7 +21,18 @@
 
 ---
 
-## 後端環境設定（後端工程師負責）
+## 部署（試辦）
+
+- [x] 後端的容器映像（`SSLecture_backend` 的 `Dockerfile`）與一台主機連同 MySQL 執行的範例（`compose.prod.yaml`）；
+  每個環境變數的說明在 `.env.example`。CI 每次推送都建置映像、以正式環境的設定啟動，確認健康檢查通過、沒有示範帳號
+- [x] 正式環境不需要 Redis 與 Google / LINE 的設定也能啟動（那些只給之後的社群登入）
+- [x] 接上後端的前端不帶入示範帳號與它們的密碼（`src/mocks/demoAccounts.ts`；CI 以 `scripts/check-backend-build.mjs` 檢查）
+- [ ] 決定部署位置與網域；設定 `JWT_SECRET`、資料庫、`FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`
+- [ ] 前端以 `VITE_API_BASE_URL`（後端的網址）、`VITE_DEMO_MODE=false` 重新建置並部署
+- [ ] 建立第一個管理員（`docs/database_schema.md` 7.2），或匯入示範站的備份（下方〈既有資料搬遷〉）
+- [ ] 設定每日備份並演練還原（`compose.prod.yaml` 的 MySQL 資料在 Docker volume，須另外備份）
+
+## 社群登入的設定（之後再做，後端工程師負責）
 
 - [ ] 在 Google Cloud Console 建立 OAuth 2.0 Client ID
   - 加入 Redirect URI：`https://api.sslecture.example.com/login/oauth2/code/google`
@@ -30,55 +41,56 @@
   - 加入 Callback URL：`https://api.sslecture.example.com/login/oauth2/code/line`
   - 加入 Callback URL（dev）：`http://localhost:8080/login/oauth2/code/line`
   - 申請 Email Address Permission
-- [ ] 設定後端環境變數：
-  - `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`
-  - `LINE_CHANNEL_ID`、`LINE_CHANNEL_SECRET`
-  - `JWT_SECRET`（256-bit+，用 `openssl rand -base64 32` 生成）
-  - `FRONTEND_URL`（正式環境前端 URL）
-  - `REDIS_HOST`（儲存短效 code）
-- [ ] 後端 `application.yml` 確認 `app.frontend.callback-url` 設為（HTML5 History 模式）：
-  ```
-  app.frontend.callback-url: ${FRONTEND_URL}/login/callback
-  ```
+- [ ] 設定後端環境變數：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`LINE_CHANNEL_ID`、`LINE_CHANNEL_SECRET`、
+  `REDIS_HOST`（儲存短效 code；同時設 `REDIS_HEALTH_ENABLED=true`）
+- [x] 登入後回到前端的網址：後端 `application.yml` 的 `app.frontend.url`（`FRONTEND_URL`）加上 `callback-path: /login/callback`
+  （HTML5 History 模式）
 
 ---
 
 ## ⚠️ 上線前必須由後端處理（安全性）
 
-目前所有資料與權限檢查都只在瀏覽器裡，任何人都能改 localStorage 繞過。後端上線時：
+示範站的資料與權限檢查都只在瀏覽器裡，任何人都能改 localStorage 繞過；接上後端時一律以後端為準。
+2026-12-07 對照 `SSLecture_backend` 的程式與測試逐項確認（括號內為負責的程式或測試）：
 
-- [ ] **密碼**：前端 mock 以明文存在 localStorage（`superstart_users_db.passwordHash`）；後端一律 bcrypt 雜湊，
-  前端改走 `POST /auth/login`，不再保存任何密碼
-- [ ] **可見範圍規則**在後端每個學員相關 API 套用（`docs/backend_api_spec.md`〈可見範圍規則〉，前端 `src/utils/scope.ts`）：
-  - [ ] 教師只看同教會、同性別學員；任一方未設定性別時看不到
-  - [ ] 牧者看同教會全部；admin / SS 中央看全部；家長只看綁定的孩子；學員只看自己
-  - [ ] 講師例外：連結帳號的講師在**自己授課的預約**中看得到全部學員
-  - [ ] 教師管理的預約中看不到的學員只回傳 `hiddenAttendeeCount`，不回姓名
-- [ ] **寫入檢查**：指派輔導教師須通過 `canMentor`（否則 `403 STUDENT_NOT_VISIBLE`）；講師只能改 `attendanceStatus`
-  且需時間已確認（否則 `409 BOOKING_NOT_CONFIRMED`）；只有同教會牧者或 admin 能設定性別、綁定家長
+- [x] **密碼**：後端以 bcrypt 雜湊（正式成本 12）；接上後端時前端不再保存任何密碼
+- [x] **可見範圍規則**在後端每個學員相關 API 套用（集中在 `care/Visibility.java`；`CareApiTests`、`BookingApiTests`，
+  以及前端 `e2e-backend/care.backend.ts`）：
+  - [x] 教師只看同教會、同性別學員；任一方未設定性別時看不到
+  - [x] 牧者看同教會全部；admin / SS 中央看全部；家長只看綁定的孩子；學員只看自己
+  - [x] 講師例外：連結帳號的講師在**自己授課的預約**中看得到全部學員
+  - [x] 教師管理的預約中看不到的學員只回傳 `hiddenAttendeeCount`，不回姓名
+- [x] **寫入檢查**：指派輔導教師須通過 `canMentor`（否則 `403 STUDENT_NOT_VISIBLE`）；講師只能記錄出席，
+  且需時間已確認（`409 BOOKING_NOT_CONFIRMED`）；只有同教會牧者或 admin 能設定性別、綁定家長（`CareService`、`BookingService`）
 - [x] **邀請碼**在後端驗證與作廢（後端 `/admin/invite-codes`、註冊時驗證；前端接上後端時不再用 `validateInviteCode` / `consumeInviteCode`）；
   以密碼學安全的亂數產生 8 碼（格式見 API 規格 `POST /admin/invite-codes`，前端 `randomCode()`）
-- [ ] 正式環境把 `VITE_DEMO_MODE` 設為 `false`，並移除 `auth.ts` 內建的示範帳號（密碼皆為 123456）
-- [ ] **嘗試次數限制**：登入、邀請碼、忘記密碼、重設密碼、修改密碼、`POST /auth/exchange`，依帳號與來源 IP 各算一份，
-  超過回 `429 TOO_MANY_REQUESTS` 並帶 `Retry-After`（API 規格〈嘗試次數限制〉，資料庫 2.22 `auth_attempts` 或 Redis）
-- [ ] **不洩漏帳號是否存在**：登入時帳號不存在與密碼錯誤一律 `401 INVALID_CREDENTIALS`；忘記密碼一律回相同訊息
-- [ ] **帳號變更時結束既有的登入**：停用、改角色、重設或修改密碼時遞增 `users.token_version`，每次請求以資料庫為準
-  檢查狀態與角色（API 規格〈帳號變更時結束既有的登入〉、資料庫 5.15）
-- [ ] **登入期限**：未勾「記住我」閒置 2 小時、勾選 30 天，換發時順延；社群登入一律不記住（API 規格〈記住我與閒置登出〉）
-- [ ] **密碼規則**：至少 6 字元並符合「8 字元以上、大小寫、數字、符號」任兩項，否則 `400 WEAK_PASSWORD`（前端 `passwordChecks()`）
-- [ ] **社群帳號不可設定或重設密碼**（`POST /auth/reset-password`、`PUT /admin/users/:username`）
-- [ ] **已停用帳號的名稱不可重新使用**（`409 USERNAME_TAKEN`）：歷史資料掛在該名稱下
-- [ ] **已發生事件的日期**：聽課時間不可晚於現在 1 小時以上、生日與專題課日期不可晚於今天（API 規格聽課紀錄與
-  `PATCH /shining/:username` 的 Validation 規則、資料庫 5.17）。前端的對應在 `src/utils/recordRules.ts`
+- [x] **示範帳號**：接上後端的前端建置時就不帶入示範帳號（密碼 123456）與快速測試帳號（`src/mocks/demoAccounts.ts`，
+  CI 的 `scripts/check-backend-build.mjs`）；後端的示範帳號只在 dev、test 的 Liquibase context，正式環境沒有
+- [x] **嘗試次數限制**：登入、邀請碼（含家長填寫的孩子帳號）、修改密碼，依帳號與來源 IP 各算一份，超過回 `429` 並帶
+  `Retry-After`（`auth/attempt/AttemptLimiter`，資料庫 2.22 `auth_attempts`；`AuthApiTests`）。放在反向代理後面時
+  以 `X-Forwarded-For` 取得使用者的 IP（後端 `FORWARD_HEADERS_STRATEGY`）
+  - [ ] 忘記密碼、重設密碼、`POST /auth/exchange`：這些 API 隨寄信與社群登入一起實作時加上
+- [x] **不洩漏帳號是否存在**：登入時帳號不存在與密碼錯誤一律 `401 INVALID_CREDENTIALS`，且同樣計數
+  （`wrongPasswordAndUnknownAccountLookTheSame`）；家長填錯孩子帳號一律 `400 CHILD_NOT_FOUND`
+  - [ ] 忘記密碼一律回相同訊息：隨寄信重設密碼實作
+- [x] **帳號變更時結束既有的登入**：停用、改角色、重設或修改密碼時遞增 `users.token_version`，每次請求以資料庫為準
+  檢查狀態與角色（`roleChangeInvalidatesExistingTokens`、`disabledAccountIsRejectedImmediately`、`adminResetForcesPasswordChangeAndEndsSessions`）
+- [x] **登入期限**：未勾「記住我」閒置 2 小時、勾選 30 天，換發時順延（`idleSessionExpires`、`rememberMeKeepsSessionForThirtyDays`）；
+  社群登入一律不記住：隨社群登入實作
+- [x] **密碼規則**：至少 6 字元並符合「8 字元以上、大小寫、數字、符號」任兩項，否則 `400 WEAK_PASSWORD`（`rejectsWeakPassword`）
+- [x] **社群帳號不可設定或重設密碼**（`POST /auth/reset-password`、`PUT /admin/users/:username`；`aGoogleOrLineAccountGetsNoPassword`）
+- [x] **已停用帳號的名稱不可重新使用**（`409 USERNAME_TAKEN`；`deletingKeepsTheNameAndEndsTheSignIns`）：歷史資料掛在該名稱下
+- [x] **已發生事件的日期**：聽課時間不可晚於現在 1 小時以上、生日與專題課日期不可晚於今天（`ProgressService`、`ShiningService`；
+  前端的對應在 `src/utils/recordRules.ts`）
 - [x] **講師不重複**：同教會不可有同名同稱謂的講師、一個帳號只連結一筆講師資料（`409 LECTURER_EXISTS` /
   `LECTURER_ACCOUNT_LINKED`，資料庫 `uq_lecturers_*` 唯一索引）
-- [ ] **專題主題改名時同步學員的紀錄**：`PUT /themes/:themeId` 在同一個交易中更新該教會學員的
-  `shining_lectures.theme_name`（API 規格〈專題主題 Themes〉、資料庫 5.3）
-- [ ] **預約的時間規則**：預約與確認的時間須晚於現在；完成場次與記錄出席須在已確認、已開始之後
-  （API 規格第 10 節〈時間規則〉、`409 BOOKING_NOT_STARTED` / `BOOKING_NOT_PENDING`）。前端的對應在 `src/utils/bookingRules.ts`
-- [ ] **文字欄位長度上限**：每個欄位依 API 規格〈欄位長度上限〉檢查，超過回 `400 VALIDATION_ERROR`；
+- [x] **專題主題改名時同步學員的紀錄**：`PUT /themes/:themeId` 在同一個交易中更新該教會學員的
+  `shining_lectures.theme_name`（`ShiningService.renameTheme`、`ShiningApiTests`）
+- [x] **預約的時間規則**：預約與確認的時間須晚於現在；完成場次與記錄出席須在已確認、已開始之後
+  （`BookingApiTests`；前端的對應在 `src/utils/bookingRules.ts`）
+- [x] **文字欄位長度上限**：各服務以 `AccountRules.checkLength` 依 API 規格〈欄位長度上限〉檢查，超過回 `400 VALIDATION_ERROR`；
   資料庫欄位大小已與之相同（資料庫文件 5.16）。前端的清單在 `src/utils/limits.ts`
-- [ ] **頭像網址只接受 `https://`**（`PATCH /auth/me`、資料庫 CHECK）：其他網址可被用來追蹤誰看了名冊
+- [x] **頭像網址只接受 `https://`**（`PATCH /auth/me`、資料庫 CHECK；`rejectsInsecureAvatarWithoutSavingAnything`）
 
 ---
 
@@ -87,15 +99,15 @@
 還沒有正式的資料庫，所以不需要逐項 `ALTER TABLE`：第一版直接以 `docs/database_schema.md` 第 6 節的 SQL 建立。
 工作順序見 [`docs/backend_phase1_plan.md`](./docs/backend_phase1_plan.md)。
 
-- [ ] 決定部署位置後建立正式的 MySQL 8.4 資料庫與帳號（字元集與定序由後端 Liquibase 的第一個 changeset 設定；
+- [ ] 決定部署位置後建立正式的 MySQL 8.4 資料庫與帳號（或使用 `compose.prod.yaml` 的 MySQL）（字元集與定序由後端 Liquibase 的第一個 changeset 設定；
   連線時區 UTC 等已在後端的 `application.yml`；保留嚴格模式，見資料庫第 6 節的設定表）
 - [x] 後端的 Liquibase changelog 改為 MySQL 8.4：與第 6 節、7.1 相同，7.3 的示範帳號只在 dev、test 執行（`SSLecture_backend`，已合併）
 - [ ] 正式環境上線：匯入前端備份（下方〈既有資料搬遷〉），或不匯入時以 7.2 建立第一個管理員
 - [x] 後端的整合測試在真正的 MySQL 8.4 上執行（Testcontainers 或 CI 的 MySQL 服務，`SSLecture_backend` 的 `.github/workflows/ci.yml`）
-- [ ] 後端把資料庫規則被違反的錯誤（`DataIntegrityViolationException`）轉成 API 規格的錯誤碼（如 `409 LECTURER_EXISTS`）；
-  目前一律回 `500`，平常由 API 先檢查而不會發生，但仍應有明確的回應
-- [ ] 應用端的檢查（資料庫做不到的）：`lecturers.linked_user_id` 只連結 `teacher` / `pastor`；「不晚於今天」的日期（5.17）；
-  `prep_scriptures` 每段最多 100 字
+- [x] 後端把資料庫規則被違反的錯誤（`DataIntegrityViolationException`）依限制名稱轉成 API 規格的錯誤碼（如 `409 EMAIL_TAKEN`），
+  其餘回 `400 VALIDATION_ERROR`（`common/api/GlobalExceptionHandler`、`DataIntegrityErrorTests`）
+- [x] 應用端的檢查（資料庫做不到的）：`lecturers.linked_user_id` 只連結 `teacher` / `pastor`（`LecturerService`）；
+  「不晚於今天」的日期（5.17）；`prep_scriptures` 每段最多 100 字（`BookingService`）
 - [ ] 決定部署位置後，設定每日備份並演練還原
 - [x] `docs/database_schema.md` 改為 MySQL 8.4（v1.14.0）；第 6、7 節的 SQL 由 CI 以 MySQL 8.4 自動建表並測試各項限制
   （`scripts/check-schema.py`），後端的 Liquibase changelog 由 `scripts/gen-backend-changelog.py` 產生，CI 比對兩邊一致
@@ -172,17 +184,17 @@
 ### 帳號與信箱
 
 前端已完成（`src/utils/account.ts`、`authStore.findUsername()` / `createAccount()`、`ChangePasswordView.vue`）：
-帳號規則、選填信箱、帳號或信箱登入、管理員設定的密碼須先更換。後端需要：
+帳號規則、選填信箱、帳號或信箱登入、管理員設定的密碼須先更換。後端：
 
-- [ ] `users` 新增 `email`（小寫唯一索引）、`email_verified`、`must_change_password`；`username` 加格式 CHECK
-      （`docs/database_schema.md` 2.1 / 第 6 節）。既有帳號若有大寫，遷移時轉小寫並確認沒有撞名
-- [ ] `POST /auth/login` 接受 `identifier`（帳號或信箱）；`mustChangePassword` 時其他 API 回傳 `403 PASSWORD_CHANGE_REQUIRED`
-- [ ] 註冊與管理員建立帳號：套用帳號規則，`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`
+- [x] `users` 有 `email`（小寫唯一索引）、`email_verified`、`must_change_password`；`username` 有格式 CHECK
+      （`docs/database_schema.md` 2.1 / 第 6 節；示範站的帳號由匯入工具轉成小寫並先列出撞名）
+- [x] `POST /auth/login` 接受 `identifier`（帳號或信箱）；`mustChangePassword` 時其他 API 回傳 `403 PASSWORD_CHANGE_REQUIRED`
+- [x] 註冊與管理員建立帳號：套用帳號規則，`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`
 - [ ] 信箱驗證：`POST /auth/email/verify-request`、`POST /auth/email/verify`（更換信箱時重設為未驗證）
 - [ ] 寄信重設密碼：`POST /auth/password/forgot`、`POST /auth/password/reset`；之後把「忘記密碼」對話框改為輸入帳號或信箱寄送連結，
       （前端的管理員重設密碼已改為每次產生隨機臨時密碼，不再使用固定的 123456）
 - [ ] **社群帳號只在雙方信箱都已驗證時自動合併**（`docs/oauth2_social_login_spec.md` 3.3、7.1），防止帳號預先劫持
-- [ ] 嘗試次數限制：見上方〈上線前必須由後端處理〉；前端已會依 `Retry-After` 顯示「請 N 分鐘後再試」（`src/utils/api.ts`）
+- [x] 嘗試次數限制：見上方〈上線前必須由後端處理〉；前端依 `Retry-After` 顯示「請 N 分鐘後再試」（`src/utils/api.ts`）
 
 ### 既有資料搬遷
 
@@ -193,7 +205,7 @@
   - [x] 範例備份由單元測試以前端程式產生並比對；前端資料結構改變時測試失敗，提醒更新工具（`npm run fixtures:backup`）
   - [ ] 試辦前以實際的備份檔試轉一次，處理工具列出的問題
   - [ ] 匯入後比對工具列出的各表筆數；刪除備份檔與 SQL 檔（含密碼與學員心得）
-- [ ] 後端上線後，管理員頁面的「資料備份」改為後端的匯出功能或移除（`AdminDataBackup.vue`、`src/utils/backup.ts`）
+- [x] 接上後端時，管理員頁面的「資料備份」只說明資料由後端的資料庫備份，不再匯出、還原（`AdminDataBackup.vue`、`src/utils/backup.ts`）
 
 ### loginWithThirdParty（已完成）
 
@@ -214,8 +226,8 @@
 
 - [ ] POST /auth/exchange：短效 code 換 JWT 正常（60 秒過期測試）
 - [ ] PUT /auth/complete-profile：補充教會 + username 正常寫入
-- [ ] GET /auth/me：取得登入使用者資料正確（含 role, church）
-- [ ] POST /auth/refresh：Refresh Token 換新 Access Token 正常
+- [x] GET /auth/me：取得登入使用者資料正確（含 role, church；`e2e-backend/auth.backend.ts`）
+- [x] POST /auth/refresh：Refresh Token 換新 Access Token 正常（`refreshIssuesNewAccessTokenAndKeepsRefreshToken`；前端遇到 401 換發一次再重試：`src/utils/__tests__/api.spec.ts`）
 - [ ] GET /auth/social-accounts：已綁定的社群帳號列表顯示正確
 - [ ] DELETE /auth/social-accounts/{provider}：解除綁定正常
 
@@ -230,22 +242,28 @@
 - [ ] Google + LINE 同一帳號自動合併（相同 email）
 - [ ] 社群登入 + 邀請碼升級角色：onboarding 輸入邀請碼 → 角色變為 teacher
 - [ ] 密碼帳號登入：確認不受 OAuth 改動影響
-- [ ] JWT 過期自動 refresh：Access Token 過期後，自動呼叫 /auth/refresh
+- [x] JWT 過期自動 refresh：Access Token 過期後，自動呼叫 /auth/refresh（`src/utils/api.ts`、`src/utils/__tests__/api.spec.ts`）
 - [ ] 停用帳號：is_active=false 的帳號，OAuth 登入後後端回傳 403
-- [ ] 社群帳號以密碼登入：回傳 `401 USE_SOCIAL_LOGIN`
-- [ ] 男女分開：男教師查名冊、預約邀請名單都看不到女學員；未設定性別的教師看不到任何學員；牧者看得到全部
-- [ ] 指派異性學員給教師：`403 STUDENT_NOT_VISIBLE`
-- [ ] 講師（教師或牧者連結）：在自己授課的預約看得到男女學員並可記錄出席；時間未確認時 `409 BOOKING_NOT_CONFIRMED`
-- [ ] 刪除教師：其指派解除、講師連結解除、未進行的預約取消並附原因；已完成的預約與統計保留
-- [ ] 教師與牧者互換角色：講師連結保留
-- [ ] 家長只看得到綁定的孩子；解除綁定後立即看不到
-- [ ] 未勾「記住我」：閒置超過 2 小時後換發失敗、回到登入頁；勾選後隔天仍保持登入
-- [ ] 改角色或停用帳號：該使用者已開著的頁面下一次請求即失效（`401` / `403 ACCOUNT_DISABLED`）
-- [ ] 連續輸錯密碼：第 6 次回 `429`，前端顯示「請 N 分鐘後再試」；不存在的帳號同樣計數、同樣回應
-- [ ] 刪除帳號後以同名註冊：`409 USERNAME_TAKEN`
-- [ ] 管理員替社群帳號設定密碼：`400 VALIDATION_ERROR`
-- [ ] 個人資料填 `http://` 頭像：`400 VALIDATION_ERROR`
-- [ ] 從 GitHub Pages 呼叫 API：CORS 預檢通過、前端讀得到 `Retry-After`
+- [x] 社群帳號以密碼登入：回傳 `401 USE_SOCIAL_LOGIN`（`socialOnlyAccountMustUseSocialLogin`）
+- [x] 男女分開：男教師查名冊、預約邀請名單都看不到女學員；未設定性別的教師看不到任何學員；牧者看得到全部
+  （`CareApiTests`、`BookingApiTests`、`e2e-backend/care.backend.ts`）
+- [x] 指派異性學員給教師：`403 STUDENT_NOT_VISIBLE`（`CareApiTests`）
+- [x] 講師（教師或牧者連結）：在自己授課的預約看得到男女學員並可記錄出席；時間未確認時 `409 BOOKING_NOT_CONFIRMED`
+  （`BookingApiTests`、`e2e-backend/bookings.backend.ts`）
+- [x] 刪除教師：其指派解除、講師連結解除、未進行的預約取消並附原因；已完成的預約與統計保留
+  （`admin/AccountCleanup`、`changingTheRoleCleansUpByTheOldRole`、`deletingKeepsTheNameAndEndsTheSignIns`）
+- [x] 教師與牧者互換角色：講師連結保留（`admin/AccountCleanup` 只在不再是教師或牧者時解除；尚無專門的測試）
+- [x] 家長只看得到綁定的孩子；解除綁定後立即看不到（`CareApiTests`）
+- [x] 未勾「記住我」：閒置超過 2 小時後換發失敗、回到登入頁；勾選後隔天仍保持登入（`idleSessionExpires`、`rememberMeKeepsSessionForThirtyDays`）
+- [x] 改角色或停用帳號：該使用者已開著的頁面下一次請求即失效（`401` / `403 ACCOUNT_DISABLED`；`roleChangeInvalidatesExistingTokens`、
+  `disabledAccountIsRejectedImmediately`，前端 `e2e-backend/auth.backend.ts`）
+- [x] 連續輸錯密碼：第 6 次回 `429`，前端顯示「請 N 分鐘後再試」；不存在的帳號同樣計數、同樣回應（`locksAccountAfterFiveFailures`、
+  `wrongPasswordAndUnknownAccountLookTheSame`）
+- [x] 刪除帳號後以同名註冊：`409 USERNAME_TAKEN`（`deletingKeepsTheNameAndEndsTheSignIns`）
+- [x] 管理員替社群帳號設定密碼：`400 VALIDATION_ERROR`（`aGoogleOrLineAccountGetsNoPassword`）
+- [x] 個人資料填 `http://` 頭像：`400 VALIDATION_ERROR`（`rejectsInsecureAvatarWithoutSavingAnything`）
+- [ ] 從正式的前端網址呼叫 API：CORS 預檢通過、前端讀得到 `Retry-After`（設定與預檢已由 `SecurityConfigTests` 測試；
+  部署後以正式網址實際確認一次）
 
 ---
 
@@ -264,6 +282,8 @@
 ---
 
 ## 部署注意事項
+
+後端的部署方式見〈部署（試辦）〉與 `SSLecture_backend` 的 README〈部署〉。前端：
 
 - [ ] HTML5 路由下，伺服器需配置 fallback（所有非 API 路徑返回 index.html）
   - Nginx 範例：try_files $uri $uri/ /index.html;

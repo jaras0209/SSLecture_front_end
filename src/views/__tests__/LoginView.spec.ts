@@ -16,13 +16,15 @@ describe('LoginView', () => {
   it('fills the sign-in form from a demo account chip in demo mode', async () => {
     vi.stubEnv('VITE_DEMO_MODE', 'true')
     const { wrapper } = mountWith(LoginView)
+    // loaded only in the demo, as a separate chunk
+    await vi.waitFor(() => expect(wrapper.findAll('.demo-chip')).toHaveLength(5))
     const chips = wrapper.findAll('.demo-chip')
-    expect(chips).toHaveLength(5)
+    expect(wrapper.find('.demo-title').text()).toContain('123456')
 
     await chips[4].trigger('click') // pastor
     expect(input(wrapper, 'login-username').value).toBe('pastor')
     expect(input(wrapper, 'login-password').value).toBe('123456')
-    expect(toastTexts()).toEqual([t('auth.demo.filled', { role: 'pastor' })])
+    expect(toastTexts()).toEqual(['已自動帶入 pastor 測試資料'])
   })
 
   it('a chip pressed on the register tab fills the sign-in form for when they switch back', async () => {
@@ -32,14 +34,16 @@ describe('LoginView', () => {
     await registerTab.trigger('click')
     expect(wrapper.find('#login-username').exists()).toBe(false)
 
+    await vi.waitFor(() => expect(wrapper.findAll('.demo-chip')).toHaveLength(5))
     await wrapper.findAll('.demo-chip')[1].trigger('click') // teacher
     await loginTab.trigger('click')
     expect(input(wrapper, 'login-username').value).toBe('teacher')
   })
 
-  it.each(['false', ''])('hides the demo accounts unless demo mode is on (%j)', (value) => {
+  it.each(['false', ''])('hides the demo accounts unless demo mode is on (%j)', async (value) => {
     vi.stubEnv('VITE_DEMO_MODE', value)
     const { wrapper } = mountWith(LoginView)
+    await flushPromises()
     expect(wrapper.find('.demo-helper').exists()).toBe(false)
   })
 
