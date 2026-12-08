@@ -30,7 +30,9 @@
 - [ ] 決定部署位置與網域；設定 `JWT_SECRET`、資料庫、`FRONTEND_URL`、`CORS_ALLOWED_ORIGINS`
 - [ ] 前端以 `VITE_API_BASE_URL`（後端的網址）、`VITE_DEMO_MODE=false` 重新建置並部署
 - [ ] 建立第一個管理員（`docs/database_schema.md` 7.2），或匯入示範站的備份（下方〈既有資料搬遷〉）
-- [ ] 設定每日備份並演練還原（`compose.prod.yaml` 的 MySQL 資料在 Docker volume，須另外備份）
+- [x] 每日備份的工具：`compose.prod.yaml` 的 `backup` 服務每天備份到 `./backups`、保留 14 天，附還原程式；
+  CI 每次實際備份、刪掉資料再還原（後端 README〈備份與還原〉）
+- [ ] 部署後：把 `./backups` 定期複製到主機以外的地方；每隔幾個月演練一次還原（使用雲端的資料庫服務時改用它內建的備份）
 
 ## 社群登入的設定（之後再做，後端工程師負責）
 
@@ -108,7 +110,7 @@
   其餘回 `400 VALIDATION_ERROR`（`common/api/GlobalExceptionHandler`、`DataIntegrityErrorTests`）
 - [x] 應用端的檢查（資料庫做不到的）：`lecturers.linked_user_id` 只連結 `teacher` / `pastor`（`LecturerService`）；
   「不晚於今天」的日期（5.17）；`prep_scriptures` 每段最多 100 字（`BookingService`）
-- [ ] 決定部署位置後，設定每日備份並演練還原
+- [ ] 決定部署位置後，設定每日備份並演練還原（見上方〈部署（試辦）〉）
 - [x] `docs/database_schema.md` 改為 MySQL 8.4（v1.14.0）；第 6、7 節的 SQL 由 CI 以 MySQL 8.4 自動建表並測試各項限制
   （`scripts/check-schema.py`），後端的 Liquibase changelog 由 `scripts/gen-backend-changelog.py` 產生，CI 比對兩邊一致
 
