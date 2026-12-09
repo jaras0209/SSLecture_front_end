@@ -66,10 +66,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # 後端有同名的分支時比對它（前後端一起改資料表時，後端的 changelog 在那個分支上），否則比對 main；
+      # 與 backend-e2e.yml 相同。合併時先合併後端，前端的 main 才會與後端的 main 一致
+      - name: Choose the backend branch
+        id: backend
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          ref=main
+          if [ "$BRANCH" != main ] &&
+            git ls-remote --exit-code --heads https://github.com/jaras0209/SSLecture_backend.git "refs/heads/$BRANCH" > /dev/null; then
+            ref="$BRANCH"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "後端：$ref" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Checkout the backend
         uses: actions/checkout@v7
         with:
           repository: jaras0209/SSLecture_backend
+          ref: ${{ steps.backend.outputs.ref }}
           path: backend
 
       # 不同時印出差異：改文件後以此程式更新後端的檔案（或後端才是對的，就改文件）
