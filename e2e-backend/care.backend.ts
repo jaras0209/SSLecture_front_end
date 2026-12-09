@@ -90,5 +90,13 @@ test.describe('care with the backend', () => {
       token
     )
     expect(me.json!.data).toMatchObject({ role: 'parent', childUsernames: [mine] })
+
+    // The church's pastor is reminded of the new binding, to check it is the real parent
+    await page.evaluate(() => localStorage.clear())
+    await signIn(page, 'pastor', DEMO_PASSWORD)
+    await page.goto('teacher')
+    const reminder = page.locator('.recent-bindings')
+    await expect(reminder).toContainText('最近新綁定的家長')
+    await expect(reminder.locator('li', { hasText: parent })).toContainText(mine)
   })
 })

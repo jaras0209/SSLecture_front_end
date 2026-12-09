@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.19.1
-> **最後更新**：2026-12-03
+> **文件版本**：v1.19.2
+> **最後更新**：2026-12-09
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -111,6 +111,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 |-----|-----------------------------------------------|
 | `POST /auth/login` | 同一帳號 15 分鐘內失敗 5 次 → 鎖 15 分鐘；同一 IP 15 分鐘內失敗 20 次 → 鎖 15 分鐘 |
 | `POST /auth/register`、`PUT /auth/complete-profile`（帶邀請碼） | 同一 IP 每小時邀請碼或家長填寫的孩子帳號錯誤 10 次 → 鎖 1 小時 |
+| `POST /auth/register`（沒有邀請碼） | 同一 IP 每小時 20 次，**成功失敗都算**（防止大量建立假帳號，也讓「帳號已被使用」不能被大量用來試出有哪些帳號）；上限可調（後端 `REGISTRATIONS_PER_HOUR`）。教會以同一個網路一次讓很多學員註冊時，請改發學員的邀請碼（不受這個限制） |
 | `POST /auth/password/forgot` | 同一帳號每小時 3 封、同一 IP 每小時 10 次（避免被拿來大量寄信） |
 | `POST /auth/password/reset`、`POST /auth/exchange` | 同一 IP 每 15 分鐘 20 次 |
 | 修改密碼（`POST /auth/reset-password` 改自己的密碼） | 同一帳號 15 分鐘內目前密碼錯誤 5 次 → 鎖 15 分鐘 |
@@ -276,7 +277,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **錯誤**：
 - `400 INVALID_INVITE_CODE`：邀請碼無效、過期或已作廢
 - `400 CHILD_NOT_FOUND`：家長填寫的孩子帳號有任何一位不是邀請碼教會的學員
-- `429 TOO_MANY_REQUESTS`：邀請碼或孩子帳號錯誤太多次，暫時鎖住（見[嘗試次數限制](#嘗試次數限制)）
+- `429 TOO_MANY_REQUESTS`：邀請碼或孩子帳號錯誤太多次，或同一個 IP 沒有邀請碼的註冊太多次（見[嘗試次數限制](#嘗試次數限制)），暫時鎖住（見[嘗試次數限制](#嘗試次數限制)）
 - `400 VALIDATION_ERROR`：帳號或信箱格式不符（訊息指出哪個欄位）
 - `400 WEAK_PASSWORD`：密碼不符合[密碼規則](#密碼規則)
 - `409 USERNAME_TAKEN`：帳號已被使用（不分大小寫）
@@ -1142,6 +1143,25 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：解除綁定
 
 **權限**：同 PUT
+
+#### `GET /parent-bindings/recent`
+**說明**：最近 14 天新綁定的家長。家長以邀請碼註冊時自己填寫孩子的帳號、綁定立即生效，
+所以讓學員的輔導教師與牧者確認是不是本人的家長；不是的話由牧者以上方的 `DELETE` 解除
+
+**權限**：`teacher` 看自己輔導的學員（`student_assignments.teacher_id`）；`pastor` 看負責的教會（沒有所屬教會的牧者看全部）；
+`admin` 看全部；其他角色回空陣列。只列啟用中的帳號，新的在前
+
+**Response**：
+```json
+{
+  "success": true,
+  "data": [
+    { "parentUsername": "mom.lin", "parentName": "林媽媽", "studentUsername": "kid.lin", "boundAt": "2026-12-08T02:30:00.000Z" }
+  ]
+}
+```
+- `parentName`：家長的顯示名稱，沒有時為帳號
+- 前端：教師頁面的「關懷」分頁上方顯示（`RecentParentBindings.vue`），沒有新的綁定時不顯示
 
 ---
 
@@ -2409,6 +2429,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.19.2（2026-12-09）註冊的次數限制、最近新綁定的家長
+
+- 〈嘗試次數限制〉：沒有邀請碼的 `POST /auth/register`，同一個 IP 每小時 20 次（成功失敗都算），超過回 `429`
+- 第 6 節新增 `GET /parent-bindings/recent`：最近 14 天新綁定的家長，給輔導教師、牧者確認
 
 ### v1.19.1（2026-12-03）家長自己填寫孩子的帳號
 

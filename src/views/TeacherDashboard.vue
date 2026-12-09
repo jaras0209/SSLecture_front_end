@@ -124,6 +124,8 @@
 
     <!-- Tab 1: Care & Progress Dashboard -->
     <div v-if="activeMainTab === 'care'" class="dashboard-body no-print">
+      <!-- New parent bindings to check (with the backend) -->
+      <RecentParentBindings />
       <TeacherStudentList
         :roster-state="rosterState"
         @reload-roster="reloadRoster"
@@ -224,6 +226,9 @@ const TeacherBookingPanel = defineAsyncComponent(
 )
 const TeacherLectureSchedule = defineAsyncComponent(
   () => import('@/components/teacher/TeacherLectureSchedule.vue')
+)
+const RecentParentBindings = defineAsyncComponent(
+  () => import('@/components/teacher/RecentParentBindings.vue')
 )
 const TeacherStudentList = defineAsyncComponent(
   () => import('@/components/teacher/TeacherStudentList.vue')

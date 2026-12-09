@@ -1,7 +1,7 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.16.4  
-> **最後更新**：2026-12-01  
+> **文件版本**：v1.16.5  
+> **最後更新**：2026-12-09  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
 > **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 22 張表，字元集、定序與連線時區的設定也見第 6 節）。
 > 不適用 MariaDB 與 PostgreSQL（`CHECK`、運算式索引、`JSON` 的寫法不同）  
@@ -653,7 +653,7 @@ GROUP BY f.course_id;
 | 欄位名 | 資料型別 | 限制 | 說明 |
 |--------|----------|------|------|
 | `id` | `BIGINT` | PK, AUTO_INCREMENT | 流水號 |
-| `action` | `ENUM` | NOT NULL | `login` / `invite_code` / `password_forgot` / `password_reset` / `password_change` / `oauth_exchange` |
+| `action` | `ENUM` | NOT NULL | `login` / `invite_code` / `password_forgot` / `password_reset` / `password_change` / `oauth_exchange` / `register` |
 | `subject` | `VARCHAR(255)` | NULL | 嘗試的帳號或信箱（小寫）；不知道是誰時為 NULL |
 | `ip` | `VARCHAR(45)` | NOT NULL | 來源 IP（IPv4 或 IPv6 的文字形式） |
 | `succeeded` | `BOOLEAN` | NOT NULL | 是否成功 |
@@ -663,6 +663,7 @@ GROUP BY f.course_id;
 - 以「帳號」與「來源 IP」各算一份失敗次數，例如同一帳號 15 分鐘內登入失敗 5 次就鎖 15 分鐘（各項上限見 API 規格）
 - `subject` 不設外鍵：不存在的帳號也要計數，否則鎖或不鎖就透露了帳號是否存在
 - 成功後該帳號的計數歸零（只需比較最後一次成功之後的失敗）
+- `register`（沒有邀請碼的註冊）不分成功失敗都計數，限制同一個 IP 每小時建立的帳號數（API 規格〈嘗試次數限制〉）
 - 只需保留最近 24 小時，定期刪除舊資料；流量大時可改用 Redis 等快取（以 `action:subject`、`action:ip` 為鍵、設定過期時間），就不需要這張表
 - 被鎖的事件建議另行記錄，讓管理員看得到有人在試
 
@@ -1516,7 +1517,7 @@ CREATE TABLE course_feedback_reads (
 CREATE TABLE auth_attempts (
   id           BIGINT       PRIMARY KEY AUTO_INCREMENT,
   action       ENUM('login', 'invite_code', 'password_forgot', 'password_reset',
-                    'password_change', 'oauth_exchange') NOT NULL,
+                    'password_change', 'oauth_exchange', 'register') NOT NULL,
   subject      VARCHAR(255),                  -- 帳號或信箱（小寫），不設外鍵（見 2.22）
   ip           VARCHAR(45)  NOT NULL,         -- IPv4 或 IPv6 的文字形式
   succeeded    BOOLEAN      NOT NULL,
@@ -2095,6 +2096,10 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 ---
 
 ## 版本紀錄
+
+### v1.16.5（2026-12-09）註冊的次數限制
+
+- 2.22、第 6 節：`auth_attempts.action` 新增 `register`（沒有邀請碼的註冊，同一個 IP 每小時的上限）
 
 ### v1.16.4（2026-12-01）接上後端時不再匯出備份
 

@@ -52,6 +52,20 @@ export function memberRecord(m: MemberView) {
   }
 }
 
+/** `GET /parent-bindings/recent`: a parent bound to a student in the last 14 days */
+export interface RecentBinding {
+  parentUsername: string
+  /** The parent's display name, or their username without one */
+  parentName: string
+  studentUsername: string
+  boundAt: string
+}
+
+/** New parent bindings the signed-in mentor, pastor or admin should check */
+export function fetchRecentBindings(): Promise<RecentBinding[]> {
+  return apiGet<RecentBinding[]>('/parent-bindings/recent')
+}
+
 /** The accounts the signed-in person may see (and themselves) */
 export function fetchMembers(): Promise<MemberView[]> {
   return apiGet<MemberView[]>('/users')

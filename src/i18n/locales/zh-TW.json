@@ -635,6 +635,12 @@
       "loading": "正在從伺服器載入名冊…",
       "loadFailed": "無法載入名冊。",
       "reload": "重新載入"
+    },
+    "recentBindings": {
+      "title": "最近新綁定的家長",
+      "introTeacher": "以下家長在最近 {days} 天綁定了你輔導的學員。請確認是本人的家長；若不是，請通知牧者解除綁定。",
+      "introPastor": "以下家長在最近 {days} 天綁定了教會的學員。若不是本人的家長，可在「分區教會總覽」解除綁定。",
+      "item": "{parent} 綁定了 {student}（{date}）"
     }
   },
   "admin": {

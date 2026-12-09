@@ -68,7 +68,8 @@
   以密碼學安全的亂數產生 8 碼（格式見 API 規格 `POST /admin/invite-codes`，前端 `randomCode()`）
 - [x] **示範帳號**：接上後端的前端建置時就不帶入示範帳號（密碼 123456）與快速測試帳號（`src/mocks/demoAccounts.ts`，
   CI 的 `scripts/check-backend-build.mjs`）；後端的示範帳號只在 dev、test 的 Liquibase context，正式環境沒有
-- [x] **嘗試次數限制**：登入、邀請碼（含家長填寫的孩子帳號）、修改密碼，依帳號與來源 IP 各算一份，超過回 `429` 並帶
+- [x] **嘗試次數限制**：登入、邀請碼（含家長填寫的孩子帳號）、修改密碼、沒有邀請碼的註冊（同一 IP 每小時 20 次），
+  依帳號與來源 IP 各算一份，超過回 `429` 並帶
   `Retry-After`（`auth/attempt/AttemptLimiter`，資料庫 2.22 `auth_attempts`；`AuthApiTests`）。放在反向代理後面時
   以 `X-Forwarded-For` 取得使用者的 IP（後端 `FORWARD_HEADERS_STRATEGY`）
   - [ ] 忘記密碼、重設密碼、`POST /auth/exchange`：這些 API 隨寄信與社群登入一起實作時加上
@@ -177,7 +178,8 @@
 - [x] 登入的帳號資料（`mustChangePassword`、`loginMethod`、`childUsernames` 等）以 `GET /auth/me` 為準，開啟網站時重新讀取
 - [x] 註冊、登出、修改密碼改呼叫 `POST /auth/register`、`/auth/logout`、`/auth/reset-password`
 - [x] 家長註冊時綁定孩子：家長自己填寫孩子的帳號（不列出教會的學員），註冊時送出 `childUsernames`，
-  伺服器確認每一位都是邀請碼教會的學員（`400 CHILD_NOT_FOUND`，計入嘗試次數限制）
+  伺服器確認每一位都是邀請碼教會的學員（`400 CHILD_NOT_FOUND`，計入嘗試次數限制）；綁定立即生效，
+  最近 14 天新綁定的家長顯示在輔導教師與牧者的頁面上（`GET /parent-bindings/recent`、`RecentParentBindings.vue`）
 - [x] 關懷配對、家長綁定、性別：接上後端時教師、牧者、家長頁面以 `GET /users`、`GET /assignments` 載入看得到的帳號與配對，
   指派與綁定改呼叫 `/assignments`、`/parents/:p/children/:s`、`PUT /users/:u/gender`（`src/stores/parts/careBackend.ts`）
 - [x] 錯誤訊息：`src/utils/api.ts` 依 `error.code` 顯示目前語系的訊息（`api.codes.*`，`VALIDATION_ERROR` 沿用後端訊息）；
