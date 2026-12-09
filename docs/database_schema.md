@@ -1,9 +1,9 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.16.5  
-> **最後更新**：2026-12-09  
+> **文件版本**：v1.17.0  
+> **最後更新**：2026-12-10  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
-> **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 22 張表，字元集、定序與連線時區的設定也見第 6 節）。
+> **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 23 張表，字元集、定序與連線時區的設定也見第 6 節）。
 > 不適用 MariaDB 與 PostgreSQL（`CHECK`、運算式索引、`JSON` 的寫法不同）  
 > **後端存取**：Spring Boot（見 [API 規格](./backend_api_spec.md)）以 Spring Data JPA（Hibernate）存取，
 > 以 Liquibase 管理建表與日後的結構變更（後端 [`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend) 的
@@ -38,6 +38,7 @@
    - [course_feedback（心得回覆）](#220-course_feedback-心得回覆)
    - [course_feedback_reads（回覆已讀）](#221-course_feedback_reads-回覆已讀)
    - [auth_attempts（嘗試次數）](#222-auth_attempts-嘗試次數)
+   - [audit_log（管理操作紀錄）](#223-audit_log-管理操作紀錄)
 3. [索引設計](#3-索引設計)
 4. [資料關聯一覽](#4-資料關聯一覽)
 5. [設計決策與說明](#5-設計決策與說明)
@@ -52,7 +53,7 @@
 
 ## 1. 資料庫設計總覽
 
-共 22 張表，依用途分組（`─<` 表示一對多，`>─<` 表示多對多；完整欄位與關聯見 [第 8 節 ERD](#8-mermaid-erd-關聯圖)，
+共 23 張表，依用途分組（`─<` 表示一對多，`>─<` 表示多對多；完整欄位與關聯見 [第 8 節 ERD](#8-mermaid-erd-關聯圖)，
 外鍵清單見[第 4 節](#4-資料關聯一覽)）：
 
 ```
@@ -62,6 +63,7 @@
                      └─< page_restrictions    頁面存取限制
   churches ─< invite_codes >─ users           邀請碼（建立者 / 使用者）
   auth_attempts                               登入等的失敗次數（無外鍵，見 2.22）
+  audit_log                                   管理操作紀錄（以帳號名稱記錄，無外鍵，見 2.23）
 
 關懷
   users ─< student_assignments                學員 → 輔導教師、分區牧者
@@ -680,6 +682,34 @@ WHERE action = 'login' AND subject = :subject AND NOT succeeded
 
 ---
 
+### 2.23 `audit_log` 管理操作紀錄
+
+> **對應**：API 規格〈`GET /admin/audit-log`〉
+> **新增於**：v1.17.0
+
+改角色、重設密碼、停用帳號、邀請碼、頁面限制、家長綁定等管理操作，記下**誰、什麼時候、對誰做了什麼**，
+出問題時查得到。只新增，不修改、不刪除；資料量小（管理操作不頻繁），不需要定期清除。
+
+| 欄位名 | 資料型別 | 限制 | 說明 |
+|--------|----------|------|------|
+| `id` | `BIGINT` | PK, AUTO_INCREMENT | 流水號 |
+| `actor` | `VARCHAR(30)` | NOT NULL | 執行的帳號 |
+| `action` | `ENUM` | NOT NULL | `user_create` / `user_update` / `user_delete` / `invite_create` / `invite_revoke` / `page_restriction` / `parent_bind` / `parent_unbind` |
+| `target` | `VARCHAR(30)` | NULL | 受影響的帳號（家長綁定為家長）；邀請碼的操作為 NULL |
+| `detail` | `JSON` | NULL | 依操作而定，例如 `{"role": ["student", "teacher"], "password": true}`、`{"student": "kid.lin"}` |
+| `created_at` | `DATETIME(3)` | NOT NULL, DEFAULT CURRENT_TIMESTAMP(3) | 時間 |
+
+**設計說明**：
+- `actor`、`target` 存帳號名稱、不設外鍵：帳號停用後名稱不會再被使用（見 5.12），紀錄仍看得出是誰，也不受帳號刪除影響
+- 與操作在同一個交易中寫入：操作失敗時紀錄也不留下
+- 邀請碼只記角色前綴與最後 4 碼（`SS-TCH-…AB12`）：認得出是哪一組，但看紀錄的人不能拿去註冊
+- 密碼只記「有重設」（`"password": true`），不記任何密碼內容
+- 學員的聽課、預約等日常操作不記在這裡
+
+**SQL DDL**：見[第 6 節](#6-sql-建表語句mysql)。
+
+---
+
 ## 3. 索引設計
 
 ```sql
@@ -741,6 +771,11 @@ CREATE INDEX idx_invite_codes_church     ON invite_codes(church_id);
 -- auth_attempts 表（嘗試次數限制，見 2.22）
 CREATE INDEX idx_auth_attempts_subject ON auth_attempts(action, subject, attempted_at);
 CREATE INDEX idx_auth_attempts_ip      ON auth_attempts(action, ip, attempted_at);
+
+-- audit_log 表（管理操作紀錄，見 2.23）：依時間、依帳號查
+CREATE INDEX idx_audit_log_created ON audit_log(created_at);
+CREATE INDEX idx_audit_log_actor   ON audit_log(actor, created_at);
+CREATE INDEX idx_audit_log_target  ON audit_log(target, created_at);
 ```
 
 ---
@@ -823,6 +858,7 @@ CREATE INDEX idx_auth_attempts_ip      ON auth_attempts(action, ip, attempted_at
 | `shining_lectures.shining_project_id` | `CASCADE`：一起刪除 |
 
 `auth_attempts` 沒有外鍵：`subject` 是嘗試的帳號名稱或信箱，不存在的帳號也要計數（見 2.22）。
+`audit_log` 也沒有外鍵：以帳號名稱記錄，紀錄不受帳號停用影響（見 2.23）。
 
 ---
 
@@ -1072,7 +1108,7 @@ API 規格〈欄位長度上限〉）。這樣前端收下的內容，後端與�
 ## 6. SQL 建表語句（MySQL）
 
 以 MySQL 8.4 LTS 為準（8.0.16 起才會真正執行 `CHECK`，更早的版本與 MariaDB 不適用）。這一節與第 7 節的 SQL 由
-CI 以 MySQL 8.4 自動檢查（`scripts/check-schema.py`、`.github/workflows/schema.yml`）：實際建立全部 22 張表與種子資料，
+CI 以 MySQL 8.4 自動檢查（`scripts/check-schema.py`、`.github/workflows/schema.yml`）：實際建立全部 23 張表與種子資料，
 確認資料表與第 2 節、外鍵與[第 4 節](#4-資料關聯一覽)一致，並逐一測試唯一限制與 `CHECK`。修改這一節或第 7 節後，CI 會再檢查一次；
 本機有 MySQL 時也可直接執行 `python3 scripts/check-schema.py`（會刪除並重建名為 `sslecture` 的資料庫）。
 
@@ -1526,6 +1562,22 @@ CREATE TABLE auth_attempts (
 
 CREATE INDEX idx_auth_attempts_subject ON auth_attempts(action, subject, attempted_at);
 CREATE INDEX idx_auth_attempts_ip      ON auth_attempts(action, ip, attempted_at);
+
+-- ═══════════════════════════════════════════════════
+--  22. audit_log（管理操作紀錄，見 2.23）
+-- ═══════════════════════════════════════════════════
+CREATE TABLE audit_log (
+  id         BIGINT       PRIMARY KEY AUTO_INCREMENT,
+  actor      VARCHAR(30)  NOT NULL,           -- 執行的帳號（帳號名稱，不設外鍵，見 2.23）
+  action     ENUM('user_create', 'user_update', 'user_delete', 'invite_create', 'invite_revoke',
+                    'page_restriction', 'parent_bind', 'parent_unbind') NOT NULL,
+  target     VARCHAR(30),                     -- 受影響的帳號；邀請碼的操作為 NULL
+  detail     JSON,                            -- 依操作而定（不含密碼與完整的邀請碼）
+  created_at DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+);
+CREATE INDEX idx_audit_log_created ON audit_log(created_at);
+CREATE INDEX idx_audit_log_actor   ON audit_log(actor, created_at);
+CREATE INDEX idx_audit_log_target  ON audit_log(target, created_at);
 ```
 
 **和 PostgreSQL 寫法的差別**（參考其他資料或範例時注意）：
@@ -1860,6 +1912,15 @@ erDiagram
     DATETIME    attempted_at
   }
 
+  audit_log {
+    BIGINT      id           PK
+    VARCHAR     actor           "執行的帳號，無外鍵"
+    ENUM        action          "ENUM user_create/user_update/..."
+    VARCHAR     target          "受影響的帳號，無外鍵"
+    JSON        detail
+    DATETIME    created_at
+  }
+
   %% ════════════════════════════════════
   %% 教學統計
   %% ════════════════════════════════════
@@ -2096,6 +2157,10 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 ---
 
 ## 版本紀錄
+
+### v1.17.0（2026-12-10）管理操作紀錄
+
+- 新增 2.23 `audit_log`：改角色、重設密碼、停用帳號、邀請碼、頁面限制、家長綁定等管理操作的紀錄（共 23 張表）
 
 ### v1.16.5（2026-12-09）註冊的次數限制
 

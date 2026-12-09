@@ -794,6 +794,51 @@
         "later": "Remind me later"
       },
       "descBackend": "All data is kept on the server and backed up with the backend's database: there is nothing to export here."
+    },
+    "auditLog": {
+      "title": "🗂️ Admin activity log",
+      "desc": "Role changes, password resets, disabled accounts, invite codes, page restrictions and parent links: who did what to whom, and when. Newest first.",
+      "fieldAction": "Action",
+      "allActions": "All",
+      "fieldUsername": "Account (who did it or to whom)",
+      "search": "Search",
+      "loading": "Loading the log…",
+      "empty": "No matching entries",
+      "more": "Load more ({shown} of {total} shown)",
+      "colTime": "Time",
+      "colActor": "By",
+      "colAction": "Action",
+      "colTarget": "Account",
+      "colDetail": "Details",
+      "none": "(none)",
+      "actions": {
+        "user_create": "Account created",
+        "user_update": "Account changed",
+        "user_delete": "Account disabled",
+        "invite_create": "Invite code created",
+        "invite_revoke": "Invite code revoked",
+        "page_restriction": "Page restriction",
+        "parent_bind": "Parent linked",
+        "parent_unbind": "Parent unlinked"
+      },
+      "fields": {
+        "role": "Role",
+        "church": "Church",
+        "gender": "Gender",
+        "displayName": "Display name"
+      },
+      "detail": {
+        "userCreate": "Role: {role}, church: {church}",
+        "changed": "{field}: {from} → {to}",
+        "password": "Password reset",
+        "userDelete": "Role was: {role}",
+        "inviteCreate": "{code} ({role}, {church})",
+        "inviteRevoke": "{code}",
+        "pageClosed": "Closed {page}",
+        "pageOpened": "Opened {page}",
+        "parentBind": "Child: {student}",
+        "parentUnbind": "Child: {student}"
+      }
     }
   },
   "roleLabel": {

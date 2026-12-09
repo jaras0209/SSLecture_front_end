@@ -64,6 +64,8 @@
     <AdminTeachingStats />
     <AdminInviteCodes />
     <AdminDataBackup @restored="reloadWithRestoredData" @exported="checkBackup" />
+    <!-- With the backend: who did what (changed roles, reset passwords, …) -->
+    <AdminAuditLog />
   </div>
 </template>
 
@@ -91,6 +93,7 @@ const { t } = useI18n()
 const { tDateTime } = useI18nHelper()
 
 // 大型 Dialog 元件：按需載入
+const AdminAuditLog = defineAsyncComponent(() => import('@/components/admin/AdminAuditLog.vue'))
 const ProfileDialog = defineAsyncComponent(() => import('@/components/shared/ProfileDialog.vue'))
 
 const authStore = useAuthStore()

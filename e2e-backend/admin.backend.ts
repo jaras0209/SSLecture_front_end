@@ -41,6 +41,31 @@ test.describe('admin with the backend', () => {
     expect(json!.data).toMatchObject({ role: 'teacher', mustChangePassword: true })
   })
 
+  test('what an admin does shows in the activity log', async ({ page, api }) => {
+    const { status } = await api.call('GET', '/admin/audit-log', undefined, adminToken)
+    test.skip(status !== 200, 'this backend has no /admin/audit-log yet')
+    const someone = newUsername('logged')
+    await api.register(someone)
+    // the admin closes a page for them (on the server, as the page's checkbox does)
+    const toggled = await api.call(
+      'POST',
+      `/admin/page-restrictions/${someone}/toggle`,
+      { page: '/shining' },
+      adminToken
+    )
+    expect(toggled.status).toBe(200)
+
+    await signIn(page, 'admin', DEMO_PASSWORD)
+    const log = page.locator('section', { hasText: '管理操作紀錄' })
+    await log.locator('#audit-username').fill(someone)
+    await log.locator('#btn-audit-search').click()
+    const row = log.locator('tbody tr').first()
+    await expect(row).toContainText('admin')
+    await expect(row).toContainText('頁面限制')
+    await expect(row).toContainText(someone)
+    await expect(row).toContainText('關閉 /shining')
+  })
+
   test('an invite code made on the page registers a teacher', async ({ page, api }) => {
     await signIn(page, 'admin', DEMO_PASSWORD)
     await page.selectOption('#invite-role-select', 'teacher')

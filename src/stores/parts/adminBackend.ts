@@ -139,6 +139,42 @@ export function createInviteCodeOnServer(
   return apiPost('/admin/invite-codes', { role, church, expiryDays })
 }
 
+/** The admin actions the audit log records (`GET /admin/audit-log`; database 2.23) */
+export const AUDIT_ACTIONS = [
+  'user_create',
+  'user_update',
+  'user_delete',
+  'invite_create',
+  'invite_revoke',
+  'page_restriction',
+  'parent_bind',
+  'parent_unbind'
+] as const
+
+/** One entry of the audit log */
+export interface AuditEntry {
+  id: number
+  actor: string
+  action: string
+  target?: string | null
+  /** Depends on the action, e.g. { role: ['student', 'teacher'], password: true } */
+  detail?: Record<string, unknown> | null
+  createdAt: string
+}
+
+/** The audit log, newest first: optionally one action, or one account (who did it or to whom) */
+export function fetchAuditLog(query: {
+  action?: string
+  username?: string
+  page: number
+  pageSize: number
+}): Promise<Page<AuditEntry>> {
+  const params = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) })
+  if (query.action) params.set('action', query.action)
+  if (query.username) params.set('username', query.username)
+  return apiGet<Page<AuditEntry>>(`/admin/audit-log?${params}`)
+}
+
 export function revokeInviteCodeOnServer(code: string): Promise<void> {
   return apiDelete(`/admin/invite-codes/${encodeURIComponent(code)}`)
 }

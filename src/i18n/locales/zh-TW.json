@@ -794,6 +794,51 @@
         "later": "稍後再提醒"
       },
       "descBackend": "所有資料都存在伺服器上，由後端的資料庫備份，這裡不需要匯出備份檔。"
+    },
+    "auditLog": {
+      "title": "🗂️ 管理操作紀錄",
+      "desc": "改角色、重設密碼、停用帳號、邀請碼、頁面限制與家長綁定的紀錄：誰、什麼時候、對誰做了什麼。新的在前。",
+      "fieldAction": "操作",
+      "allActions": "全部",
+      "fieldUsername": "帳號（執行者或對象）",
+      "search": "查詢",
+      "loading": "正在載入紀錄…",
+      "empty": "沒有符合的紀錄",
+      "more": "載入更多（已顯示 {shown} / {total} 筆）",
+      "colTime": "時間",
+      "colActor": "執行者",
+      "colAction": "操作",
+      "colTarget": "對象",
+      "colDetail": "內容",
+      "none": "（無）",
+      "actions": {
+        "user_create": "建立帳號",
+        "user_update": "修改帳號",
+        "user_delete": "停用帳號",
+        "invite_create": "產生邀請碼",
+        "invite_revoke": "作廢邀請碼",
+        "page_restriction": "頁面限制",
+        "parent_bind": "綁定家長",
+        "parent_unbind": "解除家長綁定"
+      },
+      "fields": {
+        "role": "角色",
+        "church": "教會",
+        "gender": "性別",
+        "displayName": "顯示名稱"
+      },
+      "detail": {
+        "userCreate": "角色：{role}，教會：{church}",
+        "changed": "{field}：{from} → {to}",
+        "password": "重設密碼",
+        "userDelete": "原本的角色：{role}",
+        "inviteCreate": "{code}（{role}，{church}）",
+        "inviteRevoke": "{code}",
+        "pageClosed": "關閉 {page}",
+        "pageOpened": "開放 {page}",
+        "parentBind": "孩子：{student}",
+        "parentUnbind": "孩子：{student}"
+      }
     }
   },
   "roleLabel": {

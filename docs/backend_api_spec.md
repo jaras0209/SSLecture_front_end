@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.19.2
-> **最後更新**：2026-12-09
+> **文件版本**：v1.20.0
+> **最後更新**：2026-12-10
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -1649,6 +1649,56 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 ---
 
+### `GET /admin/audit-log`
+**說明**：管理操作紀錄（資料庫 2.23 `audit_log`）：誰在什麼時候對誰做了什麼，新的在前（前端 `AdminAuditLog.vue`）
+
+**權限**：`admin`
+
+**Query Params**：
+| 參數 | 型別 | 說明 |
+|------|------|------|
+| `action` | string | 只看某一種操作（下表）；不認得的值回 `400 VALIDATION_ERROR` |
+| `username` | string | 只看某個帳號，執行者或受影響的帳號都算 |
+| `page`、`pageSize` | number | 分頁（見〈分頁格式〉），`pageSize` 預設 50、最多 100 |
+
+**記錄的操作**（與操作在同一個交易中寫入，操作失敗時不留紀錄；沒有實際改變時不記）：
+
+| `action` | 什麼時候 | `target` | `detail` |
+|----------|----------|----------|----------|
+| `user_create` | `POST /admin/users` | 新帳號 | `role`、`church` |
+| `user_update` | `PUT /admin/users/:username`；管理員以 `POST /auth/reset-password` 重設他人的密碼 | 該帳號 | 改了的欄位：`role`、`church`、`gender`、`displayName` 為 `[原本, 之後]`，`password` 為 `true`（不記密碼內容） |
+| `user_delete` | `DELETE /admin/users/:username` | 該帳號 | `role` |
+| `invite_create` | `POST /admin/invite-codes` | — | `code`（只留角色前綴與最後 4 碼，如 `SS-TCH-…AB12`）、`role`、`church` |
+| `invite_revoke` | `DELETE /admin/invite-codes/:code` | — | `code`（同上） |
+| `page_restriction` | `POST /admin/page-restrictions/:username/toggle` | 該帳號 | `page`、`restricted`（之後是否關閉） |
+| `parent_bind` / `parent_unbind` | 牧者或管理員以 `PUT` / `DELETE /parents/:p/children/:s` 綁定或解除 | 家長 | `student` |
+
+家長以邀請碼註冊時建立的綁定不在這裡，見〈`GET /parent-bindings/recent`〉。
+
+**Response**：
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": 42,
+        "actor": "admin",
+        "action": "user_update",
+        "target": "teacher01",
+        "detail": { "role": ["teacher", "pastor"], "password": true },
+        "createdAt": "2026-12-10T02:30:00.000Z"
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 50
+  }
+}
+```
+
+---
+
 ## 9. 年度教學統計 Teaching Stats
 
 > 教師每年度填報自身的教學人次；SS 中央（admin）可查詢所有教師的統計。
@@ -2429,6 +2479,10 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.20.0（2026-12-10）管理操作紀錄
+
+- 第 8 節新增 `GET /admin/audit-log`：改角色、重設密碼、停用帳號、邀請碼、頁面限制、家長綁定的紀錄（資料庫 2.23）
 
 ### v1.19.2（2026-12-09）註冊的次數限制、最近新綁定的家長
 

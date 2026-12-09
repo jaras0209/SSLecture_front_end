@@ -171,6 +171,7 @@
 - [x] 年度教學統計、頁面存取限制（第二階段）：`loadTeachingStats()` / `saveTeachingStatsOnServer()`、
   `loadRestrictions()` / `toggleRestrictionOnServer()`；登入者的限制隨 `GET /auth/me` 的 `restrictedPages` 帶回
 - [ ] 牧者總覽的教會概況：目前由已載入的名冊與進度計算；若之後要減少載入的資料，改用 `GET /admin/church-summary`
+- [x] 管理操作紀錄：改角色、重設密碼、停用帳號、邀請碼、頁面限制、家長綁定（`GET /admin/audit-log`、`AdminAuditLog.vue`；資料庫 2.23）
 - [x] 管理員：接上後端時帳號列表、建立、重設密碼、性別、刪除與邀請碼都呼叫 `/admin/users`、`/admin/invite-codes`
   （`src/stores/parts/adminBackend.ts`）；全部改接後可移除 `retiredUsernames`
 - [x] 登入：接上後端時 `authStore.signIn()` 把「記住我」送成 `rememberMe`；`src/utils/session.ts` 的閒置計時與提醒保留，
