@@ -26,6 +26,7 @@ export function useCareRoster() {
     const results = await Promise.all([
       authStore.loadVisibleAccounts(),
       coursesStore.loadAssignments(),
+      coursesStore.loadCourses(),
       coursesStore.loadProgressOverview(),
       coursesStore.loadFeedbackOverview(),
       coursesStore.loadLecturers(),

@@ -104,6 +104,24 @@ test.describe('listening records with the backend', () => {
     await expect(page.locator('.course-card').first().locator('.badge-new-reply')).toHaveCount(0)
   })
 
+  test('the course catalog comes from the server', async ({ page, api }) => {
+    const student = await api.student('catalog', 'female', adminToken)
+    const { json } = await api.call<{ items: { title: string }[] }>(
+      'GET',
+      '/courses',
+      undefined,
+      await api.token(student, STRONG_PASSWORD)
+    )
+    const [loaded] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/courses') && r.ok()),
+      signIn(page, student, STRONG_PASSWORD)
+    ])
+    expect(loaded.request().method()).toBe('GET')
+    const cards = page.locator('.course-card')
+    await expect(cards).toHaveCount(json!.data.items.length)
+    await expect(cards.first()).toContainText(json!.data.items[0].title)
+  })
+
   test("the admin's backup page says everything is on the server", async ({ page }) => {
     await signIn(page, 'admin', DEMO_PASSWORD)
     await expect(page.locator('.admin-section', { hasText: '資料備份' })).toContainText(

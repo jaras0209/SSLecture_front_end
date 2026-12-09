@@ -98,7 +98,7 @@ SSLecture/
 │   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useToast…）
 │   ├── directives/         # v-dialog：對話框的焦點管理與 Esc 關閉
 │   ├── i18n/               # Vue I18n 設定與語系檔（locales/zh-TW.json、en.json）
-│   ├── mocks/              # 開發期預設資料（30 堂課程）、示範帳號（只在示範站）
+│   ├── mocks/              # 內建的 30 堂課程（示範模式；接上後端時改由 GET /courses 提供）、示範帳號（只在示範站）
 │   ├── router/             # 路由、導航守衛、捲動位置（index.ts）與各角色首頁（homeRoute.ts）
 │   ├── stores/             # Pinia：auth（帳號、邀請碼、登入）、courses（課程、進度、閃耀計畫、講師、配對）、bookings（預約、出席）
 │   │   └── parts/          # store 拆出的部分：講師、專題主題、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定

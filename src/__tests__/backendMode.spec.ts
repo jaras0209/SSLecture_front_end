@@ -397,6 +397,7 @@ describe('care pages with the backend', () => {
           .mockReturnValueOnce(new Promise((resolve) => (finishLoading = resolve)))
           .mockReturnValue(done()) as unknown as ReturnType<typeof vi.fn>
         vi.spyOn(useCoursesStore(), 'loadAssignments').mockReturnValue(done())
+        vi.spyOn(useCoursesStore(), 'loadCourses').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadProgressOverview').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadLecturers').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
@@ -510,6 +511,7 @@ describe('listening records and lecturers with the backend', () => {
           .spyOn(courses, 'loadProgress')
           .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
           .mockReturnValue(done()),
+        vi.spyOn(courses, 'loadCourses').mockReturnValue(done()),
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
         vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
         vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done()),

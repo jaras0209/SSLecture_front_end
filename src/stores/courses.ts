@@ -7,7 +7,7 @@ import { persistUnlessBackend } from '@/utils/persist'
 import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
-import { buildMockCourses } from '@/mocks/courses'
+import { buildMockCourses, coverColorAt, defaultDescription } from '@/mocks/courses'
 import { createCourseThemes } from '@/stores/parts/courseThemes'
 import { createCourseLecturers } from '@/stores/parts/courseLecturers'
 import { createCourseFeedback } from '@/stores/parts/courseFeedback'
@@ -67,8 +67,8 @@ import { ApiError, apiGet, apiPost } from '@/utils/api'
 export type { SaveResult } from '@/stores/parts/results'
 
 export const useCoursesStore = defineStore('courses', () => {
-  // Course catalog — dev seed data lives in src/mocks/courses.ts
-  // TODO（後端就緒後）：replace with GET /courses
+  // Course catalog: the built-in list (src/mocks/courses.ts, the same as the database's seed);
+  // with the backend, replaced by the server's when a page loads (loadCourses())
   const courses = ref<Course[]>(buildMockCourses())
 
   // Progress database (persistent)
@@ -499,6 +499,39 @@ export const useCoursesStore = defineStore('courses', () => {
     return userRestrictions.includes(page)
   }
 
+  /**
+   * With the backend: the course catalog from the server (GET /courses), in its order. A course
+   * added to the database shows without rebuilding the site; one that is no longer active goes.
+   * Without a cover colour or description of its own a course keeps the built-in card look. If it
+   * can't be loaded the built-in list stays (the same as the database's seed).
+   */
+  async function loadCourses(): Promise<{ success: boolean; message: string }> {
+    try {
+      const list = await apiGet<{
+        items: {
+          id: string
+          title: string
+          category: Course['category']
+          description?: string | null
+          coverColor?: string | null
+          duration: number
+        }[]
+      }>('/courses')
+      courses.value = list.items.map((c, index) => ({
+        id: c.id,
+        title: c.title,
+        category: c.category,
+        speaker: '',
+        duration: c.duration,
+        description: c.description?.trim() || defaultDescription(c.title),
+        coverColor: c.coverColor?.trim() || coverColorAt(index)
+      }))
+      return { success: true, message: '' }
+    } catch (err) {
+      return failure(err)
+    }
+  }
+
   /** With the backend: every account's closed pages (the admin's account table) */
   async function loadRestrictions(): Promise<{ success: boolean; message: string }> {
     try {
@@ -854,6 +887,7 @@ export const useCoursesStore = defineStore('courses', () => {
     toggleRestriction,
     isPageRestricted,
     loadRestrictions,
+    loadCourses,
     toggleRestrictionOnServer,
     assignStudentCaretaker,
     removeStudentCaretaker,

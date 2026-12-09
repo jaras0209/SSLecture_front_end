@@ -24,6 +24,7 @@ export function useStudentRecords() {
     if (!usesBackend() || !me) return
     state.value = 'loading'
     const results = await Promise.all([
+      coursesStore.loadCourses(),
       coursesStore.loadProgress(me),
       coursesStore.loadFeedback(me),
       coursesStore.loadLecturers(),

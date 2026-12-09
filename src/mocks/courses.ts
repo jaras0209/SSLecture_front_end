@@ -1,10 +1,12 @@
 /**
  * @file src/mocks/courses.ts
- * @description Development seed data for the course catalog.
+ * @description The course catalog the demo uses, and the card looks the server's courses fall
+ * back to.
  *
- * TODO（後端就緒後）：
- *   Replace `buildMockCourses()` in stores/courses.ts with a GET /courses API call
- *   and delete this file.
+ * With the backend the catalog comes from GET /courses (coursesStore.loadCourses()): this list is
+ * the same as the database's seed (docs/database_schema.md 7.1) and is shown until the server's
+ * list arrives. The server keeps no cover colour or description for the seeded courses, so the
+ * cards keep these (coverColorAt(), defaultDescription()).
  */
 import type { Course } from '@/types/courses'
 
@@ -55,6 +57,16 @@ const RAW_COURSES = [
   { title: '一載二載半載', category: 'lecture' }
 ] as const
 
+/** The card colour of the course at `index` in the catalog */
+export function coverColorAt(index: number): string {
+  return COVER_COLORS[index % COVER_COLORS.length]
+}
+
+/** The text a course card shows when the course has no description of its own */
+export function defaultDescription(title: string): string {
+  return `精選聖經專題，帶您深入探討「${title}」的屬靈含義、歷史背景與信仰實踐。`
+}
+
 /**
  * Build the seeded course list. IDs are `${category}-${NN}` using the
  * 1-based position in RAW_COURSES — keep the order stable, because saved
@@ -69,8 +81,8 @@ export function buildMockCourses(): Course[] {
       category: item.category,
       speaker: MOCK_SPEAKERS[index % MOCK_SPEAKERS.length],
       duration: MOCK_DURATIONS[index % MOCK_DURATIONS.length],
-      description: `精選聖經專題，帶您深入探討「${item.title}」的屬靈含義、歷史背景與信仰實踐。`,
-      coverColor: COVER_COLORS[index % COVER_COLORS.length]
+      description: defaultDescription(item.title),
+      coverColor: coverColorAt(index)
     }
   })
 }

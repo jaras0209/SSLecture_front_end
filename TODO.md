@@ -121,8 +121,8 @@
 
 ### src/stores/courses.ts & src/mocks/courses.ts
 
-- [ ] 將 `src/stores/courses.ts` 中的 `buildMockCourses()` 替換為後端 `GET /courses` API 呼叫
-- [ ] 後端課程 API 穩定後移除 `src/mocks/courses.ts`
+- [x] 接上後端時以 `GET /courses` 取得課程清單（`coursesStore.loadCourses()`）；`src/mocks/courses.ts` 保留給示範模式，
+  也是伺服器的課程沒有說明或卡片顏色時沿用的樣式
 
 ### src/stores/auth.ts — exchangeOAuthCode 函式
 
@@ -153,7 +153,7 @@
 - [x] 聽課紀錄與講師（步驟 4）：接上後端時學員頁面以 `GET /progress/:me?includeSessions=true`、教師與牧者頁面以
   `GET /progress?includeSessions=true` 載入，登記與修改聽課、新增修改刪除講師改呼叫 API（`src/stores/parts/progressBackend.ts`）；
   兩者只放在記憶體，不寫入瀏覽器
-- [ ] 課程清單：前端仍用內建的清單（與資料庫 7.1 的課程相同）；之後若由後台維護課程，改用 `GET /courses`
+- [x] 課程清單：接上後端時以 `GET /courses` 取得（學員、教師、牧者、家長頁面載入時），新增課程不必重新建置前端
 - [x] 刪除帳號 / 變更角色：接上後端時 `AdminUserTable` 呼叫 `DELETE` / `PUT /admin/users/:username`，以回應的 `cleanup` 筆數顯示提示
 - [ ] 全部改接後端後，移除前端的 `useAccountCleanup()`、`cancelOpenSessionsOf()`、`releaseCaretaker()`、`unlinkLecturerAccount()`、
   `releaseStudent()`（示範模式還在用）

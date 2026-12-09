@@ -337,4 +337,43 @@ describe('listening records and lecturers with the backend', () => {
     routes['GET /progress/s1/feedback'] = () => fail(403, 'STUDENT_NOT_VISIBLE')
     expect((await courses.loadFeedback('s1')).success).toBe(false)
   })
+
+  it('takes the course catalog from the server, keeping the card look it has none of', async () => {
+    const courses = useCoursesStore()
+    const builtIn = courses.courses.map((c) => c.id)
+    expect(builtIn).toHaveLength(30)
+    routes['GET /courses'] = () =>
+      ok({
+        items: [
+          { id: 'bible-01', title: '聖經時觀', category: 'bible', duration: 180 },
+          {
+            id: 'lecture-31',
+            title: '新的課',
+            category: 'lecture',
+            description: '後端寫的介紹',
+            coverColor: '#123456',
+            duration: 600
+          }
+        ],
+        total: 2
+      })
+    expect((await courses.loadCourses()).success).toBe(true)
+    // a course added on the server shows; one no longer listed goes
+    expect(courses.courses.map((c) => c.id)).toEqual(['bible-01', 'lecture-31'])
+    const [first, added] = courses.courses
+    expect(first.description).toContain('聖經時觀')
+    expect(first.coverColor).toContain('linear-gradient')
+    expect(added).toMatchObject({
+      title: '新的課',
+      category: 'lecture',
+      description: '後端寫的介紹',
+      coverColor: '#123456',
+      duration: 600
+    })
+
+    // when it can't be loaded, what was there stays
+    routes['GET /courses'] = () => fail(500, 'INTERNAL_ERROR')
+    expect((await courses.loadCourses()).success).toBe(false)
+    expect(courses.courses.map((c) => c.id)).toEqual(['bible-01', 'lecture-31'])
+  })
 })
