@@ -1,8 +1,5 @@
 <template>
-  <section
-    v-if="authStore.currentUser?.role === 'teacher' || authStore.currentUser?.role === 'admin'"
-    class="glass-panel stats-report-panel"
-  >
+  <section v-if="canReport" class="glass-panel stats-report-panel">
     <div class="stats-report-header">
       <div>
         <h3 aria-level="2">{{ $t('teacher.stats.panelTitle') }}</h3>
@@ -153,7 +150,7 @@
 
 <script setup lang="ts">
 import { usesBackend } from '@/utils/backendMode'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore } from '@/stores/auth'
@@ -163,6 +160,16 @@ import { useToast } from '@/composables/useToast'
 const { t } = useI18n()
 const { tDateTime } = useI18nHelper()
 const authStore = useAuthStore()
+
+/**
+ * Teachers report their own year. In the demo an admin can try it too; with the backend the
+ * server keeps reports for teachers and pastors only (an admin sees everyone's on the admin page)
+ */
+const canReport = computed(
+  () =>
+    authStore.currentUser?.role === 'teacher' ||
+    (authStore.currentUser?.role === 'admin' && !usesBackend())
+)
 const coursesStore = useCoursesStore()
 const { toast } = useToast()
 

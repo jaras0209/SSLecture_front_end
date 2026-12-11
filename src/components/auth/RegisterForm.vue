@@ -299,6 +299,17 @@ async function registerWithBackend() {
     toast(t('auth.validation.selectChurch'), 'error')
     return
   }
+  // The code couldn't be checked when it was typed (too many tries, no connection): ask again, so
+  // a parent code shows the children's fields before anything is sent
+  if (inviteCode && !validatedInvite.value) {
+    await previewWithBackend(inviteCode)
+    // read again: the preview may have set it
+    const checked = validatedInvite.value as InviteCode | null
+    if (checked?.role === 'parent') {
+      toast(t('auth.validation.parentBindStudent'), 'error')
+      return
+    }
+  }
   const parent = validatedInvite.value?.role === 'parent'
   const children = childUsernamesFrom(registerForm.childUsernames)
   if (parent && children.length === 0) {

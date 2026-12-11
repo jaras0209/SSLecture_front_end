@@ -85,6 +85,23 @@ describe('TeacherStatsReport', () => {
     expect(wrapper.find('.stats-saved-msg').exists()).toBe(false)
   })
 
+  it('with the backend, is for teachers only (the server keeps no report for an admin)', () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'false')
+    vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
+    try {
+      const { wrapper } = mountPrepared(TeacherStatsReport, () => {
+        useAuthStore().currentUser = {
+          username: 'admin',
+          role: 'admin',
+          loginMethod: 'credentials'
+        }
+      })
+      expect(wrapper.find('.stats-report-panel').exists()).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('with the backend, saves on the server and says when it could not', async () => {
     vi.stubEnv('VITE_DEMO_MODE', 'false')
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')

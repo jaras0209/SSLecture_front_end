@@ -43,7 +43,13 @@
     </p>
     <p v-else-if="entries.length === 0" class="audit-note">{{ $t('admin.auditLog.empty') }}</p>
 
-    <div v-if="entries.length > 0" class="table-container">
+    <div
+      v-if="entries.length > 0"
+      class="table-container"
+      tabindex="0"
+      role="region"
+      :aria-label="$t('a11y.tableScroll', { title: $t('admin.auditLog.title') })"
+    >
       <table class="admin-table">
         <caption class="sr-only">
           {{
@@ -167,7 +173,9 @@ function describe(e: AuditEntry): string {
           field === 'password'
             ? t('admin.auditLog.detail.password')
             : t('admin.auditLog.detail.changed', {
-                field: t(`admin.auditLog.fields.${field}`),
+                field: te(`admin.auditLog.fields.${field}`)
+                  ? t(`admin.auditLog.fields.${field}`)
+                  : field,
                 from: value(field, (change as unknown[])[0]),
                 to: value(field, (change as unknown[])[1])
               })

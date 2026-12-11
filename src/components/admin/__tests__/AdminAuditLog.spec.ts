@@ -58,7 +58,8 @@ describe('AdminAuditLog', () => {
         entry(3, 'page_restriction', { detail: { page: '/shining', restricted: false } }),
         entry(2, 'parent_bind', { actor: 'pastor', target: 'mom', detail: { student: 'kid' } }),
         entry(1, 'parent_unbind', { actor: 'pastor', target: 'mom', detail: { student: 'kid' } }),
-        entry(0, 'something_new', { detail: { x: 1 } })
+        entry(0, 'something_new', { detail: { x: 1 } }),
+        entry(-1, 'user_update', { detail: { email: ['a@x.org', 'b@x.org'] } })
       ])
     )
     const { wrapper } = mountWith(AdminAuditLog)
@@ -94,6 +95,10 @@ describe('AdminAuditLog', () => {
     expect(r[8][4]).toBe(t('admin.auditLog.detail.parentUnbind', { student: 'kid' }))
     // an action this page doesn't know yet still shows
     expect(r[9][2]).toBe('something_new')
+    // a field the page has no label for yet shows by its name
+    expect(r[10][4]).toBe(
+      t('admin.auditLog.detail.changed', { field: 'email', from: 'a@x.org', to: 'b@x.org' })
+    )
   })
 
   it('filters by action and account, and loads more', async () => {

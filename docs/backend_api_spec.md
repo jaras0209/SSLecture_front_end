@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.20.1
+> **文件版本**：v1.20.2
 > **最後更新**：2026-12-11
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -1570,7 +1570,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 { "page": "/shining" }
 ```
 
-`page` 須為以 `/` 開頭的頁面路徑（否則 `400 VALIDATION_ERROR`）。回應同 `GET /admin/page-restrictions/:username`
+`page` 須為以 `/` 開頭的頁面路徑（否則 `400 VALIDATION_ERROR`）。不能限制自己的頁面（`400 VALIDATION_ERROR`：
+關閉 `/admin` 會把自己鎖在管理頁面外）。回應同 `GET /admin/page-restrictions/:username`
 （切換後的清單；前端 `toggleRestrictionOnServer()`）。
 
 ---
@@ -1744,7 +1745,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 **說明**：教師填報或更新某年度的教學統計（冪等操作，有則更新，無則新增）
 
 **權限**：
-- `teacher`、`pastor`：只能填報自己（`:teacherUsername` 必須等於自己；前端 `saveTeachingStatsOnServer()`）
+- `teacher`、`pastor`：只能填報自己（`:teacherUsername` 必須等於自己；前端 `saveTeachingStatsOnServer()`。
+  接上後端時前端的填報表單只給教師，管理員在管理員頁面看全部）
 - `admin`：可代為填報任何教師或牧者
 - `church` 取自該帳號目前所屬的教會；`submittedAt` 為最後一次填報的時間
 
@@ -1952,6 +1954,9 @@ POST /bookings/sessions
 
 **Validation 規則**：`proposedAt` 必填、須晚於現在（見上方〈時間規則〉）
 
+`church`：教師只能是自己所屬的教會（指定別的教會回 `403 FORBIDDEN`：那間教會的牧者會因此看到這些學員）；
+管理員可指定任何啟用中的教會。不傳時為建立者所屬的教會
+
 **回應**：同取得單一場次的結構，並自動建立對應的 `booking_attendees` 記錄。
 
 ---
@@ -2082,6 +2087,8 @@ POST /bookings/sessions/:sessionId/attendees
   "studentUsername": "student_c"
 }
 ```
+
+只有 `pending` 或 `confirmed` 的場次可以加人；已取消或已完成的回 `400 INVALID_STATUS_TRANSITION`
 
 ---
 
@@ -2481,6 +2488,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.20.2（2026-12-11）程式審查後的修正
+
+- 第 10 節：建立預約時教師只能指定自己所屬的教會；已取消或已完成的場次不能再加入學員
+- 第 8 節：管理員不能限制自己的頁面
 
 ### v1.20.1（2026-12-11）課程清單由後端提供
 

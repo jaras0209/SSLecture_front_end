@@ -113,6 +113,36 @@ describe('signing in and registering with the backend', () => {
     expect(toastTexts()).toContain('註冊成功！')
   })
 
+  it('checks a code again on submit when it could not be checked as it was typed', async () => {
+    const { wrapper } = mountWith(RegisterForm)
+    const auth = useAuthStore()
+    const signUp = vi.spyOn(auth, 'signUp').mockReturnValue(done())
+    // too many tries while the code is typed; fine again by the time it is sent
+    let limited = true
+    vi.spyOn(auth, 'previewInviteCode').mockImplementation(async () =>
+      limited
+        ? { success: false, message: t('api.codes.TOO_MANY_REQUESTS') }
+        : {
+            success: true,
+            message: '',
+            invite: { role: 'parent', church: '主大明', expiresAt: '2026-12-07T00:00:00Z' }
+          }
+    )
+    await wrapper.find('#reg-invite-code').setValue('ss-par-abcd2345')
+    await wrapper.find('#reg-invite-code').trigger('input')
+    await flushPromises()
+    expect(wrapper.find('#reg-child-0').exists()).toBe(false)
+    await wrapper.find('#reg-username').setValue('mom')
+    await wrapper.find('#reg-password').setValue('Abc123!x')
+    limited = false
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    // now known as a parent code: asks for the children before sending anything
+    expect(signUp).not.toHaveBeenCalled()
+    expect(toastTexts()).toContain(t('auth.validation.parentBindStudent'))
+    expect(wrapper.find('#reg-child-0').exists()).toBe(true)
+  })
+
   it("a parent code shows the role from the server and asks for the children's usernames", async () => {
     const { wrapper } = mountWith(RegisterForm)
     const auth = useAuthStore()
