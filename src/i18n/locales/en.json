@@ -74,7 +74,7 @@
     },
     "register": {
       "inviteCode": "Invite Code",
-      "inviteCodeHint": "(Optional, required for non-student roles)",
+      "inviteCodeHint": "(students leave this empty)",
       "inviteCodeBadgeValid": "✅ Valid",
       "inviteCodeBadgeInvalid": "❌ Invalid",
       "inviteExpiry": "Valid until {date}",
@@ -145,7 +145,7 @@
     "username": "Custom Username",
     "usernameHint": "(Optional, defaults to social display name)",
     "inviteCode": "Invite Code",
-    "inviteCodeHint": "(Optional, required for non-student roles)",
+    "inviteCodeHint": "(students leave this empty)",
     "inviteValid": "✅ Valid",
     "inviteInvalid": "❌ Invalid",
     "inviteRoleInfo": "You will complete setup as {role}",
@@ -434,7 +434,10 @@
       "colChild": "Child",
       "colDetails": "Details",
       "childrenCaption": "Table of your children's progress",
-      "noChildren": "No child's account is linked to yours yet. Ask your church's admin to link it."
+      "noChildren": "No child's account is linked to yours yet. Ask your church's admin to link it.",
+      "emptyMineTitle": "Nobody is in your care yet",
+      "emptyMineHow": "Open \"{list}\" and press \"{manage}\" on a student's row; they will then appear here.",
+      "emptyMineButton": "Find students to add"
     },
     "booking": {
       "title": "📅 Booking Management",

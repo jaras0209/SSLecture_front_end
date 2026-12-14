@@ -1,57 +1,5 @@
 <template>
   <form class="auth-form" @submit.prevent="handleRegister">
-    <!-- Step 1: Invite Code (optional) -->
-    <div class="form-group">
-      <label class="form-label" for="reg-invite-code">
-        🎫 {{ $t('auth.register.inviteCode') }}
-        <span class="field-hint-inline">{{ $t('auth.register.inviteCodeHint') }}</span>
-      </label>
-      <div class="invite-code-wrap">
-        <input
-          id="reg-invite-code"
-          v-model="inviteCodeInput"
-          :maxlength="MAX_LENGTH.inviteCode"
-          type="text"
-          class="form-input"
-          :placeholder="$t('common.inviteCodePlaceholder')"
-          autocomplete="off"
-          style="text-transform: uppercase; letter-spacing: 0.1em"
-          @input="onInviteCodeInput"
-        />
-        <span v-if="inviteCodeStatus === 'valid'" class="invite-badge valid">{{
-          $t('auth.register.inviteCodeBadgeValid')
-        }}</span>
-        <span v-else-if="inviteCodeStatus === 'invalid'" class="invite-badge invalid">{{
-          $t('auth.register.inviteCodeBadgeInvalid')
-        }}</span>
-      </div>
-      <!-- Validated invite info -->
-      <div v-if="validatedInvite" class="invite-info-row">
-        <span class="invite-tag role-tag">{{ roleLabel(validatedInvite.role) }}</span>
-        <span v-if="validatedInvite.church" class="invite-tag church-tag"
-          >⛪ {{ validatedInvite.church }}</span
-        >
-        <span class="invite-expiry">{{
-          $t('auth.register.inviteExpiry', { date: tDate(validatedInvite.expiresAt) })
-        }}</span>
-      </div>
-      <p v-if="inviteCodeStatus === 'invalid'" class="field-hint error-hint">
-        {{ $t('auth.register.inviteInvalidHint') }}
-      </p>
-      <!-- With the backend the server checks the code when the form is sent -->
-      <p
-        v-if="
-          backend && inviteCodeInput.trim() && !validatedInvite && inviteCodeStatus !== 'invalid'
-        "
-        class="field-hint"
-      >
-        {{ $t('auth.register.inviteCheckedOnSubmit') }}
-      </p>
-    </div>
-
-    <!-- Divider -->
-    <div class="form-section-divider"></div>
-
     <!-- Username -->
     <div class="form-group">
       <label class="form-label" for="reg-username">{{ $t('auth.register.username') }}</label>
@@ -137,6 +85,9 @@
       <PasswordStrengthMeter id="reg-password-strength" :password="registerForm.password" />
     </div>
 
+    <!-- Divider -->
+    <div class="form-section-divider"></div>
+
     <!-- Role: locked by invite, or fixed to student -->
     <div class="form-group" role="group" aria-labelledby="reg-role-title">
       <span id="reg-role-title" class="form-label">{{ $t('auth.register.role') }}</span>
@@ -155,6 +106,55 @@
         {{ $t('auth.register.studentRole') }}
         <span class="locked-badge">{{ $t('auth.register.studentRoleHint') }}</span>
       </div>
+    </div>
+
+    <!-- Invite code: only teachers, pastors, parents and admins have one; students skip it -->
+    <div class="form-group">
+      <label class="form-label" for="reg-invite-code">
+        🎫 {{ $t('auth.register.inviteCode') }}
+        <span class="field-hint-inline">{{ $t('auth.register.inviteCodeHint') }}</span>
+      </label>
+      <div class="invite-code-wrap">
+        <input
+          id="reg-invite-code"
+          v-model="inviteCodeInput"
+          :maxlength="MAX_LENGTH.inviteCode"
+          type="text"
+          class="form-input"
+          :placeholder="$t('common.inviteCodePlaceholder')"
+          autocomplete="off"
+          style="text-transform: uppercase; letter-spacing: 0.1em"
+          @input="onInviteCodeInput"
+        />
+        <span v-if="inviteCodeStatus === 'valid'" class="invite-badge valid">{{
+          $t('auth.register.inviteCodeBadgeValid')
+        }}</span>
+        <span v-else-if="inviteCodeStatus === 'invalid'" class="invite-badge invalid">{{
+          $t('auth.register.inviteCodeBadgeInvalid')
+        }}</span>
+      </div>
+      <!-- Validated invite info -->
+      <div v-if="validatedInvite" class="invite-info-row">
+        <span class="invite-tag role-tag">{{ roleLabel(validatedInvite.role) }}</span>
+        <span v-if="validatedInvite.church" class="invite-tag church-tag"
+          >⛪ {{ validatedInvite.church }}</span
+        >
+        <span class="invite-expiry">{{
+          $t('auth.register.inviteExpiry', { date: tDate(validatedInvite.expiresAt) })
+        }}</span>
+      </div>
+      <p v-if="inviteCodeStatus === 'invalid'" class="field-hint error-hint">
+        {{ $t('auth.register.inviteInvalidHint') }}
+      </p>
+      <!-- With the backend the server checks the code when the form is sent -->
+      <p
+        v-if="
+          backend && inviteCodeInput.trim() && !validatedInvite && inviteCodeStatus !== 'invalid'
+        "
+        class="field-hint"
+      >
+        {{ $t('auth.register.inviteCheckedOnSubmit') }}
+      </p>
     </div>
 
     <!-- Church: locked by invite (or selectable for student without invite) -->

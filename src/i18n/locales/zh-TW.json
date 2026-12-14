@@ -74,7 +74,7 @@
     },
     "register": {
       "inviteCode": "邀請碼",
-      "inviteCodeHint": "（選填，非學員身分需要）",
+      "inviteCodeHint": "（學員不用填）",
       "inviteCodeBadgeValid": "✅ 有效",
       "inviteCodeBadgeInvalid": "❌ 無效",
       "inviteExpiry": "有效期至 {date}",
@@ -145,7 +145,7 @@
     "username": "自訂帳號名稱",
     "usernameHint": "（選填，預設使用社群顯示名稱）",
     "inviteCode": "邀請碼",
-    "inviteCodeHint": "（選填，非學員身分需要）",
+    "inviteCodeHint": "（學員不用填）",
     "inviteValid": "✅ 有效",
     "inviteInvalid": "❌ 無效",
     "inviteRoleInfo": "將以 {role} 身分完成設定",
@@ -434,7 +434,10 @@
       "colChild": "孩子",
       "colDetails": "詳細",
       "childrenCaption": "孩子的聽課進度表格",
-      "noChildren": "還沒有綁定孩子的帳號。請聯絡教會的管理員，幫您綁定孩子。"
+      "noChildren": "還沒有綁定孩子的帳號。請聯絡教會的管理員，幫您綁定孩子。",
+      "emptyMineTitle": "還沒有你負責的學員",
+      "emptyMineHow": "到「{list}」，在學員那一列按「{manage}」，他就會出現在這裡。",
+      "emptyMineButton": "去找學員加入"
     },
     "booking": {
       "title": "📅 聽課預約管理",

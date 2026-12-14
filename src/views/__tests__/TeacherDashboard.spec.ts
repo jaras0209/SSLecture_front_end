@@ -192,6 +192,26 @@ describe('TeacherDashboard', () => {
     await rendered(wrapper, '.lecture-schedule .lecture-card')
   })
 
+  it('shows a teacher with nobody in their care how to add students', async () => {
+    const { wrapper } = await mountAs('teacher')
+    const empty = wrapper.find('.empty-mine')
+    expect(empty.text()).toContain(t('teacher.studentList.emptyMineTitle'))
+    expect(empty.text()).toContain(t('teacher.studentList.manage'))
+
+    await wrapper.find('[data-testid="show-all-students"]').trigger('click')
+    expect(wrapper.find('.empty-mine').exists()).toBe(false)
+    expect(
+      wrapper.findAll('.students-table tbody tr .student-name').map((n) => n.text())
+    ).toContain('student')
+  })
+
+  it('says only "no students" when a search finds nobody in my care', async () => {
+    const { wrapper } = await mountAs('teacher')
+    await wrapper.find('.search-input').setValue('nobody-like-this')
+    expect(wrapper.find('.empty-mine').exists()).toBe(false)
+    expect(wrapper.find('.empty-row').text()).toBe(t('teacher.studentList.emptyList'))
+  })
+
   it('takes a student into and out of my care from the list', async () => {
     const { wrapper } = await mountAs('teacher')
     const courses = useCoursesStore()

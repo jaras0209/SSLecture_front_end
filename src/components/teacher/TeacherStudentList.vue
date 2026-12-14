@@ -43,7 +43,29 @@
       />
     </div>
 
+    <!-- A teacher with nobody in their care yet: how students get there (outside the table, which
+         is wider than a phone screen) -->
+    <div v-if="noneInMyCare" class="empty-mine mt-4">
+      <p class="empty-mine-title">{{ $t('teacher.studentList.emptyMineTitle') }}</p>
+      <p>
+        {{
+          $t('teacher.studentList.emptyMineHow', {
+            list: $t('teacher.studentList.allStudents'),
+            manage: $t('teacher.studentList.manage')
+          })
+        }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        data-testid="show-all-students"
+        @click="currentTab = 'all-students'"
+      >
+        {{ $t('teacher.studentList.emptyMineButton') }}
+      </button>
+    </div>
     <div
+      v-else
       class="table-container mt-4"
       tabindex="0"
       role="region"
@@ -256,6 +278,16 @@ const filteredStudents = computed(() => {
   )
 })
 
+/** A teacher looking at "my students" with none yet, while the church has students they can see */
+const noneInMyCare = computed(
+  () =>
+    authStore.currentUser?.role === 'teacher' &&
+    currentTab.value === 'my-students' &&
+    !searchQuery.value.trim() &&
+    filteredStudents.value.length === 0 &&
+    studentsList.value.length > 0
+)
+
 // ── Helper Functions ──────────────────────────────────────────────────────────
 
 function isStudentManaged(studentUsername: string): boolean {
@@ -302,6 +334,26 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 </script>
 
 <style scoped>
+.empty-mine {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 1.25rem 0.5rem;
+  text-align: center;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.empty-mine p {
+  margin: 0;
+}
+
+.empty-mine-title {
+  font-weight: 700;
+  color: var(--text-primary);
+}
 .table-progress {
   display: flex;
   align-items: center;

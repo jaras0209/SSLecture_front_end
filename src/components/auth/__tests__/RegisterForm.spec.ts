@@ -30,6 +30,22 @@ describe('RegisterForm', () => {
     expect(useAuthStore().usersDb.newbie).toBeUndefined()
   })
 
+  it('asks for the account first and the invite code (which students skip) after the role', () => {
+    const { wrapper } = mountWith(RegisterForm)
+    const ids = wrapper.findAll('input, select').map((el) => el.attributes('id'))
+    expect(ids.slice(0, 3)).toEqual(['reg-username', 'reg-email', 'reg-password'])
+    expect(ids.indexOf('reg-invite-code')).toBeGreaterThan(ids.indexOf('reg-password'))
+    const before = (a: string, b: string) =>
+      !!(
+        wrapper.find(a).element.compareDocumentPosition(wrapper.find(b).element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    expect(before('#reg-role-title', '#reg-invite-code')).toBe(true)
+    expect(wrapper.find('label[for="reg-invite-code"]').text()).toContain(
+      t('auth.register.inviteCodeHint')
+    )
+  })
+
   it('shows the password strength meter while typing', async () => {
     const { wrapper } = mountWith(RegisterForm)
     expect(wrapper.find('.pwd-strength-section').exists()).toBe(false)
