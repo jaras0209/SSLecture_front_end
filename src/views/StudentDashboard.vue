@@ -147,6 +147,9 @@
         @reload="reloadRecords"
       />
       <template v-else>
+        <StudentGettingStarted
+          :has-caretaker="!!(assignedTeacher || assignedPastor || assignedParent)"
+        />
         <StudentCourseGrid
           :selected-course-id="selectedCourse?.id"
           @select-course="selectedCourse = $event"
@@ -200,6 +203,7 @@ import { useBookingsStore } from '@/stores/bookings'
 import { useStudentRecords } from '@/composables/useStudentRecords'
 import { usesBackend } from '@/utils/backendMode'
 import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
+import StudentGettingStarted from '@/components/student/StudentGettingStarted.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
 import type { FeedbackItem } from '@/components/student/StudentBookingList.vue'

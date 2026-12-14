@@ -217,18 +217,59 @@ const courseCards = computed(() => {
   overflow: hidden;
 }
 
+/*
+ * Phones: a compact row (a colour strip, then title and status) so several courses fit on a
+ * screen; the description is left out, it is shown with the course once it is chosen
+ */
 @media (max-width: 640px) {
+  .courses-grid {
+    gap: 0.75rem;
+  }
+
+  /*
+   * The page pads every .glass-panel on phones (padding: 1rem !important, StudentDashboard.page.css);
+   * the colour strip runs to the card's edge as on wide screens
+   */
+  .course-card {
+    padding: 0 !important;
+  }
+
   .card-cover {
-    width: 100%;
-    height: 140px;
+    width: 72px;
+    min-height: 72px;
+  }
+
+  .category-badge {
+    top: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .completed-check {
+    right: 50%;
+    bottom: 0.5rem;
+    transform: translateX(50%);
+    white-space: nowrap;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
   }
 
   .card-content {
-    padding: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    justify-content: center;
   }
 
   .course-title {
     font-size: 1rem;
+  }
+
+  .course-desc {
+    display: none;
+  }
+
+  .card-status-info {
+    margin-top: 0.35rem;
   }
 
   /* Filter tabs: horizontal scroll */
@@ -272,12 +313,5 @@ const courseCards = computed(() => {
   overflow: hidden;
   cursor: pointer;
   transition: all var(--transition-normal);
-}
-
-@media (max-width: 640px) {
-  /* Course card: vertical on mobile */
-  :where(body:has(.student-dashboard)) .course-card {
-    flex-direction: column;
-  }
 }
 </style>

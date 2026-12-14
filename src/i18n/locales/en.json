@@ -310,7 +310,16 @@
       "loading": "Loading your listening records from the server…",
       "loadFailed": "Your listening records couldn't be loaded."
     },
-    "backToCourses": "Back to the course list"
+    "backToCourses": "Back to the course list",
+    "guide": {
+      "title": "New here? Start in three steps",
+      "step1": "Below, tap a lecture you have listened to.",
+      "step2": "Choose the lecturer and when you listened, write your notes, then press \"{button}\".",
+      "step3": "The teacher who looks after you will read your notes and reply; a number appears on \"Session Records\" when there is a new reply.",
+      "step3NoCaretaker": "Your notes are kept; once your church assigns a teacher to look after you, they can read them and reply.",
+      "more": "You can also fill in your profile and faith challenges under \"Shining Plan\".",
+      "dismiss": "Got it"
+    }
   },
   "care": {
     "mentorMismatchAfterGender": "After this change a mentor can no longer see a student they mentor. Please assign another mentor."

@@ -1,6 +1,7 @@
 /**
  * On a phone the pages are one column: what a tap chooses (a course, a student) appears below
- * long lists. These check that choosing one brings it into view, and that there is a way back.
+ * long lists. These check that choosing one brings it into view, that there is a way back, that
+ * the course list is compact enough to scan, and that a new student is told where to start.
  */
 import { test, expect, users } from './fixtures'
 
@@ -35,6 +36,31 @@ test.describe('on a phone', () => {
     await page.locator('#btn-back-to-courses').tap()
     await expect.poll(() => onScreen(card)).toBe(true)
     await expect(card).toBeFocused()
+  })
+
+  test('lists courses as compact rows, several to a screen', async ({ page, openWith }) => {
+    await openWith('student', { superstart_user: users.student })
+    const cards = page.locator('.course-card')
+    await expect(cards.first()).toBeVisible()
+    const heights = await cards.evaluateAll((els) =>
+      els.map((e) => e.getBoundingClientRect().height)
+    )
+    expect(Math.max(...heights)).toBeLessThan(phone.height / 5)
+    // The description is shown with the chosen course, not on every row
+    await expect(cards.first().locator('.course-desc')).toBeHidden()
+  })
+
+  test('shows a new student where to start until they close it', async ({ page, openWith }) => {
+    await openWith('student', { superstart_user: users.student })
+    const guide = page.getByRole('region', { name: /三個步驟開始/ })
+    await expect(guide).toBeVisible()
+    await expect(guide.getByRole('listitem')).toHaveCount(3)
+
+    await guide.getByRole('button', { name: '知道了' }).tap()
+    await expect(guide).toBeHidden()
+    await page.reload()
+    await expect(page.locator('.course-card').first()).toBeVisible()
+    await expect(guide).toBeHidden()
   })
 
   test("tapping a student's progress shows their details", async ({ page, openWith }) => {
