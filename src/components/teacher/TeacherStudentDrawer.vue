@@ -293,12 +293,13 @@
 
   <!-- Empty state when no student selected -->
   <section v-else class="student-details-drawer empty-drawer glass-panel text-center no-print">
-    <div class="empty-illustration">👩‍🏫🎓</div>
     <template v-if="authStore.currentUser?.role === 'parent'">
+      <div class="empty-illustration">👨‍👩‍👦📖</div>
       <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitleParent') }}</h4>
       <p>{{ $t('teacher.drawer.emptyDescParent') }}</p>
     </template>
     <template v-else>
+      <div class="empty-illustration">👩‍🏫🎓</div>
       <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitle') }}</h4>
       <p>{{ $t('teacher.drawer.emptyDesc') }}</p>
     </template>

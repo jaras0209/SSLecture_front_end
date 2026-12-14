@@ -328,8 +328,8 @@
       "parentTitle": "孩子的聽課進度 👨‍👩‍👦",
       "parentWelcome": "{name}，歡迎回到 SS 系統！在這裡可以看到孩子的聽課進度和心得。",
       "myChildren": "我的孩子",
-      "childCompleted": "已聽完的課",
-      "childNotes": "孩子寫的心得"
+      "childCompleted": "聽完課數",
+      "childNotes": "心得篇數"
     },
     "tabs": {
       "careTeacher": "學員關懷輔導",
