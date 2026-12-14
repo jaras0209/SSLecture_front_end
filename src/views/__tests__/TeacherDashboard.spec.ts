@@ -91,6 +91,51 @@ describe('TeacherDashboard', () => {
     expect(wrapper.findAll('.stat-val')[0].text()).toBe('1') // the bound child
   })
 
+  it('speaks to a parent about their children, not about students in their care', async () => {
+    const { wrapper } = await mountAs('parent', () => {
+      const courses = useCoursesStore()
+      const listen = (notes: string) => ({
+        lecturer: '張牧師 牧師',
+        listenedAt: '2025-01-01T10:00',
+        notes
+      })
+      courses.addListenSession('student', 'bible-01', listen('很有收穫'))
+    })
+    expect(wrapper.find('.page-title').text()).toBe(t('teacher.header.parentTitle'))
+    expect(wrapper.text()).not.toContain(t('teacher.header.teacherTitle'))
+    expect(wrapper.text()).not.toContain('感謝您的服事')
+    expect(wrapper.findAll('.stat-lbl').map((l) => l.text())).toEqual([
+      t('teacher.header.myChildren'),
+      t('teacher.header.childCompleted'),
+      t('teacher.header.childNotes')
+    ])
+    const stats = wrapper.findAll('.stat-val').map((s) => s.text())
+    expect([stats[0], stats[2]]).toEqual(['1', '1'])
+
+    // Every row is their own child: no column for who looks after them
+    const headers = wrapper.findAll('.students-table th').map((h) => h.text())
+    expect(headers).toEqual([
+      t('teacher.studentList.colChild'),
+      t('teacher.studentList.colCompleted'),
+      t('teacher.studentList.colProgress'),
+      t('teacher.studentList.colDetails')
+    ])
+    expect(wrapper.findAll('.students-table tbody tr')[0].findAll('td')).toHaveLength(4)
+    expect(wrapper.find('.students-table caption').text()).toBe(
+      t('teacher.studentList.childrenCaption')
+    )
+    await rendered(wrapper, '.empty-drawer')
+    expect(wrapper.find('.empty-drawer').text()).toContain(t('teacher.drawer.emptyDescParent'))
+  })
+
+  it('tells a parent with no linked child whom to ask', async () => {
+    const { wrapper } = await mountAs('parent', () => {
+      useAuthStore().usersDb.parent.childUsernames = []
+    })
+    expect(wrapper.find('.empty-row').text()).toBe(t('teacher.studentList.noChildren'))
+    expect(wrapper.find('.empty-row').attributes('colspan')).toBe('4')
+  })
+
   it('counts visible students, the ones in my care and the notes they wrote', async () => {
     const { wrapper } = await mountAs('teacher', () => {
       const auth = useAuthStore()

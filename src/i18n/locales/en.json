@@ -309,7 +309,8 @@
     "records": {
       "loading": "Loading your listening records from the server…",
       "loadFailed": "Your listening records couldn't be loaded."
-    }
+    },
+    "backToCourses": "Back to the course list"
   },
   "care": {
     "mentorMismatchAfterGender": "After this change a mentor can no longer see a student they mentor. Please assign another mentor."
@@ -323,7 +324,12 @@
       "lastLogin": "Last login: {time}",
       "totalStudents": "Total Students",
       "myStudents": "My Students",
-      "notesSubmitted": "Notes Submitted"
+      "notesSubmitted": "Notes Submitted",
+      "parentTitle": "Your children's progress 👨‍👩‍👦",
+      "parentWelcome": "{name}, welcome back to SS! Here you can follow your children's lectures and notes.",
+      "myChildren": "My children",
+      "childCompleted": "Lectures finished",
+      "childNotes": "Notes written"
     },
     "tabs": {
       "careTeacher": "Student Care & Guidance",
@@ -390,9 +396,6 @@
       "youPastor": "⛪ You pastor",
       "pastoredBy": "Pastored by {name}",
       "noPastor": "No pastor",
-      "youParent": "👨‍👩‍👦 You care",
-      "caredBy": "Cared by {name}",
-      "noCarer": "No carer",
       "noAssigned": "No assigned person",
       "progress": "Overall Progress",
       "studentInfo": "Student Basic Info",
@@ -418,7 +421,11 @@
       "advShareFaith": "Willing to share faith with classmates",
       "advCopySermon": "Copy down one Sunday message",
       "advMorningProverb": "Read morning Proverbs daily",
-      "advCustom": "Custom challenge:"
+      "advCustom": "Custom challenge:",
+      "colChild": "Child",
+      "colDetails": "Details",
+      "childrenCaption": "Table of your children's progress",
+      "noChildren": "No child's account is linked to yours yet. Ask your church's admin to link it."
     },
     "booking": {
       "title": "📅 Booking Management",
@@ -600,7 +607,9 @@
         "attendance": "Attendance",
         "cancelReason": "Cancelled because: {reason}",
         "empty": "No bookings yet"
-      }
+      },
+      "emptyTitleParent": "Your child's progress and records",
+      "emptyDescParent": "Tap \"View progress\" on your child's row to see their listening time and notes."
     },
     "lecture": {
       "title": "My Lectures",

@@ -30,8 +30,17 @@
             <h1 v-else-if="authStore.currentUser?.role === 'admin'" class="page-title">
               {{ $t('teacher.header.adminTitle') }}
             </h1>
+            <h1 v-else-if="isParent" class="page-title">
+              {{ $t('teacher.header.parentTitle') }}
+            </h1>
             <h1 v-else class="page-title">{{ $t('teacher.header.teacherTitle') }}</h1>
-            <p>{{ $t('teacher.header.welcome', { name: teacherDisplayName }) }}</p>
+            <p>
+              {{
+                $t(isParent ? 'teacher.header.parentWelcome' : 'teacher.header.welcome', {
+                  name: teacherDisplayName
+                })
+              }}
+            </p>
             <p v-if="authStore.currentUser?.lastLoginAt" class="last-login-hint-sm">
               🕐
               {{
@@ -43,7 +52,22 @@
           </div>
         </div>
       </div>
-      <div class="stats-grid">
+      <!-- A parent sees only their children, so "all" and "mine" would be the same number -->
+      <div v-if="isParent" class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-val">{{ studentsList.length }}</span>
+          <span class="stat-lbl">{{ $t('teacher.header.myChildren') }}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val">{{ childrenCompleted }}</span>
+          <span class="stat-lbl">{{ $t('teacher.header.childCompleted') }}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val">{{ totalNotesSubmitted }}</span>
+          <span class="stat-lbl">{{ $t('teacher.header.childNotes') }}</span>
+        </div>
+      </div>
+      <div v-else class="stats-grid">
         <div class="stat-box">
           <span class="stat-val">{{ studentsList.length }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.totalStudents') }}</span>
@@ -389,6 +413,13 @@ const myStudentsCount = computed(() => {
     coursesStore.isStudentCaredBy(s.username, currentUserRole, currentUsername)
   ).length
 })
+
+const isParent = computed(() => authStore.currentUser?.role === 'parent')
+
+/** Lectures the parent's children have finished, all together */
+const childrenCompleted = computed(() =>
+  studentsList.value.reduce((sum, s) => sum + s.completedCount, 0)
+)
 
 const totalNotesSubmitted = computed(() => {
   let count = 0

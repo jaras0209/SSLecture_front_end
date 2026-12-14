@@ -309,7 +309,8 @@
     "records": {
       "loading": "正在從伺服器載入您的聽課紀錄…",
       "loadFailed": "無法載入您的聽課紀錄。"
-    }
+    },
+    "backToCourses": "回到課程列表"
   },
   "care": {
     "mentorMismatchAfterGender": "改了性別後，有輔導教師看不到他輔導的學員，請重新指派輔導教師。"
@@ -323,7 +324,12 @@
       "lastLogin": "上次登入：{time}",
       "totalStudents": "學員總人數",
       "myStudents": "我負責的學員",
-      "notesSubmitted": "已提交心得"
+      "notesSubmitted": "已提交心得",
+      "parentTitle": "孩子的聽課進度 👨‍👩‍👦",
+      "parentWelcome": "{name}，歡迎回到 SS 系統！在這裡可以看到孩子的聽課進度和心得。",
+      "myChildren": "我的孩子",
+      "childCompleted": "已聽完的課",
+      "childNotes": "孩子寫的心得"
     },
     "tabs": {
       "careTeacher": "學員關懷輔導",
@@ -390,9 +396,6 @@
       "youPastor": "⛪ 您負責牧養",
       "pastoredBy": "由 {name} 牧養",
       "noPastor": "無管理牧者",
-      "youParent": "👨‍👩‍👦 您負責關懷",
-      "caredBy": "由 {name} 關懷",
-      "noCarer": "無管理家長",
       "noAssigned": "無指派人員",
       "progress": "總進度完成率",
       "studentInfo": "學員基本資料",
@@ -418,7 +421,11 @@
       "advShareFaith": "願意和同學分享信仰",
       "advCopySermon": "抄寫一篇主日話語",
       "advMorningProverb": "每天閱讀清晨箴言",
-      "advCustom": "自訂挑戰："
+      "advCustom": "自訂挑戰：",
+      "colChild": "孩子",
+      "colDetails": "詳細",
+      "childrenCaption": "孩子的聽課進度表格",
+      "noChildren": "還沒有綁定孩子的帳號。請聯絡教會的管理員，幫您綁定孩子。"
     },
     "booking": {
       "title": "📅 聽課預約管理",
@@ -575,7 +582,7 @@
     },
     "drawer": {
       "emptyTitle": "學員進度與紀錄詳細資訊",
-      "emptyDesc": "點擊左側學生清單的「檢視進度」按鈕，可以查看詳細的聽課時長、靈修心得與對其進行回饋。",
+      "emptyDesc": "點學員清單的「檢視進度」按鈕，可以查看詳細的聽課時長、靈修心得與對其進行回饋。",
       "printBtn": "🖨️ 匯出 PDF/列印",
       "openNotesBtn": "📝 查看心得與筆記",
       "shiningAuditBtn": "✨ 閃耀計畫審查",
@@ -600,7 +607,9 @@
         "attendance": "出席",
         "cancelReason": "取消原因：{reason}",
         "empty": "目前沒有任何預約"
-      }
+      },
+      "emptyTitleParent": "孩子的進度與紀錄",
+      "emptyDescParent": "點孩子那一列的「檢視進度」，可以看到聽課時長和心得筆記。"
     },
     "lecture": {
       "title": "我的授課",

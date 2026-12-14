@@ -1,7 +1,22 @@
 <template>
   <!-- Course Notes Form Section -->
   <section class="player-section">
-    <div v-if="selectedCourse" class="glass-panel sticky-panel">
+    <div
+      v-if="selectedCourse"
+      ref="panel"
+      class="glass-panel sticky-panel course-detail-panel"
+      tabindex="-1"
+      :aria-label="selectedCourse.title"
+    >
+      <!-- On a phone the list is above, far up: a way back to it -->
+      <button
+        id="btn-back-to-courses"
+        type="button"
+        class="btn btn-outline btn-sm back-to-courses"
+        @click="backToCourses"
+      >
+        ↑ {{ $t('student.backToCourses') }}
+      </button>
       <h3 aria-level="2" class="panel-header">📝 {{ $t('profile.student.recordsTitle') }}</h3>
 
       <!-- Course banner -->
@@ -304,7 +319,8 @@
 import { MAX_LENGTH } from '@/utils/limits'
 import { latestListenTime } from '@/utils/recordRules'
 import CharCount from '@/components/shared/CharCount.vue'
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, reactive, watch, nextTick } from 'vue'
+import { revealIfOffscreen, scrollMotion } from '@/utils/motion'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useToast } from '@/composables/useToast'
@@ -478,9 +494,50 @@ function cancelEditSession() {
   editingSessionId.value = null
   editError.value = ''
 }
+
+// ── Showing the chosen course (on a phone it is below the whole list) ─────────
+const panel = ref<HTMLElement | null>(null)
+
+watch(
+  () => props.selectedCourse?.id,
+  async (id) => {
+    if (!id) return
+    await nextTick()
+    revealIfOffscreen(panel.value)
+  }
+)
+
+/** Back to the chosen course's card in the list */
+function backToCourses() {
+  const id = props.selectedCourse?.id
+  const card = id ? document.querySelector<HTMLElement>(`[data-course-id="${id}"]`) : null
+  card?.scrollIntoView?.({ behavior: scrollMotion(), block: 'center' })
+  card?.focus({ preventScroll: true })
+}
 </script>
 
 <style scoped>
+.course-detail-panel {
+  /* below the fixed navbar when scrolled to */
+  scroll-margin-top: 90px;
+}
+
+.course-detail-panel:focus {
+  outline: none;
+}
+
+.back-to-courses {
+  display: none;
+  margin-bottom: 0.75rem;
+}
+
+/* One column (the list is above): offer the way back */
+@media (max-width: 900px) {
+  .back-to-courses {
+    display: inline-flex;
+  }
+}
+
 /* [css-migration] moved from StudentDashboard.vue */
 /* Sticky Player Section */
 .player-section {

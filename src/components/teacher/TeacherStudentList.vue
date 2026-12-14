@@ -47,21 +47,28 @@
       class="table-container mt-4"
       tabindex="0"
       role="region"
-      :aria-label="$t('a11y.tableScroll', { title: $t('teacher.studentList.tableCaption') })"
+      :aria-label="$t('a11y.tableScroll', { title: tableCaption })"
     >
       <table class="students-table">
         <caption class="sr-only">
           {{
-            $t('teacher.studentList.tableCaption')
+            tableCaption
           }}
         </caption>
         <thead>
           <tr>
-            <th>{{ $t('teacher.studentList.colName') }}</th>
-            <th>{{ $t('teacher.studentList.colStatus') }}</th>
+            <th>
+              {{ $t(isParent ? 'teacher.studentList.colChild' : 'teacher.studentList.colName') }}
+            </th>
+            <!-- Every row is the parent's own child, so who looks after them tells nothing -->
+            <th v-if="!isParent">{{ $t('teacher.studentList.colStatus') }}</th>
             <th>{{ $t('teacher.studentList.colCompleted') }}</th>
             <th>{{ $t('teacher.studentList.colProgress') }}</th>
-            <th>{{ $t('teacher.studentList.colActions') }}</th>
+            <th>
+              {{
+                $t(isParent ? 'teacher.studentList.colDetails' : 'teacher.studentList.colActions')
+              }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -79,7 +86,7 @@
                 <span v-if="student.realName" class="student-id-tag">@{{ student.username }}</span>
               </div>
             </td>
-            <td>
+            <td v-if="!isParent">
               <span class="badge" :class="getCaretakerBadgeClass(student.username)">
                 {{ getCaretakerStatusText(student.username) }}
               </span>
@@ -132,13 +139,15 @@
             </td>
           </tr>
           <tr v-if="filteredStudents.length === 0">
-            <td colspan="5" class="text-center empty-row">
+            <td :colspan="isParent ? 4 : 5" class="text-center empty-row">
               <CareLoadNotice
                 v-if="rosterState && rosterState !== 'ready'"
                 :state="rosterState"
                 @reload="emit('reload-roster')"
               />
-              <template v-else>{{ $t('teacher.studentList.emptyList') }}</template>
+              <template v-else>{{
+                $t(isParent ? 'teacher.studentList.noChildren' : 'teacher.studentList.emptyList')
+              }}</template>
             </td>
           </tr>
         </tbody>
@@ -157,7 +166,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { isCaretakerRole } from '@/types/courses'
 import { useStudentList } from '@/composables/useStudentList'
-import { useI18nHelper } from '@/composables/useI18nHelper'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -184,7 +192,11 @@ const emit = defineEmits<{
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { t } = useI18n()
-const { tList } = useI18nHelper()
+
+const isParent = computed(() => authStore.currentUser?.role === 'parent')
+const tableCaption = computed(() =>
+  t(isParent.value ? 'teacher.studentList.childrenCaption' : 'teacher.studentList.tableCaption')
+)
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -271,13 +283,6 @@ function getCaretakerStatusText(studentUsername: string): string {
       : p
         ? t('teacher.studentList.pastoredBy', { name: p })
         : t('teacher.studentList.noPastor')
-  } else if (role === 'parent') {
-    const parents = authStore.parentsOf(studentUsername)
-    return parents.includes(authStore.currentUser?.username ?? '')
-      ? t('teacher.studentList.youParent')
-      : parents.length
-        ? t('teacher.studentList.caredBy', { name: tList(parents) })
-        : t('teacher.studentList.noCarer')
   }
   const tc = coursesStore.getStudentCaretaker(studentUsername, 'teacher')
   return tc ? t('teacher.studentList.managedBy', { name: tc }) : t('teacher.studentList.noAssigned')

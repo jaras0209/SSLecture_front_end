@@ -15,3 +15,19 @@ export function prefersReducedMotion(): boolean {
 export function scrollMotion(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth'
 }
+
+/**
+ * Bring `el` into view and give it the keyboard focus, when it is off screen. On a phone the
+ * course detail and the student's details sit below long lists (on wider screens they are beside
+ * them): without this, choosing a course or a student seems to do nothing. Returns whether it
+ * moved anything. The element should have tabindex="-1" (and a scroll-margin-top for the navbar).
+ */
+export function revealIfOffscreen(el: HTMLElement | null | undefined): boolean {
+  if (!el || typeof window === 'undefined') return false
+  const { top, bottom } = el.getBoundingClientRect()
+  // Mostly visible already (its top is on screen): leave the page where it is
+  if (top >= 0 && top < window.innerHeight * 0.75 && bottom > 0) return false
+  el.scrollIntoView?.({ behavior: scrollMotion(), block: 'start' })
+  el.focus({ preventScroll: true })
+  return true
+}

@@ -27,6 +27,7 @@
         :key="course.id"
         class="course-card glass-panel"
         :class="{ 'card-selected': selectedCourseId === course.id }"
+        :data-course-id="course.id"
         role="button"
         tabindex="0"
         :aria-pressed="selectedCourseId === course.id"

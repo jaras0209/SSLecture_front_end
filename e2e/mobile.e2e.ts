@@ -1,0 +1,61 @@
+/**
+ * On a phone the pages are one column: what a tap chooses (a course, a student) appears below
+ * long lists. These check that choosing one brings it into view, and that there is a way back.
+ */
+import { test, expect, users } from './fixtures'
+
+const phone = { width: 390, height: 664 }
+
+/** Whether the element's top is on screen */
+async function onScreen(locator: import('@playwright/test').Locator) {
+  return locator.evaluate((el) => {
+    const { top, bottom } = el.getBoundingClientRect()
+    return top >= 0 && top < window.innerHeight && bottom > 0
+  })
+}
+
+test.describe('on a phone', () => {
+  test.use({ viewport: phone, hasTouch: true, isMobile: true })
+
+  test('tapping a course shows where to record a listen, and leads back to the list', async ({
+    page,
+    openWith
+  }) => {
+    await openWith('student', { superstart_user: users.student })
+    const card = page.locator('.course-card').nth(2)
+    await card.scrollIntoViewIfNeeded()
+    await card.tap()
+    const panel = page.locator('.course-detail-panel')
+    await expect.poll(() => onScreen(panel)).toBe(true)
+    await expect(panel).toBeFocused()
+    await expect(panel.getByRole('heading', { level: 4 })).toHaveText(
+      await card.locator('h4').innerText()
+    )
+
+    await page.locator('#btn-back-to-courses').tap()
+    await expect.poll(() => onScreen(card)).toBe(true)
+    await expect(card).toBeFocused()
+  })
+
+  test("tapping a student's progress shows their details", async ({ page, openWith }) => {
+    await openWith('teacher', { superstart_user: users.pastor })
+    const view = page.locator('.students-table tbody tr button').first()
+    await view.scrollIntoViewIfNeeded()
+    await view.tap()
+    const drawer = page.locator('.student-details-drawer:not(.empty-drawer)')
+    await expect.poll(() => onScreen(drawer)).toBe(true)
+  })
+})
+
+test('on a wide screen the course detail is beside the list and nothing scrolls', async ({
+  page,
+  openWith
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openWith('student', { superstart_user: users.student })
+  await page.locator('.course-card').first().click()
+  const before = await page.evaluate(() => window.scrollY)
+  await expect(page.getByRole('button', { name: /記錄這次聽課/ })).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  await expect(page.locator('#btn-back-to-courses')).toBeHidden()
+})

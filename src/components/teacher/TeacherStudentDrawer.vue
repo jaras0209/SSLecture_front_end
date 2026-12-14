@@ -1,6 +1,12 @@
 <template>
   <!-- Student Detail Drawer -->
-  <section v-if="student" class="student-details-drawer glass-panel">
+  <section
+    v-if="student"
+    ref="drawer"
+    class="student-details-drawer glass-panel"
+    tabindex="-1"
+    :aria-label="student.realName || student.username"
+  >
     <div class="drawer-header">
       <div class="student-profile">
         <img
@@ -288,8 +294,14 @@
   <!-- Empty state when no student selected -->
   <section v-else class="student-details-drawer empty-drawer glass-panel text-center no-print">
     <div class="empty-illustration">👩‍🏫🎓</div>
-    <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitle') }}</h4>
-    <p>{{ $t('teacher.drawer.emptyDesc') }}</p>
+    <template v-if="authStore.currentUser?.role === 'parent'">
+      <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitleParent') }}</h4>
+      <p>{{ $t('teacher.drawer.emptyDescParent') }}</p>
+    </template>
+    <template v-else>
+      <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitle') }}</h4>
+      <p>{{ $t('teacher.drawer.emptyDesc') }}</p>
+    </template>
   </section>
 
   <!-- HIGH-FIDELITY PRINT LAYOUT (Hidden on screen) -->
@@ -300,7 +312,8 @@
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today } from '@/utils/recordRules'
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
+import { revealIfOffscreen } from '@/utils/motion'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 const { toast } = useToast()
@@ -390,6 +403,17 @@ async function saveLectureRow(username: string, type: 'character' | 'comingOfAge
 function triggerPrint(_username: string) {
   window.print()
 }
+
+// On a phone the details are below the whole list: bring them into view when a student is chosen
+const drawer = ref<HTMLElement | null>(null)
+watch(
+  () => props.student?.username,
+  async (username) => {
+    if (!username) return
+    await nextTick()
+    revealIfOffscreen(drawer.value)
+  }
+)
 </script>
 
 <style scoped>
