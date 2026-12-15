@@ -94,6 +94,32 @@ function resolve(ok: boolean) {
   transform: translateX(40px);
 }
 
+/*
+ * Phones: at the bottom right a toast covered the course cards and buttons being tapped. Show it
+ * small, across the top (over the page header) instead, and slide it down from there.
+ */
+@media (max-width: 640px) {
+  .toast-container {
+    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    bottom: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    align-items: center;
+  }
+
+  .toast-item {
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .toast-enter-from,
+  .toast-leave-to {
+    transform: translateY(-16px);
+  }
+}
+
 /* ── Confirm Dialog ─────────────────────────────────── */
 .confirm-overlay {
   position: fixed;

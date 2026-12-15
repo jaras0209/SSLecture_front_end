@@ -97,7 +97,8 @@
       "childUsernameLabel": "Child {n}'s username",
       "childUsernamePlaceholder": "Child's username",
       "addChild": "Add another child",
-      "removeChild": "Remove child {n}"
+      "removeChild": "Remove child {n}",
+      "churchPlaceholder": "-- Choose your church --"
     },
     "passwordRules": {
       "minLength": "At least 6 characters (required)",

@@ -97,7 +97,8 @@
       "childUsernameLabel": "第 {n} 位孩子的帳號",
       "childUsernamePlaceholder": "孩子的帳號",
       "addChild": "再新增一位孩子",
-      "removeChild": "移除第 {n} 位孩子"
+      "removeChild": "移除第 {n} 位孩子",
+      "churchPlaceholder": "-- 請選擇所屬教會 --"
     },
     "passwordRules": {
       "minLength": "至少 6 個字元（必要）",

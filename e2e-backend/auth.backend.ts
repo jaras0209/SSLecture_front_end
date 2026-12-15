@@ -62,6 +62,7 @@ test.describe('signing in with the backend', () => {
     await page.locator('.tab-btn').nth(1).click()
     await page.fill('#reg-username', username)
     await page.fill('#reg-password', STRONG_PASSWORD)
+    await page.selectOption('#reg-church', '愛與話語')
     await page.locator('form.auth-form button[type=submit]').click()
     await page.waitForURL((url) => !url.pathname.endsWith('/login'))
 

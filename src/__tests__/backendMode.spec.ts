@@ -195,6 +195,7 @@ describe('signing in and registering with the backend', () => {
     vi.spyOn(useAuthStore(), 'signUp').mockReturnValue(refused('邀請碼無效'))
     await wrapper.find('#reg-username').setValue('someone')
     await wrapper.find('#reg-password').setValue('Abc123!x')
+    await wrapper.find('#reg-church').setValue('愛與話語')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(toastTexts()).toContain('邀請碼無效')

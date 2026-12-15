@@ -12,6 +12,9 @@ async function fill(
 ) {
   await wrapper.find('#reg-username').setValue(username)
   await wrapper.find('#reg-password').setValue(pwd)
+  // Not shown when the invite code already sets the church
+  const church = wrapper.find('#reg-church')
+  if (church.exists()) await church.setValue('愛與話語')
 }
 
 describe('RegisterForm', () => {
@@ -44,6 +47,20 @@ describe('RegisterForm', () => {
     expect(wrapper.find('label[for="reg-invite-code"]').text()).toContain(
       t('auth.register.inviteCodeHint')
     )
+  })
+
+  it('makes a student choose their church rather than picking one for them', async () => {
+    const { wrapper } = mountWith(RegisterForm)
+    const select = wrapper.find<HTMLSelectElement>('#reg-church')
+    expect(select.element.value).toBe('')
+    expect(select.find('option[value=""]').text()).toBe(t('auth.register.churchPlaceholder'))
+    expect(select.find('option[value=""]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('#reg-username').setValue('newbie')
+    await wrapper.find('#reg-password').setValue(STRONG)
+    await wrapper.find('form').trigger('submit')
+    expect(toastTexts().at(-1)).toBe(t('auth.validation.selectChurch'))
+    expect(useAuthStore().usersDb.newbie).toBeUndefined()
   })
 
   it('shows the password strength meter while typing', async () => {

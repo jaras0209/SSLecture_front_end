@@ -63,6 +63,22 @@ test.describe('on a phone', () => {
     await expect(guide).toBeHidden()
   })
 
+  test('shows "signed in" across the top, not over the page being tapped', async ({
+    page,
+    openWith
+  }) => {
+    await openWith('login')
+    await page.fill('#login-username', 'student')
+    await page.fill('#login-password', '123456')
+    await page.locator('form.auth-form button[type=submit]').first().tap()
+    const toast = page.locator('.toast-item').first()
+    await expect(toast).toBeVisible()
+    const box = (await toast.boundingBox())!
+    expect(box.y + box.height).toBeLessThan(phone.height / 5)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(phone.width)
+  })
+
   test("tapping a student's progress shows their details", async ({ page, openWith }) => {
     await openWith('teacher', { superstart_user: users.pastor })
     const view = page.locator('.students-table tbody tr button').first()

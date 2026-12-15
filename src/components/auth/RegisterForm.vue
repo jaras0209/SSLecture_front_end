@@ -171,6 +171,8 @@
         class="form-input select-input"
         required
       >
+        <!-- No church chosen for them: a student who doesn't look would join the wrong one -->
+        <option value="" disabled>{{ $t('auth.register.churchPlaceholder') }}</option>
         <option v-for="church in CHURCHES" :key="church" :value="church">{{ church }}</option>
       </select>
     </div>
@@ -198,7 +200,7 @@ import { USERNAME_MIN, USERNAME_MAX, childUsernamesFrom } from '@/utils/account'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { isStrongEnough } from '@/composables/usePasswordStrength'
 import PasswordStrengthMeter from '@/components/shared/PasswordStrengthMeter.vue'
-import { DEFAULT_CHURCH } from '@/types/auth'
+import type { Church } from '@/types/auth'
 import { usesBackend } from '@/utils/backendMode'
 
 const router = useRouter()
@@ -274,7 +276,7 @@ const registerForm = reactive({
   email: '',
   password: '',
   role: 'student' as UserRole,
-  church: DEFAULT_CHURCH,
+  church: '' as Church | '',
   childUsernames: [] as string[]
 })
 
