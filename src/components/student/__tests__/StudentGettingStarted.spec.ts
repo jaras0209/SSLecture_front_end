@@ -77,15 +77,21 @@ describe('StudentGettingStarted', () => {
   })
 
   it('still works where the browser refuses storage', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    const blocked = () => {
       throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    const wrapper = mountFor('newkid')
-    expect(wrapper.find('.getting-started').exists()).toBe(true)
-    await wrapper.find('[data-testid="guide-dismiss"]').trigger('click')
-    expect(wrapper.find('.getting-started').exists()).toBe(false)
+    }
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    try {
+      const wrapper = mountFor('newkid')
+      expect(wrapper.find('.getting-started').exists()).toBe(true)
+      await wrapper.find('[data-testid="guide-dismiss"]').trigger('click')
+      expect(wrapper.find('.getting-started').exists()).toBe(false)
+    } finally {
+      // Put storage back here, not only in afterEach: these replace methods every test shares,
+      // and the next test (in a shuffled order) must be able to save again
+      getItem.mockRestore()
+      setItem.mockRestore()
+    }
   })
 })
