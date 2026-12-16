@@ -17,6 +17,12 @@ export default defineConfig({
     // 測試檔與檔內的測試以隨機順序執行，讓依賴執行順序的測試盡早失敗（例如沒清掉前一個測試留下的資料）。
     // 失敗時以 `npx vitest run --sequence.seed=<輸出開頭的 seed>` 重現同一個順序
     sequence: { shuffle: { files: true, tests: true } },
+    // After every test, undo what it stubbed (vi.stubGlobal) and spied on (vi.spyOn), even when
+    // it failed before undoing them itself: in a shuffled order a leftover would break whichever
+    // test happens to run next. (A spy on localStorage's own methods is the exception: once called,
+    // happy-dom keeps it — replace the whole localStorage with vi.stubGlobal instead.)
+    unstubGlobals: true,
+    restoreMocks: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

@@ -305,7 +305,8 @@
       "printSignaturesTitle": "【審核簽名】",
       "printSigTeacher": "✦ 教師",
       "printSigPastor": "✦ 牧者",
-      "printSigParent": "✦ 家長/導師"
+      "printSigParent": "✦ 家長/導師",
+      "autoSaveHint": "勾選後會自動儲存，不用另外按儲存。"
     },
     "records": {
       "loading": "正在從伺服器載入您的聽課紀錄…",

@@ -305,7 +305,8 @@
       "printSignaturesTitle": "[APPROVAL SIGNATURES]",
       "printSigTeacher": "✦ Teacher",
       "printSigPastor": "✦ Pastor",
-      "printSigParent": "✦ Parent / Guardian"
+      "printSigParent": "✦ Parent / Guardian",
+      "autoSaveHint": "Ticks are saved as soon as you make them."
     },
     "records": {
       "loading": "Loading your listening records from the server…",

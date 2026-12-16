@@ -163,6 +163,27 @@ describe('StudentShiningDashboard', () => {
     expect(first.text()).toContain('2026-02-01')
   })
 
+  it('says a theme with nothing recorded is waiting for the teacher once, not per column', () => {
+    const { wrapper } = mountShining(() => {
+      const courses = useCoursesStore()
+      const [, second] = courses.getThemesByChurch('character', CHURCH)
+      courses.updateShiningLecture('student', 'character', second, '王講師', '')
+    })
+    const [empty, partly] = wrapper.findAll('.shining-lecture-table')[0].findAll('tbody tr')
+    const waiting = empty.findAll('td')[1]
+    expect(waiting.attributes('colspan')).toBe('2')
+    expect(waiting.text()).toBe(t('student.shining.pendingTeacher'))
+    // A lecturer without a date: the lecturer, and a dash for the date
+    expect(partly.findAll('td').map((td) => td.text())).toEqual([expect.any(String), '王講師', '—'])
+  })
+
+  it('tells the student that ticks are saved without a button', () => {
+    const { wrapper } = mountShining()
+    expect(wrapper.findAll('.checklist-card')[0].text()).toContain(
+      t('student.shining.autoSaveHint')
+    )
+  })
+
   it('prints the sheet', async () => {
     const print = vi.fn()
     vi.stubGlobal('print', print) // happy-dom has no window.print

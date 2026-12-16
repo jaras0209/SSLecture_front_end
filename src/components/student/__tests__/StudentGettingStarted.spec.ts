@@ -23,8 +23,8 @@ const listen = { lecturer: '張牧師 牧師', listenedAt: '2025-01-01T10:00', n
 
 describe('StudentGettingStarted', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
     localStorage.clear()
-    vi.restoreAllMocks()
   })
 
   it('shows a student with no records the three steps', () => {
@@ -77,21 +77,24 @@ describe('StudentGettingStarted', () => {
   })
 
   it('still works where the browser refuses storage', async () => {
-    const blocked = () => {
+    // A whole refusing localStorage (vi.stubGlobal, undone after the test): spying on its
+    // setItem instead would stay in place once called, and break the tests that run after
+    const refuse = () => {
       throw new Error('blocked')
     }
-    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
-    try {
-      const wrapper = mountFor('newkid')
-      expect(wrapper.find('.getting-started').exists()).toBe(true)
-      await wrapper.find('[data-testid="guide-dismiss"]').trigger('click')
-      expect(wrapper.find('.getting-started').exists()).toBe(false)
-    } finally {
-      // Put storage back here, not only in afterEach: these replace methods every test shares,
-      // and the next test (in a shuffled order) must be able to save again
-      getItem.mockRestore()
-      setItem.mockRestore()
-    }
+    const wrapper = mountFor('newkid', {
+      seed: () =>
+        vi.stubGlobal('localStorage', {
+          getItem: refuse,
+          setItem: refuse,
+          removeItem: refuse,
+          clear: refuse,
+          key: refuse,
+          length: 0
+        })
+    })
+    expect(wrapper.find('.getting-started').exists()).toBe(true)
+    await wrapper.find('[data-testid="guide-dismiss"]').trigger('click')
+    expect(wrapper.find('.getting-started').exists()).toBe(false)
   })
 })

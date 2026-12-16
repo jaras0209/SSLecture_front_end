@@ -89,6 +89,8 @@
         <!-- Phase 1 Checklist -->
         <div class="glass-panel checklist-card">
           <h4 aria-level="3" class="shining-card-title">{{ $t('student.shining.phase1Title') }}</h4>
+          <!-- The only save button on the page is for the details above: say the ticks need none -->
+          <p class="table-sub-lbl">{{ $t('student.shining.autoSaveHint') }}</p>
           <div class="checklist-items mt-4">
             <label v-for="(label, key) in phase1Labels" :key="key" class="check-item-row">
               <div class="check-box-wrapper">
@@ -190,22 +192,30 @@
             <tbody>
               <tr v-for="(theme, index) in characterThemes" :key="index">
                 <td class="theme-title-cell">✦ {{ theme }}</td>
-                <td>
-                  <span v-if="shiningProject.characterLectures[theme]?.speaker">
-                    {{ shiningProject.characterLectures[theme].speaker }}
-                  </span>
-                  <span v-else class="empty-input-cell">{{
-                    $t('student.shining.pendingTeacher')
-                  }}</span>
+                <!-- Nothing recorded yet: say so once, across both columns -->
+                <td
+                  v-if="
+                    !shiningProject.characterLectures[theme]?.speaker &&
+                    !shiningProject.characterLectures[theme]?.date
+                  "
+                  colspan="2"
+                >
+                  <span class="empty-input-cell">{{ $t('student.shining.pendingTeacher') }}</span>
                 </td>
-                <td>
-                  <span v-if="shiningProject.characterLectures[theme]?.date">
-                    {{ shiningProject.characterLectures[theme].date }}
-                  </span>
-                  <span v-else class="empty-input-cell">{{
-                    $t('student.shining.pendingTeacher')
-                  }}</span>
-                </td>
+                <template v-else>
+                  <td>
+                    <span v-if="shiningProject.characterLectures[theme]?.speaker">
+                      {{ shiningProject.characterLectures[theme].speaker }}
+                    </span>
+                    <span v-else class="empty-input-cell">—</span>
+                  </td>
+                  <td>
+                    <span v-if="shiningProject.characterLectures[theme]?.date">
+                      {{ shiningProject.characterLectures[theme].date }}
+                    </span>
+                    <span v-else class="empty-input-cell">—</span>
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>
@@ -230,22 +240,30 @@
             <tbody>
               <tr v-for="(theme, index) in comingOfAgeThemes" :key="index">
                 <td class="theme-title-cell">✦ {{ theme }}</td>
-                <td>
-                  <span v-if="shiningProject.comingOfAgeTopics[theme]?.speaker">
-                    {{ shiningProject.comingOfAgeTopics[theme].speaker }}
-                  </span>
-                  <span v-else class="empty-input-cell">{{
-                    $t('student.shining.pendingTeacher')
-                  }}</span>
+                <!-- Nothing recorded yet: say so once, across both columns -->
+                <td
+                  v-if="
+                    !shiningProject.comingOfAgeTopics[theme]?.speaker &&
+                    !shiningProject.comingOfAgeTopics[theme]?.date
+                  "
+                  colspan="2"
+                >
+                  <span class="empty-input-cell">{{ $t('student.shining.pendingTeacher') }}</span>
                 </td>
-                <td>
-                  <span v-if="shiningProject.comingOfAgeTopics[theme]?.date">
-                    {{ shiningProject.comingOfAgeTopics[theme].date }}
-                  </span>
-                  <span v-else class="empty-input-cell">{{
-                    $t('student.shining.pendingTeacher')
-                  }}</span>
-                </td>
+                <template v-else>
+                  <td>
+                    <span v-if="shiningProject.comingOfAgeTopics[theme]?.speaker">
+                      {{ shiningProject.comingOfAgeTopics[theme].speaker }}
+                    </span>
+                    <span v-else class="empty-input-cell">—</span>
+                  </td>
+                  <td>
+                    <span v-if="shiningProject.comingOfAgeTopics[theme]?.date">
+                      {{ shiningProject.comingOfAgeTopics[theme].date }}
+                    </span>
+                    <span v-else class="empty-input-cell">—</span>
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>
@@ -577,6 +595,18 @@ function triggerPrint() {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+}
+
+/* Phones: the theme gets most of the row, so "品格力 - 自律" doesn't break mid-word. The widths
+   are set on the headings themselves (for the print layout), hence !important */
+@media (max-width: 640px) {
+  .shining-lecture-table th:first-child {
+    width: 55% !important;
+  }
+
+  .shining-lecture-table th:not(:first-child) {
+    width: 22.5% !important;
+  }
 }
 
 .theme-title-cell {

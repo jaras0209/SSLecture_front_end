@@ -100,8 +100,11 @@ describe('backup', () => {
         real.setItem(k, v)
       }
     })
-    expect(restoreBackup(backup)).toBe(false)
-    vi.unstubAllGlobals()
+    try {
+      expect(restoreBackup(backup)).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
     expect(get('superstart_users_db')).toEqual({ current: {} })
     expect(localStorage.getItem('superstart_progress_db')).toBeNull()
   })
