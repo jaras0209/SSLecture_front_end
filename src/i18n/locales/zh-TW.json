@@ -1049,7 +1049,7 @@
     "statsYear": "統計年度",
     "caretakerFor": "{student} 的{role}",
     "lectureDateFor": "{theme} 上課日期",
-    "tableScroll": "{title}（可左右捲動）",
+    "tableScroll": "{title}（表格）",
     "lecturerFor": "「{theme}」的授課講師",
     "searchStudents": "搜尋學員"
   },

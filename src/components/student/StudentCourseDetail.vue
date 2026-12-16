@@ -792,6 +792,19 @@ function backToCourses() {
   background: white;
 }
 
+/*
+ * One column (the course list is above): the panel flows with the page. Kept beside the list's
+ * height it scrolled on its own inside the page, so on a phone a swipe moved the form instead of
+ * the page, or the page instead of the form, and the record button sat at the bottom of a box.
+ */
+@media (max-width: 900px) {
+  :where(body:has(.student-dashboard)) .sticky-panel {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 :where(body:has(.student-dashboard)) .text-area {
   resize: vertical;
   border-radius: var(--radius-md);

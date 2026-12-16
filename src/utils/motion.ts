@@ -41,6 +41,12 @@ export function revealIfOffscreen(el: HTMLElement | null | undefined): boolean {
   const { top, bottom } = el.getBoundingClientRect()
   // Mostly visible already (its top is on screen, not under the navbar): leave the page as it is
   if (top >= covered && top < window.innerHeight * 0.75 && bottom > 0) return false
+  // Pinned on screen (position: sticky, as beside the list on wide screens): scrolling the page
+  // would not move it, only the list. It is pinned just below the navbar, but a taller navbar
+  // (larger text) must not turn every choice into a jump
+  if (getComputedStyle(el).position === 'sticky' && top >= 0 && top < window.innerHeight) {
+    return false
+  }
   window.scrollTo({
     top: Math.max(0, window.scrollY + top - covered - REVEAL_GAP),
     behavior: scrollMotion()

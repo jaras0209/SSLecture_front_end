@@ -91,6 +91,14 @@ describe('motion', () => {
       expect(scrollTo).toHaveBeenCalledWith({ top: 1000 + 40 - 95 - 12, behavior: 'smooth' })
     })
 
+    it('leaves alone a pinned panel on screen, even partly under a taller navbar', () => {
+      navbar(120)
+      const el = placedAt(96)
+      el.style.position = 'sticky'
+      expect(revealIfOffscreen(el)).toBe(false)
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
     it('does nothing without an element', () => {
       expect(revealIfOffscreen(null)).toBe(false)
       expect(revealIfOffscreen(undefined)).toBe(false)

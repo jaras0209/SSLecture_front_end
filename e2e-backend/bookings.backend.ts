@@ -24,6 +24,9 @@ test.describe('bookings with the backend', () => {
       teacherToken
     )
     expect(added.status, JSON.stringify(added.json)).toBe(200)
+    // shown to everyone at the church: removed again after the test
+    const lecturerId = (added.json!.data as { id: string }).id
+    api.afterwards(`lecturer ${lecturer}`, 'DELETE', `/lecturers/${lecturerId}`, teacherToken)
     const student = await api.student('booked', 'male', adminToken)
 
     await signIn(page, 'teacher', DEMO_PASSWORD)
@@ -41,7 +44,7 @@ test.describe('bookings with the backend', () => {
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }))
     expect(stored).not.toContain(lecturer)
     const token = await api.token(student, STRONG_PASSWORD)
-    const { json } = await api.call<{ lecturerName: string; status: string }[]>(
+    const { json } = await api.call<{ id: string; lecturerName: string; status: string }[]>(
       'GET',
       '/bookings/sessions',
       undefined,
@@ -50,6 +53,8 @@ test.describe('bookings with the backend', () => {
     expect(json!.data).toEqual([
       expect.objectContaining({ lecturerName: lecturer, status: 'pending' })
     ])
+    // a pending booking of the demo teacher's: it would add to the count on their tab every run
+    api.afterwards('the booking', 'DELETE', `/bookings/sessions/${json!.data[0].id}`)
 
     // The student sees it on their bookings tab
     const context = await page.context().browser()!.newContext({ baseURL: page.url() })

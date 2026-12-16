@@ -30,6 +30,8 @@ test.describe('on a phone', () => {
     const panel = page.locator('.course-detail-panel')
     await expect.poll(() => onScreen(panel)).toBe(true)
     await expect(panel).toBeFocused()
+    // It flows with the page: not a box of its own to scroll inside the page
+    expect(await panel.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible')
     // Its top shows below the sticky navbar, not behind it
     await expect
       .poll(() =>

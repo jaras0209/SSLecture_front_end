@@ -42,6 +42,9 @@ test.describe('the Shining Project with the backend', () => {
       teacherToken
     )
     expect(added.status, JSON.stringify(added.json)).toBe(200)
+    // listed for every student of the church: removed again after the test
+    const themeId = (added.json!.data as { id: string }).id
+    api.afterwards(`theme ${theme}`, 'DELETE', `/themes/${themeId}`, teacherToken)
     const recorded = await api.call(
       'PATCH',
       `/shining/${student}`,

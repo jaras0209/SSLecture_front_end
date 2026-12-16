@@ -1049,7 +1049,7 @@
     "statsYear": "Statistics year",
     "caretakerFor": "{role} for {student}",
     "lectureDateFor": "Date for {theme}",
-    "tableScroll": "{title} (scrolls sideways)",
+    "tableScroll": "{title} (table)",
     "lecturerFor": "Lecturer for “{theme}”",
     "searchStudents": "Search students"
   },

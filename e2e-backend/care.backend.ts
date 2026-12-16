@@ -63,6 +63,7 @@ test.describe('care with the backend', () => {
     const code = json!.data.code
 
     const parent = newUsername('mom')
+    api.deleteUserAfterwards(parent)
     await page.goto('login')
     await page.locator('.tab-btn').nth(1).click()
     await page.fill('#reg-invite-code', code)

@@ -58,6 +58,7 @@ test.describe('signing in with the backend', () => {
 
   test('registers a new student, who is signed in afterwards', async ({ page, api }) => {
     const username = newUsername('reg')
+    api.deleteUserAfterwards(username)
     await page.goto('login')
     await page.locator('.tab-btn').nth(1).click()
     await page.fill('#reg-username', username)

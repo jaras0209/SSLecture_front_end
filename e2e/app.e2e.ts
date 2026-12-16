@@ -540,7 +540,7 @@ test.describe('lecturer', () => {
     const tab = page.locator('#tab-lectures')
     await expect(tab.locator('.tab-badge')).toHaveText('1')
     await tab.click()
-    // On a phone the tab row scrolls sideways; the badge must not widen the page
+    // On a phone the badge (and its screen-reader text) must not widen the page
     await page.setViewportSize({ width: 375, height: 800 })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
     await page

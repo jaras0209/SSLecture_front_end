@@ -5,7 +5,15 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { DEMO_PASSWORD, STRONG_PASSWORD, expect, newUsername, signIn, test } from './fixtures'
+import {
+  DEMO_PASSWORD,
+  STRONG_PASSWORD,
+  expect,
+  newUsername,
+  signIn,
+  test,
+  type Cleanup
+} from './fixtures'
 
 /** Run axe (WCAG 2.1 A/AA plus best practices) and list any violations readably */
 async function violations(page: Page) {
@@ -17,6 +25,8 @@ async function violations(page: Page) {
 
 test.describe('accessibility with the backend', () => {
   let adminToken = ''
+  /** What beforeAll set up, undone after the last test (not when the hook ends) */
+  let setUp: Cleanup[] = []
 
   // A parent newly linked to a student the demo teacher mentors: the teacher's and the pastor's
   // pages show the reminder, and the admin's activity log has entries
@@ -37,13 +47,20 @@ test.describe('accessibility with the backend', () => {
       { role: 'parent', church: '愛與話語' },
       adminToken
     )
+    const mom = newUsername('a11y.mom')
     const registered = await api.call('POST', '/auth/register', {
-      username: newUsername('a11y.mom'),
+      username: mom,
       password: STRONG_PASSWORD,
       inviteCode: invite.json!.data.code,
       childUsernames: [student]
     })
     expect(registered.status, JSON.stringify(registered.json)).toBe(200)
+    api.deleteUserAfterwards(mom)
+    setUp = api.takeCleanups()
+  })
+
+  test.afterAll(async ({ api }) => {
+    await api.runCleanups(setUp)
   })
 
   for (const [who, path, ready] of [

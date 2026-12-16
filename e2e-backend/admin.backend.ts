@@ -21,6 +21,7 @@ test.describe('admin with the backend', () => {
     )
 
     const created = newUsername('made')
+    api.deleteUserAfterwards(created)
     await page.fill('#new-username', created)
     await page.fill('#new-password', 'Temp-123')
     await page.selectOption('#new-role', 'teacher')
@@ -76,6 +77,7 @@ test.describe('admin with the backend', () => {
 
     // Someone registers with it on another device
     const username = newUsername('invited')
+    api.deleteUserAfterwards(username)
     const context = await page.context().browser()!.newContext({ baseURL: page.url() })
     const other = await context.newPage()
     await other.goto('login')

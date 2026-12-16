@@ -38,10 +38,17 @@ test.describe('page restrictions and teaching stats with the backend', () => {
 
     // opened again: it opens on the visit after the account is fetched again
     expect((await toggle()).status).toBe(200)
-    await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith('/auth/me') && r.ok()),
-      page.goto('student')
-    ])
+    await page.goto('student')
+    // Wait until this browser has stored the fetched account, not just until it arrived: the next
+    // visit reads the stored one (going on as soon as the response came failed now and then)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const me = JSON.parse(localStorage.getItem('superstart_user') ?? 'null')
+          return me?.restrictedPages ?? []
+        })
+      )
+      .not.toContain('/student')
     await page.goto('student')
     await expect(page).toHaveURL(/\/student$/)
   })

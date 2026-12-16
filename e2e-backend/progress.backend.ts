@@ -27,6 +27,9 @@ test.describe('listening records with the backend', () => {
       teacherToken
     )
     expect(added.status, JSON.stringify(added.json)).toBe(200)
+    // shown to everyone at the church: removed again after the test
+    const lecturerId = (added.json!.data as { id: string }).id
+    api.afterwards(`lecturer ${lecturer}`, 'DELETE', `/lecturers/${lecturerId}`, teacherToken)
     const student = await api.student('listener', 'male', adminToken)
 
     await signIn(page, student, STRONG_PASSWORD)
