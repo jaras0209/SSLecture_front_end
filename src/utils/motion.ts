@@ -16,18 +16,35 @@ export function scrollMotion(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth'
 }
 
+/** Room left above an element brought into view, below the navbar */
+const REVEAL_GAP = 12
+
+/**
+ * How far down the window the sticky navbar reaches (0 without one). Measured rather than fixed:
+ * its height changes with the screen width and with what it shows.
+ */
+function navbarBottom(): number {
+  const nav = document.querySelector('.navbar')
+  return nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0
+}
+
 /**
  * Bring `el` into view and give it the keyboard focus, when it is off screen. On a phone the
  * course detail and the student's details sit below long lists (on wider screens they are beside
- * them): without this, choosing a course or a student seems to do nothing. Returns whether it
- * moved anything. The element should have tabindex="-1" (and a scroll-margin-top for the navbar).
+ * them): without this, choosing a course or a student seems to do nothing. Its top lands just
+ * below the sticky navbar, not under it. Returns whether it moved anything. The element should
+ * have tabindex="-1".
  */
 export function revealIfOffscreen(el: HTMLElement | null | undefined): boolean {
   if (!el || typeof window === 'undefined') return false
+  const covered = navbarBottom()
   const { top, bottom } = el.getBoundingClientRect()
-  // Mostly visible already (its top is on screen): leave the page where it is
-  if (top >= 0 && top < window.innerHeight * 0.75 && bottom > 0) return false
-  el.scrollIntoView?.({ behavior: scrollMotion(), block: 'start' })
+  // Mostly visible already (its top is on screen, not under the navbar): leave the page as it is
+  if (top >= covered && top < window.innerHeight * 0.75 && bottom > 0) return false
+  window.scrollTo({
+    top: Math.max(0, window.scrollY + top - covered - REVEAL_GAP),
+    behavior: scrollMotion()
+  })
   el.focus({ preventScroll: true })
   return true
 }

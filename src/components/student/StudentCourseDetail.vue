@@ -517,11 +517,6 @@ function backToCourses() {
 </script>
 
 <style scoped>
-.course-detail-panel {
-  /* below the fixed navbar when scrolled to */
-  scroll-margin-top: 90px;
-}
-
 .course-detail-panel:focus {
   outline: none;
 }

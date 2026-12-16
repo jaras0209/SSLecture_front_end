@@ -29,6 +29,15 @@ test.describe('on a phone', () => {
     const panel = page.locator('.course-detail-panel')
     await expect.poll(() => onScreen(panel)).toBe(true)
     await expect(panel).toBeFocused()
+    // Its top shows below the sticky navbar, not behind it
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const nav = document.querySelector('.navbar')!.getBoundingClientRect().bottom
+          return document.querySelector('.course-detail-panel')!.getBoundingClientRect().top >= nav
+        })
+      )
+      .toBe(true)
     await expect(panel.getByRole('heading', { level: 4 })).toHaveText(
       await card.locator('h4').innerText()
     )
