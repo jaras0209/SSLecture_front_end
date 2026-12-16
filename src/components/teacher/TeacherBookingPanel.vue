@@ -504,7 +504,9 @@ defineExpose({
 
 .filter-count {
   font-size: 0.68rem;
-  background: rgba(255, 255, 255, 0.25);
+  /* darkens what is under it: a white tint lightened the selected (blue) button too much for
+     its white number to read (about 3.3:1) */
+  background: rgba(15, 23, 42, 0.18);
   border-radius: 10px;
   padding: 0 5px;
 }

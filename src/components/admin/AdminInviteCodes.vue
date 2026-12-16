@@ -70,7 +70,7 @@
       <div v-if="allInviteCodes.length === 0" class="text-center text-muted py-4">
         {{ $t('admin.inviteCode.emptyList') }}
       </div>
-      <table v-else class="invite-table">
+      <table v-else class="invite-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('admin.inviteCode.tableCaption')
@@ -91,15 +91,15 @@
             <td>
               <code class="invite-code-cell">{{ code.code }}</code>
             </td>
-            <td>{{ inviteRoleLabel(code.role) }}</td>
-            <td>{{ code.church || '—' }}</td>
-            <td>{{ tDate(code.expiresAt) }}</td>
-            <td>
+            <td :data-label="$t('admin.inviteCode.colRole')">{{ inviteRoleLabel(code.role) }}</td>
+            <td :data-label="$t('admin.inviteCode.colChurch')">{{ code.church || '—' }}</td>
+            <td :data-label="$t('admin.inviteCode.colExpiry')">{{ tDate(code.expiresAt) }}</td>
+            <td :data-label="$t('admin.inviteCode.colStatus')">
               <span :class="['invite-status-badge', inviteStatusClass(code)]">{{
                 inviteStatusLabel(code)
               }}</span>
             </td>
-            <td>
+            <td :data-label="$t('admin.inviteCode.colRevoke')">
               <button
                 v-if="!code.usedBy && !code.revoked"
                 class="btn btn-danger btn-sm"
@@ -333,11 +333,16 @@ function inviteRowClass(code: InviteCode): string {
   border: 1px solid rgba(107, 114, 128, 0.2);
 }
 
+/*
+ * Codes that can no longer be used are set apart by a tinted row and muted text, not by
+ * fading (opacity 0.45 left the text at about 2:1, too faint to read the code or its date)
+ */
 .row-inactive td {
-  opacity: 0.45;
+  color: var(--text-muted);
+  background: #f8fafc;
 }
 
-.row-used td {
-  opacity: 0.7;
+.row-inactive .invite-code-cell {
+  text-decoration: line-through;
 }
 </style>

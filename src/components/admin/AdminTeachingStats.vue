@@ -25,7 +25,7 @@
       role="region"
       :aria-label="$t('a11y.tableScroll', { title: $t('admin.statsOverview.tableCaption') })"
     >
-      <table class="admin-table stats-table">
+      <table class="admin-table stats-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('admin.statsOverview.tableCaption')
@@ -73,12 +73,12 @@
                 </span>
               </div>
             </td>
-            <td>
+            <td :data-label="$t('admin.statsOverview.colChurch')">
               <span class="admin-church-tag" style="font-size: 0.78rem">{{
                 row.church || '—'
               }}</span>
             </td>
-            <td class="text-center">
+            <td class="text-center" :data-label="$t('admin.statsOverview.colLecturerDb')">
               <!-- Linked lecturer info -->
               <template v-if="getLinkedLecturer(row.teacherUsername)">
                 <div class="linked-lec-cell">
@@ -96,24 +96,38 @@
                 $t('admin.statsOverview.noLecturerDb')
               }}</span>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1on1Label')} ${$t('teacher.stats.sermonBlock')}`"
+            >
               <span class="stat-num">{{ row.oneOnOne30 }}</span>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1manyLabel')} ${$t('teacher.stats.sermonBlock')}`"
+            >
               <span class="stat-num">{{ row.oneToMany30 }}</span>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1on1Label')} ${$t('teacher.stats.shiningBlock')}`"
+            >
               <span class="stat-num">{{ row.oneOnOneShining }}</span>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1manyLabel')} ${$t('teacher.stats.shiningBlock')}`"
+            >
               <span class="stat-num">{{ row.oneToManyShining }}</span>
             </td>
-            <td class="text-center">
+            <td class="text-center" :data-label="$t('admin.statsOverview.colTotal')">
               <span class="badge badge-total">
                 {{ row.oneOnOne30 + row.oneToMany30 + row.oneOnOneShining + row.oneToManyShining }}
               </span>
             </td>
-            <td class="text-xs text-muted">{{ tDateTime(row.submittedAt) || '—' }}</td>
+            <td class="text-xs text-muted" :data-label="$t('admin.statsOverview.colLastUpdate')">
+              {{ tDateTime(row.submittedAt) || '—' }}
+            </td>
           </tr>
           <tr v-if="adminTeachingStats.length === 0">
             <td colspan="9" class="text-center empty-row">
@@ -125,19 +139,31 @@
             <td colspan="3">
               <strong>{{ $t('admin.statsOverview.grandTotal') }}</strong>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1on1Label')} ${$t('teacher.stats.sermonBlock')}`"
+            >
               <strong>{{ adminStatsTotals.oneOnOne30 }}</strong>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1manyLabel')} ${$t('teacher.stats.sermonBlock')}`"
+            >
               <strong>{{ adminStatsTotals.oneToMany30 }}</strong>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1on1Label')} ${$t('teacher.stats.shiningBlock')}`"
+            >
               <strong>{{ adminStatsTotals.oneOnOneShining }}</strong>
             </td>
-            <td class="text-center">
+            <td
+              class="text-center"
+              :data-label="`${$t('admin.statsOverview.col1manyLabel')} ${$t('teacher.stats.shiningBlock')}`"
+            >
               <strong>{{ adminStatsTotals.oneToManyShining }}</strong>
             </td>
-            <td class="text-center">
+            <td class="text-center" :data-label="$t('admin.statsOverview.colTotal')">
               <span
                 class="badge badge-total"
                 style="background: var(--primary); color: white; font-size: 0.9rem"

@@ -732,6 +732,11 @@ h6 {
     min-width: 0;
   }
 
+  /* e.g. the blank last cell of a totals row */
+  table.stack-on-phone.stack-on-phone td:empty {
+    display: none;
+  }
+
   table.stack-on-phone.stack-on-phone td.empty-row {
     display: block;
     text-align: center;

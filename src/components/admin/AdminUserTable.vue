@@ -13,7 +13,7 @@
       role="region"
       :aria-label="$t('a11y.tableScroll', { title: $t('admin.userList.tableCaption') })"
     >
-      <table class="admin-table">
+      <table class="admin-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('admin.userList.tableCaption')
@@ -45,7 +45,7 @@
                 $t('admin.userList.me')
               }}</span>
             </td>
-            <td>
+            <td :data-label="`${$t('admin.userList.colRole')} / ${$t('gender.label')}`">
               <!-- Dynamic Role Selector -->
               <select
                 v-model="user.role"
@@ -66,7 +66,7 @@
                 class="table-select-input mt-1"
               />
             </td>
-            <td class="text-center">
+            <td class="text-center" :data-label="$t('admin.userList.colRestrictStudent')">
               <!-- Checkbox to restrict student dashboard -->
               <label class="check-container">
                 <input
@@ -79,7 +79,7 @@
                 <span class="checkmark"></span>
               </label>
             </td>
-            <td class="text-center">
+            <td class="text-center" :data-label="$t('admin.userList.colRestrictTeacher')">
               <!-- Checkbox to restrict teacher dashboard -->
               <label class="check-container">
                 <input
@@ -92,7 +92,7 @@
                 <span class="checkmark"></span>
               </label>
             </td>
-            <td>
+            <td :data-label="$t('admin.userList.colResetPwd')">
               <!-- Google / LINE accounts have no password to reset -->
               <button
                 class="reset-pwd-btn"
@@ -108,7 +108,7 @@
                 🔑
               </button>
             </td>
-            <td>
+            <td :data-label="$t('admin.userList.colDelete')">
               <button
                 class="delete-btn"
                 :disabled="user.username === authStore.currentUser?.username"

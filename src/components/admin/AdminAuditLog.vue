@@ -50,7 +50,7 @@
       role="region"
       :aria-label="$t('a11y.tableScroll', { title: $t('admin.auditLog.title') })"
     >
-      <table class="admin-table">
+      <table class="admin-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('admin.auditLog.title')
@@ -68,10 +68,10 @@
         <tbody>
           <tr v-for="e in entries" :key="e.id">
             <td class="audit-time">{{ tDateTime(e.createdAt) }}</td>
-            <td>{{ e.actor }}</td>
-            <td>{{ actionLabel(e.action) }}</td>
-            <td>{{ e.target ?? '—' }}</td>
-            <td>{{ describe(e) }}</td>
+            <td :data-label="$t('admin.auditLog.colActor')">{{ e.actor }}</td>
+            <td :data-label="$t('admin.auditLog.colAction')">{{ actionLabel(e.action) }}</td>
+            <td :data-label="$t('admin.auditLog.colTarget')">{{ e.target ?? '—' }}</td>
+            <td :data-label="$t('admin.auditLog.colDetail')">{{ describe(e) }}</td>
           </tr>
         </tbody>
       </table>
