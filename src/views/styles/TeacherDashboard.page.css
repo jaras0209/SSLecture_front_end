@@ -222,19 +222,6 @@
     font-size: 1.5rem;
   }
 
-  /* Tab navigation: scrollable */
-  :where(body:has(.teacher-dashboard)) .main-tabs {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    flex-wrap: nowrap;
-    scroll-snap-type: x proximity;
-  }
-
-  :where(body:has(.teacher-dashboard)) .main-tab-btn {
-    white-space: nowrap;
-    scroll-snap-align: start;
-  }
-
   :where(body:has(.teacher-dashboard)) .tab-btn {
     flex: 0 0 auto;
     white-space: nowrap;
@@ -375,6 +362,24 @@
   background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
   color: white;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+}
+
+/* Phones; after the rules above, which would otherwise win */
+@media (max-width: 640px) {
+  /* Tabs: a grid that wraps, so every tab shows; a row that scrolled sideways hid the last ones
+     past the edge of the screen with nothing to say they were there */
+  :where(body:has(.teacher-dashboard)) .main-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    padding: 0.25rem;
+    gap: 0.25rem;
+    border-radius: var(--radius-sm);
+  }
+
+  :where(body:has(.teacher-dashboard)) .main-tab-btn {
+    padding: 0.6rem 0.5rem;
+    font-size: 0.85rem;
+  }
 }
 
 :where(body:has(.teacher-dashboard)) .modal-overlay {

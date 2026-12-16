@@ -376,6 +376,46 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   display: flex;
   gap: 0.5rem;
 }
+
+/*
+ * Phones: keep the row within the screen so the last column (the button that opens a student)
+ * is not cut off. The percentage stays; the bar beside it and the avatar give up the room.
+ */
+@media (max-width: 640px) {
+  /* Headings are wider than what is under them ("已聽完課堂" over "0 / 30"): let them wrap */
+  .students-table th {
+    white-space: normal;
+  }
+
+  .table-bar {
+    display: none;
+  }
+
+  .table-progress {
+    gap: 0;
+  }
+
+  .avatar-sm {
+    width: 28px;
+    height: 28px;
+  }
+
+  .student-cell {
+    gap: 0.4rem;
+  }
+
+  .action-buttons .btn-sm {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* The narrowest phones: the name is enough to tell who it is */
+@media (max-width: 360px) {
+  .avatar-sm {
+    display: none;
+  }
+}
 </style>
 
 <style>

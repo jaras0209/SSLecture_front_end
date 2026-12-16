@@ -79,6 +79,45 @@ test.describe('on a phone', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(phone.width)
   })
 
+  /** Sign in through the form as a demo account */
+  async function signIn(page: import('@playwright/test').Page, username: string) {
+    await page.fill('#login-username', username)
+    await page.fill('#login-password', '123456')
+    await page.locator('form.auth-form button[type=submit]').first().tap()
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'))
+  }
+
+  /** Whether the element lies within the screen's width (nothing cut off at the sides) */
+  const withinWidth = (locator: import('@playwright/test').Locator) =>
+    locator.evaluate((el) => {
+      const { left, right } = el.getBoundingClientRect()
+      return left >= 0 && right <= window.innerWidth
+    })
+
+  test("shows every tab of a teacher's page without scrolling sideways", async ({
+    page,
+    openWith
+  }) => {
+    await page.setViewportSize({ width: 360, height: 664 })
+    await openWith('login')
+    await signIn(page, 'teacher')
+    const tabs = page.locator('.main-tab-btn')
+    await expect(tabs.first()).toBeVisible()
+    for (const tab of await tabs.all()) expect(await withinWidth(tab)).toBe(true)
+  })
+
+  test("keeps a parent's button to open a child's progress on screen", async ({
+    page,
+    openWith
+  }) => {
+    await page.setViewportSize({ width: 360, height: 664 })
+    await openWith('login')
+    await signIn(page, 'parent')
+    const open = page.locator('.students-table tbody tr').first().getByRole('button')
+    await expect(open).toBeVisible()
+    expect(await withinWidth(open)).toBe(true)
+  })
+
   test("tapping a student's progress shows their details", async ({ page, openWith }) => {
     await openWith('teacher', { superstart_user: users.pastor })
     const view = page.locator('.students-table tbody tr button').first()
