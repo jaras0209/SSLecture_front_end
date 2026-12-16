@@ -60,7 +60,7 @@
     },
     "login": {
       "username": "Username or email",
-      "usernamePlaceholder": "Enter your username or email",
+      "usernamePlaceholder": "Username or email",
       "password": "Password",
       "passwordPlaceholder": "Enter your password",
       "submit": "Sign In",

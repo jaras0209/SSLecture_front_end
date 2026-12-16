@@ -37,7 +37,7 @@
       role="region"
       :aria-label="$t('a11y.tableScroll', { title: $t('teacher.churchBookings.caption') })"
     >
-      <table class="church-bookings-table">
+      <table class="church-bookings-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('teacher.churchBookings.caption')
@@ -57,11 +57,21 @@
         <tbody>
           <tr v-for="row in shown" :key="row.session.id" :data-session="row.session.id">
             <td class="nowrap">{{ tBookingTime(row.session) }}</td>
-            <td v-if="showChurch" class="nowrap">{{ row.session.church }}</td>
-            <td>{{ row.session.courseTitle }}</td>
-            <td>{{ tLecturerTitle(row.session.lecturerTitle) }} {{ row.session.lecturerName }}</td>
-            <td>{{ authStore.displayNameOf(row.session.teacherUsername) }}</td>
-            <td>
+            <td
+              v-if="showChurch"
+              class="nowrap"
+              :data-label="$t('teacher.churchBookings.colChurch')"
+            >
+              {{ row.session.church }}
+            </td>
+            <td :data-label="$t('teacher.booking.course')">{{ row.session.courseTitle }}</td>
+            <td :data-label="$t('teacher.booking.lecturer')">
+              {{ tLecturerTitle(row.session.lecturerTitle) }} {{ row.session.lecturerName }}
+            </td>
+            <td :data-label="$t('teacher.churchBookings.colTeacher')">
+              {{ authStore.displayNameOf(row.session.teacherUsername) }}
+            </td>
+            <td :data-label="$t('teacher.churchBookings.colStudents')">
               <span
                 v-for="a in row.attendees"
                 :key="a.id"
@@ -73,7 +83,7 @@
                 <span class="sr-only">{{ $t(`student.attendance.${a.attendanceStatus}`) }}</span>
               </span>
             </td>
-            <td>
+            <td :data-label="$t('teacher.churchBookings.colStatus')">
               <span :class="['status-badge', `status-${row.session.status}`]">
                 {{ $t(`booking.status.${row.session.status}`) }}
               </span>

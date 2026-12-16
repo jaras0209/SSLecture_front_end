@@ -407,7 +407,7 @@ async function onSendFeedback(courseId: string) {
 
 .notes-close-btn:hover {
   background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
+  color: #dc2626;
 }
 
 /* Filter Bar */

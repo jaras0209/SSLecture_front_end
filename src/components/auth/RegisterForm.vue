@@ -425,6 +425,12 @@ function handleRegister() {
   flex: 1;
 }
 
+/* The code is typed in capitals; the example in the placeholder keeps its own case */
+.invite-code-wrap .form-input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .invite-badge {
   flex-shrink: 0;
   font-size: 0.78rem;

@@ -288,6 +288,12 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
+/* The code is typed in capitals; the example in the placeholder keeps its own case */
+.invite-code-wrap .form-input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .invite-badge {
   white-space: nowrap;
   font-size: 0.8rem;
@@ -316,7 +322,7 @@ onMounted(() => {
 }
 
 .field-required {
-  color: #ef4444;
+  color: #dc2626;
   margin-left: 2px;
 }
 

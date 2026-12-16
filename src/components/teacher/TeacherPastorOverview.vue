@@ -46,7 +46,7 @@
           role="region"
           :aria-label="$t('a11y.tableScroll', { title: $t('teacher.pastor.matchTableCaption') })"
         >
-          <table class="students-table match-table">
+          <table class="students-table match-table stack-on-phone">
             <caption class="sr-only">
               {{
                 $t('teacher.pastor.matchTableCaption')
@@ -87,8 +87,8 @@
                     >
                   </div>
                 </td>
-                <td><GenderSelect :username="stdUsername" /></td>
-                <td>
+                <td :data-label="$t('gender.label')"><GenderSelect :username="stdUsername" /></td>
+                <td :data-label="$t('teacher.pastor.colTeacher')">
                   <select
                     :value="coursesStore.getStudentCaretaker(stdUsername, 'teacher')"
                     class="form-input text-sm"
@@ -133,7 +133,7 @@
                     </option>
                   </select>
                 </td>
-                <td>
+                <td :data-label="$t('teacher.pastor.colParent')">
                   <!-- A student can have several parents (bound on the parent accounts) -->
                   <div class="parent-bindings">
                     <span
@@ -200,7 +200,7 @@
           role="region"
           :aria-label="$t('a11y.tableScroll', { title: $t('teacher.pastor.teacherTableCaption') })"
         >
-          <table class="students-table">
+          <table class="students-table stack-on-phone">
             <caption class="sr-only">
               {{
                 $t('teacher.pastor.teacherTableCaption')
@@ -241,15 +241,15 @@
                     >
                   </div>
                 </td>
-                <td><GenderSelect :username="teacher" /></td>
-                <td>
+                <td :data-label="$t('gender.label')"><GenderSelect :username="teacher" /></td>
+                <td :data-label="$t('teacher.pastor.colStudentCount')">
                   <span class="badge badge-teacher">{{
                     $t('teacher.pastor.countSuffix', {
                       n: getTeacherManagedStudents(teacher).length
                     })
                   }}</span>
                 </td>
-                <td>
+                <td :data-label="$t('teacher.pastor.colStudents')">
                   <div class="managed-students-list">
                     <span
                       v-for="s in getTeacherManagedStudents(teacher)"

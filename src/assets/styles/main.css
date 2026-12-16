@@ -146,7 +146,8 @@
   white-space: nowrap;
 }
 .text-weak {
-  color: #ef4444;
+  /* #dc2626: #ef4444 on white is too faint for small text */
+  color: #dc2626;
 }
 .text-fair {
   color: #f59e0b;
@@ -178,7 +179,7 @@
 
 .pwd-mismatch {
   font-size: 0.75rem;
-  color: #ef4444;
+  color: #dc2626;
   font-weight: 600;
   margin-top: 0.35rem;
 }
@@ -560,7 +561,7 @@ h6 {
   border-radius: var(--radius-full);
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
+  /* Not upper-cased: in English that turned every badge into capitals ("NOT REGISTERED") */
   letter-spacing: 0.05em;
 }
 
@@ -652,8 +653,90 @@ h6 {
 .justify-between {
   justify-content: space-between;
 }
+.flex-wrap {
+  flex-wrap: wrap;
+}
+.gap-1 {
+  gap: 0.25rem;
+}
 .gap-2 {
   gap: 0.5rem;
+}
+
+/*
+ * Tables marked .stack-on-phone become a card per row on phones: each cell on a line of its
+ * own, after its column's name (the cell's data-label). The first cell (who the row is about)
+ * heads the card and has no label. A table wider than the screen hid its last columns (the
+ * buttons and the selects to change things) past the edge.
+ *
+ * The class is doubled to outweigh a component's own scoped td/th rules (one class and the
+ * scope attribute), which would otherwise keep the table look.
+ */
+@media (max-width: 640px) {
+  table.stack-on-phone.stack-on-phone,
+  table.stack-on-phone.stack-on-phone tbody,
+  table.stack-on-phone.stack-on-phone tr {
+    display: block;
+    width: 100%;
+  }
+
+  /* The column names stay for screen readers; each cell shows its own */
+  table.stack-on-phone.stack-on-phone thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  table.stack-on-phone.stack-on-phone tbody tr {
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 0.75rem;
+    background: white;
+  }
+
+  table.stack-on-phone.stack-on-phone td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.3rem 0;
+    border: none;
+    white-space: normal;
+    text-align: left;
+    /* the pages shrink table text on phones to fit more columns; a card has room */
+    font-size: 0.875rem;
+  }
+
+  table.stack-on-phone.stack-on-phone td:first-child {
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  table.stack-on-phone.stack-on-phone td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 6.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  /* A select (or a group of controls) takes the rest of the line */
+  table.stack-on-phone.stack-on-phone td > select,
+  table.stack-on-phone.stack-on-phone td > div {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  table.stack-on-phone.stack-on-phone td.empty-row {
+    display: block;
+    text-align: center;
+    border: none;
+  }
 }
 
 /* Page Transition classes */

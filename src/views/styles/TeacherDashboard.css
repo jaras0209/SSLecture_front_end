@@ -61,7 +61,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ef4444;
+  /* #dc2626, not #ef4444: white on the lighter red is too faint for small text (3.8:1) */
+  background: #dc2626;
   color: white;
   font-size: 0.65rem;
   font-weight: 700;

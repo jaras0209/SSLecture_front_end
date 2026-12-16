@@ -760,7 +760,7 @@ function backToCourses() {
   font-size: 0.7rem;
   font-weight: 700;
   color: white;
-  background: #ef4444;
+  background: #dc2626; /* white on #ef4444 is too faint for small text */
   border-radius: 999px;
   padding: 0.05rem 0.45rem;
 }

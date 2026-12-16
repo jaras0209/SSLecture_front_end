@@ -3,6 +3,7 @@
  * long lists. These check that choosing one brings it into view, that there is a way back, that
  * the course list is compact enough to scan, and that a new student is told where to start.
  */
+import AxeBuilder from '@axe-core/playwright'
 import { test, expect, users } from './fixtures'
 
 const phone = { width: 390, height: 664 }
@@ -125,6 +126,25 @@ test.describe('on a phone', () => {
     const open = page.locator('.students-table tbody tr').first().getByRole('button')
     await expect(open).toBeVisible()
     expect(await withinWidth(open)).toBe(true)
+  })
+
+  test("lays out a pastor's church overview as cards, every control on screen", async ({
+    page,
+    openWith
+  }) => {
+    await page.setViewportSize({ width: 360, height: 664 })
+    await openWith('login')
+    await signIn(page, 'pastor')
+    await page.locator('.main-tab-btn', { hasText: '分區教會總覽' }).tap()
+    const selects = page.locator('.match-table select')
+    await expect(selects.first()).toBeVisible()
+    for (const select of await selects.all()) expect(await withinWidth(select)).toBe(true)
+    // Nothing on the page needs scrolling sideways
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+      .analyze()
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([])
   })
 
   test("tapping a student's progress shows their details", async ({ page, openWith }) => {
