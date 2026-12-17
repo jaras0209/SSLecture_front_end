@@ -27,7 +27,7 @@
     "@dicebear/micah": "^9.4.3",
     "@dicebear/notionists": "^9.4.3",
     "@dicebear/pixel-art": "^9.4.3",
-    "@fontsource/quicksand": "^5.3.1",
+    "@fontsource-variable/quicksand": "^5.3.1",
     "pinia": "^4.1.1",
     "vue": "^3.5.47",
     "vue-i18n": "^11.5.2",

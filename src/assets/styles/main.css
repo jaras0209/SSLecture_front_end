@@ -1,9 +1,7 @@
-/* Self-hosted fonts (bundled from @fontsource). Only these four weights exist, so use 400–700 in styles:
-   a heavier weight renders as 700 anyway. Chinese text uses the system font. */
-@import '@fontsource/quicksand/400.css';
-@import '@fontsource/quicksand/500.css';
-@import '@fontsource/quicksand/600.css';
-@import '@fontsource/quicksand/700.css';
+/* Self-hosted font (bundled from @fontsource-variable): one variable file holds every weight from 300
+   to 700 (a heavier weight renders as 700). It replaced four files of one weight each: about 28 KB
+   instead of 63 KB, a third of what the login page downloaded. Chinese text uses the system font. */
+@import '@fontsource-variable/quicksand/wght.css';
 
 /*
  * App shell and shared component styles (formerly the global <style> block in App.vue).
@@ -273,7 +271,8 @@
   --text-muted: #556377; /* between Slate 500 and 600: meets WCAG AA on the tinted panels */
 
   /* Typography */
-  --font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family:
+    'Quicksand Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Effects */
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.02);

@@ -1,11 +1,13 @@
 /**
  * Colours that only show with data: badges on tabs, unread replies, booking and invite-code
- * states, the weak-password warning. The page-level checks in a11y.e2e.ts run on empty pages,
+ * states, the weak-password warning. Text on gradients, which axe skips, is checked too
+ * (gradientContrast.ts). The page-level checks in a11y.e2e.ts run on empty pages,
  * so a faint red badge (white on #ef4444, 3.8:1) went unnoticed until a test database happened
  * to hold pending bookings. These fill the pages first, then run axe, wide and on a phone.
  */
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, users } from './fixtures'
+import { gradientContrastProblems } from './gradientContrast'
 
 const CHURCH = '愛與話語'
 const T0 = '2026-01-01T00:00:00.000Z'
@@ -18,7 +20,11 @@ async function violations(page: import('@playwright/test').Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
     .analyze()
-  return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+  const found = violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`
+  )
+  // axe skips text on gradients (and on see-through layers above one): checked separately
+  return [...found, ...(await gradientContrastProblems(page)).map((p) => `gradient-contrast: ${p}`)]
 }
 
 /** A booking of `teacher`'s for the demo student, in `status` */
@@ -190,6 +196,12 @@ for (const width of [1280, 375]) {
     }) => {
       await openWith('admin', { superstart_user: users.admin, ...inviteCodes, ...bookings })
       await expect(page.locator('.invite-status-badge').nth(3)).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    test('the login page', async ({ page, openWith }) => {
+      await openWith('login')
+      await expect(page.locator('#login-username')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
 

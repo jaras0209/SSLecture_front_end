@@ -746,8 +746,8 @@ test.describe('assets', () => {
     // Ask for the weight outright: document.fonts.ready can resolve before the page has
     // requested it, and check() is only true once it has loaded
     const loaded = await page.evaluate(async () => {
-      const faces = await document.fonts.load('600 16px Quicksand')
-      return faces.length > 0 && document.fonts.check('600 16px Quicksand')
+      const faces = await document.fonts.load('600 16px "Quicksand Variable"')
+      return faces.length > 0 && document.fonts.check('600 16px "Quicksand Variable"')
     })
     expect(loaded).toBe(true)
     expect([...externalHosts].filter((h) => /fonts\.(googleapis|gstatic)/.test(h))).toEqual([])

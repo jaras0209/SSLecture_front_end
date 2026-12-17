@@ -36,7 +36,9 @@
         >
           {{ selectedCourse.title }}
         </h4>
-        <p style="color: rgba(255, 255, 255, 0.85); font-size: 0.9rem; margin-bottom: 0">
+        <!-- Fully white: the cover colours are dark enough for white (mocks/courses.ts), not for
+             white let through at 85% (4.2:1 on the blue cover) -->
+        <p style="color: white; font-size: 0.9rem; margin-bottom: 0">
           {{ selectedCourse.description }}
         </p>
       </div>
