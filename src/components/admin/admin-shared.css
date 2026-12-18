@@ -21,6 +21,10 @@
 }
 
 .user-count-badge {
+  /* Beside a dropdown that takes the rest of the line: never squeezed into one character a line
+     ("共 0 筆" on a phone) */
+  white-space: nowrap;
+  flex-shrink: 0;
   background: #eff6ff;
   color: var(--primary);
   font-size: 0.8rem;
