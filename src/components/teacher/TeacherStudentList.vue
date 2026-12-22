@@ -29,7 +29,7 @@
             color: var(--primary);
           "
         >
-          {{ $t('teacher.studentList.childrenTitle') }}
+          <AppIcon name="users" /> {{ $t('teacher.studentList.childrenTitle') }}
         </h3>
       </div>
       <input
@@ -132,7 +132,7 @@
             <td>
               <div class="action-buttons">
                 <button class="btn btn-secondary btn-sm" @click="emit('view-student', student)">
-                  {{ $t('teacher.studentList.viewProgress') }}
+                  <AppIcon name="view" /> {{ $t('teacher.studentList.viewProgress') }}
                 </button>
 
                 <template v-if="authStore.currentUser?.role !== 'parent'">
@@ -144,7 +144,7 @@
                     class="btn btn-danger btn-sm"
                     @click="emit('unmanage-student', student.username)"
                   >
-                    {{ $t('teacher.studentList.unmanage') }}
+                    <AppIcon name="user-remove" /> {{ $t('teacher.studentList.unmanage') }}
                   </button>
                   <button
                     v-else-if="
@@ -154,7 +154,7 @@
                     class="btn btn-primary btn-sm"
                     @click="emit('manage-student', student.username)"
                   >
-                    {{ $t('teacher.studentList.manage') }}
+                    <AppIcon name="user-add" /> {{ $t('teacher.studentList.manage') }}
                   </button>
                 </template>
               </div>
@@ -179,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import type { CareLoadState } from '@/composables/useCareRoster'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -374,7 +375,12 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 
 .action-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.action-buttons .btn {
+  white-space: nowrap;
 }
 </style>
 

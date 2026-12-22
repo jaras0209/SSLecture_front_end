@@ -21,7 +21,9 @@
               referrerpolicy="no-referrer"
               @error="useFallbackAvatar"
             />
-            <span class="teacher-role-badge">{{ teacherRoleBadge }}</span>
+            <span class="teacher-role-badge"
+              ><AppIcon :name="roleIcon(authStore.currentUser?.role)"
+            /></span>
           </div>
           <div>
             <h1 v-if="authStore.currentUser?.role === 'pastor'" class="page-title">
@@ -42,7 +44,6 @@
               }}
             </p>
             <p v-if="authStore.currentUser?.lastLoginAt" class="last-login-hint-sm">
-              🕐
               {{
                 $t('teacher.header.lastLogin', {
                   time: tDateTime(authStore.currentUser?.lastLoginAt)
@@ -85,7 +86,7 @@
 
     <!-- A teacher sees only students of their gender; without one set they see none -->
     <p v-if="teacherGenderUnset" class="gender-unset-banner no-print" role="status">
-      ⚠️ {{ $t('gender.teacherUnsetNotice') }}
+      <AppIcon name="warning" /> {{ $t('gender.teacherUnsetNotice') }}
     </p>
 
     <!-- Profile Dialog -->
@@ -98,12 +99,12 @@
         @click="activeMainTab = 'care'"
       >
         <span v-if="authStore.currentUser?.role === 'pastor'"
-          >⛪ {{ $t('teacher.tabs.carePastor') }}</span
+          ><AppIcon name="users" /> {{ $t('teacher.tabs.carePastor') }}</span
         >
         <span v-else-if="authStore.currentUser?.role === 'admin'"
-          >👑 {{ $t('teacher.tabs.careAdmin') }}</span
+          ><AppIcon name="users" /> {{ $t('teacher.tabs.careAdmin') }}</span
         >
-        <span v-else>👨‍🏫 {{ $t('teacher.tabs.careTeacher') }}</span>
+        <span v-else><AppIcon name="users" /> {{ $t('teacher.tabs.careTeacher') }}</span>
       </button>
       <!-- Pastor-only: Church Overview Tab -->
       <button
@@ -111,13 +112,13 @@
         :class="['main-tab-btn', { active: activeMainTab === 'pastor-overview' }]"
         @click="activeMainTab = 'pastor-overview'"
       >
-        ⛪ {{ $t('teacher.tabs.pastorOverview') }}
+        <AppIcon name="church" /> {{ $t('teacher.tabs.pastorOverview') }}
       </button>
       <button
         :class="['main-tab-btn', { active: activeMainTab === 'settings' }]"
         @click="activeMainTab = 'settings'"
       >
-        ⚙️ {{ $t('teacher.tabs.settings') }}
+        <AppIcon name="settings" /> {{ $t('teacher.tabs.settings') }}
       </button>
       <!-- Booking Tab: teacher + admin -->
       <button
@@ -126,7 +127,7 @@
         :class="['main-tab-btn', { active: activeMainTab === 'bookings' }]"
         @click="activeMainTab = 'bookings'"
       >
-        📅 {{ $t('teacher.tabs.bookings') }}
+        <AppIcon name="calendar" /> {{ $t('teacher.tabs.bookings') }}
         <span v-if="bookingPendingCount > 0" class="tab-badge">{{ bookingPendingCount }}</span>
       </button>
       <!-- Lecture Tab: a teacher or pastor linked to a lecturer record -->
@@ -136,7 +137,7 @@
         :class="['main-tab-btn', { active: activeMainTab === 'lectures' }]"
         @click="activeMainTab = 'lectures'"
       >
-        🎤 {{ $t('teacher.tabs.lectures') }}
+        <AppIcon name="mic" /> {{ $t('teacher.tabs.lectures') }}
         <template v-if="awaitingAttendance.length > 0">
           <span class="tab-badge" aria-hidden="true">{{ awaitingAttendance.length }}</span>
           <span class="sr-only">{{
@@ -220,6 +221,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useStudentList } from '@/composables/useStudentList'
@@ -288,15 +290,6 @@ const teacherDisplayName = computed(() => {
   const u = authStore.currentUser
   return u?.displayName || u?.username || ''
 })
-
-const teacherBadgeMap: Record<string, string> = {
-  student: '🎒',
-  teacher: '👨‍🏫',
-  pastor: '⛪',
-  parent: '👨‍👩‍👦',
-  admin: '👑'
-}
-const teacherRoleBadge = computed(() => teacherBadgeMap[authStore.currentUser?.role || ''] || '👤')
 
 const selectedStudent = ref<StudentProgressSummary | null>(null)
 

@@ -12,8 +12,10 @@
         >
           <!-- ── Header ── -->
           <div class="pd-header">
-            <h3 aria-level="2" class="pd-title">⚙️ {{ $t('profile.title') }}</h3>
-            <button class="pd-close" :aria-label="$t('common.close')" @click="close">✕</button>
+            <h3 aria-level="2" class="pd-title">{{ $t('profile.title') }}</h3>
+            <button class="pd-close" :aria-label="$t('common.close')" @click="close">
+              <AppIcon name="close" />
+            </button>
           </div>
 
           <!-- ── Avatar Section ── -->
@@ -26,7 +28,9 @@
                 referrerpolicy="no-referrer"
                 @error="useFallbackAvatar"
               />
-              <div class="pd-role-badge" :title="roleLabel">{{ roleBadge }}</div>
+              <div class="pd-role-badge" :title="roleLabel">
+                <AppIcon :name="roleIcon(authStore.currentUser?.role)" />
+              </div>
             </div>
 
             <!-- Preset styles -->
@@ -68,7 +72,7 @@
 
           <!-- ── Nickname ── -->
           <div class="form-group mt-4">
-            <label class="form-label" for="pd-nickname">✏️ {{ $t('profile.nickname') }}</label>
+            <label class="form-label" for="pd-nickname">{{ $t('profile.nickname') }}</label>
             <input
               id="pd-nickname"
               v-model="draftDisplayName"
@@ -88,7 +92,7 @@
           <!-- ── Real Name ── -->
           <div class="form-group mt-3">
             <label class="form-label" for="pd-realname">
-              👤 {{ $t('profile.realName') }}
+              {{ $t('profile.realName') }}
               <span class="pd-field-badge">{{ $t('profile.adminVisible') }}</span>
             </label>
             <input
@@ -99,12 +103,12 @@
               class="form-input"
               :placeholder="$t('profile.realNamePlaceholder')"
             />
-            <p class="pd-field-note">🔒 {{ $t('profile.realNameNote') }}</p>
+            <p class="pd-field-note"><AppIcon name="lock" /> {{ $t('profile.realNameNote') }}</p>
           </div>
 
           <!-- ── Email (optional; can be used to sign in) ── -->
           <div class="form-group mt-3">
-            <label class="form-label" for="pd-email">✉️ {{ $t('account.email') }}</label>
+            <label class="form-label" for="pd-email">{{ $t('account.email') }}</label>
             <input
               id="pd-email"
               v-model="draftEmail"
@@ -120,19 +124,19 @@
           <!-- ── Info (readonly) ── -->
           <div class="pd-info-grid mt-3">
             <div class="pd-info-item">
-              <span class="pd-info-lbl">🆔 {{ $t('profile.infoUsername') }}</span>
+              <span class="pd-info-lbl">{{ $t('profile.infoUsername') }}</span>
               <span class="pd-info-val">{{ authStore.currentUser?.username }}</span>
             </div>
             <div class="pd-info-item">
-              <span class="pd-info-lbl">👤 {{ $t('profile.infoRole') }}</span>
+              <span class="pd-info-lbl">{{ $t('profile.infoRole') }}</span>
               <span class="pd-info-val">{{ roleLabel }}</span>
             </div>
             <div v-if="authStore.currentUser?.church" class="pd-info-item">
-              <span class="pd-info-lbl">⛪ {{ $t('profile.infoChurch') }}</span>
+              <span class="pd-info-lbl">{{ $t('profile.infoChurch') }}</span>
               <span class="pd-info-val">{{ authStore.currentUser?.church }}</span>
             </div>
             <div v-if="authStore.currentUser?.lastLoginAt" class="pd-info-item">
-              <span class="pd-info-lbl">🕐 {{ $t('profile.infoLastLogin') }}</span>
+              <span class="pd-info-lbl">{{ $t('profile.infoLastLogin') }}</span>
               <span class="pd-info-val">{{ tDateTime(authStore.currentUser?.lastLoginAt) }}</span>
             </div>
           </div>
@@ -146,8 +150,10 @@
               aria-controls="pd-pwd-form"
               @click="showPwd = !showPwd"
             >
-              🔒 {{ $t('profile.changePwd') }}
-              <span class="pd-toggle-arrow">{{ showPwd ? '▲' : '▼' }}</span>
+              <span><AppIcon name="lock" /> {{ $t('profile.changePwd') }}</span>
+              <span class="pd-toggle-arrow"
+                ><AppIcon :name="showPwd ? 'chevron-up' : 'chevron-down'"
+              /></span>
             </button>
             <transition name="review-slide">
               <div v-if="showPwd" id="pd-pwd-form" class="pd-pwd-form">
@@ -174,7 +180,7 @@
             <div class="pd-footer-btns">
               <button class="btn btn-ghost btn-sm" @click="close">{{ $t('common.cancel') }}</button>
               <button class="btn btn-primary btn-sm" @click="saveProfile">
-                💾 {{ $t('common.save') }}
+                {{ $t('common.save') }}
               </button>
             </div>
           </div>
@@ -185,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -240,16 +247,8 @@ watch(
 )
 
 // ── Role display ──
-const badgeMap: Record<string, string> = {
-  student: '🎒',
-  teacher: '👨‍🏫',
-  pastor: '⛪',
-  parent: '👨‍👩‍👦',
-  admin: '👑'
-}
 
 const roleLabel = computed(() => t(`roleLabel.${authStore.currentUser?.role || 'student'}`))
-const roleBadge = computed(() => badgeMap[authStore.currentUser?.role || ''] || '👤')
 
 // ── Avatar Presets ──
 const seed = computed(() => authStore.currentUser?.username || 'default')
@@ -401,6 +400,7 @@ function close() {
 }
 
 .pd-role-badge {
+  color: var(--primary);
   position: absolute;
   bottom: -2px;
   right: -2px;

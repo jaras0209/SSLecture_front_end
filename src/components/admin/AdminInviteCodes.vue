@@ -1,7 +1,7 @@
 <template>
   <section class="admin-section glass-panel mt-6">
     <div class="section-header">
-      <h3 aria-level="2">{{ $t('admin.inviteCode.title') }}</h3>
+      <h3 aria-level="2"><AppIcon name="ticket" /> {{ $t('admin.inviteCode.title') }}</h3>
       <p class="section-desc">{{ $t('admin.inviteCode.desc') }}</p>
     </div>
 
@@ -49,7 +49,7 @@
         </div>
       </div>
       <button id="btn-generate-invite" class="btn btn-primary" @click="generateInviteCode">
-        {{ $t('admin.inviteCode.generateBtn') }}
+        <AppIcon name="plus" /> {{ $t('admin.inviteCode.generateBtn') }}
       </button>
 
       <!-- Generated Code Display -->
@@ -60,7 +60,7 @@
           class="btn btn-outline btn-sm"
           @click="copyInviteCode(lastGeneratedCode)"
         >
-          {{ $t('admin.inviteCode.copyBtn') }}
+          <AppIcon name="copy" /> {{ $t('admin.inviteCode.copyBtn') }}
         </button>
       </div>
     </div>
@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { ref, reactive, computed } from 'vue'
 import { useI18n } from 'vue-i18n'

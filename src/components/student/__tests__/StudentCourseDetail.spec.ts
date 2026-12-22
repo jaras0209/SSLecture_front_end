@@ -168,7 +168,7 @@ describe('StudentCourseDetail', () => {
     await open(wrapper, course)
     await setLocale('en')
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('.timeline-lecturer').text()).toBe('🎤 張牧師 Pastor')
+    expect(wrapper.find('.timeline-lecturer').text()).toBe('張牧師 Pastor')
   })
 
   it('edits a record in place, or leaves it as it was on cancel', async () => {

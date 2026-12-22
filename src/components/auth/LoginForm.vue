@@ -76,7 +76,7 @@
     <button type="submit" class="btn btn-primary w-full">{{ $t('auth.login.submit') }}</button>
     <div class="forgot-pwd-row">
       <button type="button" class="forgot-pwd-link" @click="emit('forgot-password')">
-        🔐 {{ $t('auth.login.forgotPassword') }}
+        {{ $t('auth.login.forgotPassword') }}
       </button>
     </div>
   </form>

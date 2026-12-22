@@ -10,11 +10,7 @@
     >
       <div class="glass-panel modal-card lecturer-modal-card">
         <h3 aria-level="2">
-          {{
-            lecturer
-              ? '✏️ ' + $t('teacher.lecturer.editTitle')
-              : '➕ ' + $t('teacher.lecturer.addTitle')
-          }}
+          {{ lecturer ? $t('teacher.lecturer.editTitle') : $t('teacher.lecturer.addTitle') }}
         </h3>
 
         <!-- Mode Toggle -->
@@ -25,7 +21,7 @@
             :class="{ active: lecturerForm.linkMode === 'link' }"
             @click="setLinkMode('link')"
           >
-            🔗 {{ $t('teacher.lecturer.linkMode') }}
+            <AppIcon name="link" /> {{ $t('teacher.lecturer.linkMode') }}
           </button>
           <button
             id="btn-custom-mode"
@@ -33,7 +29,7 @@
             :class="{ active: lecturerForm.linkMode === 'custom' }"
             @click="setLinkMode('custom')"
           >
-            ✍️ {{ $t('teacher.lecturer.customMode') }}
+            <AppIcon name="edit" /> {{ $t('teacher.lecturer.customMode') }}
           </button>
         </div>
 
@@ -66,7 +62,7 @@
           </p>
           <div v-if="lecturerForm.linkedUsername" class="linked-user-preview mt-2">
             <span class="linked-chip"
-              >🔗
+              ><AppIcon name="link" />
               {{
                 $t('teacher.lecturer.linkedChip', { username: lecturerForm.linkedUsername })
               }}</span
@@ -78,7 +74,7 @@
         <!-- Lecturer display name (editable in custom mode, auto in link mode) -->
         <div class="form-group" :class="{ 'mt-4': lecturerForm.linkMode !== 'link' }">
           <label class="form-label" for="input-lecturer-name">
-            🎤 {{ $t('teacher.lecturer.displayName') }}
+            {{ $t('teacher.lecturer.displayName') }}
             <span v-if="lecturerForm.linkMode === 'link'" class="text-xs text-muted ml-1">{{
               $t('teacher.lecturer.autoFillNote')
             }}</span>
@@ -149,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
 import { ref, computed, watch } from 'vue'

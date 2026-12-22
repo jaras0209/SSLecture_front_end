@@ -105,16 +105,6 @@
   cursor: pointer;
 }
 
-@keyframes float-pulse {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
 /* HIGH FIDELITY PRINT MEDIA OVERRIDES */
 :where(body:has(.student-dashboard)) .print-only {
   display: none;

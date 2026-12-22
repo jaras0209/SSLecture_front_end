@@ -55,7 +55,7 @@ describe('LanguageSwitcher', () => {
     const { zh, en } = buttons(wrapper)
     expect(zh.attributes('lang')).toBe('zh-TW')
     expect(en.attributes('lang')).toBe('en')
-    expect(zh.find('[aria-hidden="true"]').text()).toBe('🌐')
+    expect(zh.find('[aria-hidden="true"]').attributes('data-icon')).toBe('globe')
     expect(wrapper.attributes('role')).toBe('group')
   })
 })

@@ -15,7 +15,7 @@ describe('useI18nHelper()', () => {
   it('translates roles, booking statuses and dynamic keys in the current locale', async () => {
     const { tRole, tStatus, tDynamic } = withSetup(() => useI18nHelper())
     expect(tRole('teacher')).toBe('輔導教師')
-    expect(tStatus('pending')).toBe('⏳ 待確認')
+    expect(tStatus('pending')).toBe('待確認')
     expect(tDynamic('passwordStrength.strong')).toBe('強密碼')
 
     await setLocale('en')

@@ -31,19 +31,19 @@
             <!-- Student Link (hidden if restricted) -->
             <li v-if="canAccess('/student')">
               <router-link to="/student" class="navbar-link" @click="mobileMenuOpen = false"
-                >🎒 {{ $t('nav.studentLink') }}</router-link
+                ><AppIcon name="student" /> {{ $t('nav.studentLink') }}</router-link
               >
             </li>
             <!-- Teacher Link (hidden if restricted) -->
             <li v-if="canAccess('/teacher')">
               <router-link to="/teacher" class="navbar-link" @click="mobileMenuOpen = false"
-                >👨‍🏫 {{ $t('nav.teacherLink') }}</router-link
+                ><AppIcon name="teacher" /> {{ $t('nav.teacherLink') }}</router-link
               >
             </li>
             <!-- Admin Link -->
             <li v-if="canAccess('/admin')">
               <router-link to="/admin" class="navbar-link" @click="mobileMenuOpen = false"
-                >⚙️ {{ $t('nav.adminLink') }}</router-link
+                ><AppIcon name="settings" /> {{ $t('nav.adminLink') }}</router-link
               >
             </li>
           </ul>
@@ -64,7 +64,7 @@
                   {{ getRoleLabel(authStore.currentUser?.role) }}
                 </span>
                 <span v-if="authStore.currentUser?.church" class="badge badge-church">
-                  ⛪ {{ authStore.currentUser.church }}
+                  <AppIcon name="church" /> {{ authStore.currentUser.church }}
                 </span>
               </div>
             </div>
@@ -76,10 +76,10 @@
               class="btn btn-outline btn-sm action-btn"
               @click="showPasswordModal = true"
             >
-              🔒 {{ $t('nav.changePassword') }}
+              <AppIcon name="lock" /> {{ $t('nav.changePassword') }}
             </button>
             <button class="btn btn-outline btn-sm action-btn logout-btn" @click="handleLogout">
-              {{ $t('nav.logout') }} ➔
+              {{ $t('nav.logout') }} <AppIcon name="logout" />
             </button>
           </div>
         </div>
@@ -158,6 +158,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { vDialog } from '@/directives/dialog'
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'

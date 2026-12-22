@@ -15,9 +15,11 @@
         class="btn btn-outline btn-sm back-to-courses"
         @click="backToCourses"
       >
-        ↑ {{ $t('student.backToCourses') }}
+        <AppIcon name="arrow-up" /> {{ $t('student.backToCourses') }}
       </button>
-      <h3 aria-level="2" class="panel-header">📝 {{ $t('profile.student.recordsTitle') }}</h3>
+      <h3 aria-level="2" class="panel-header">
+        <AppIcon name="edit" /> {{ $t('profile.student.recordsTitle') }}
+      </h3>
 
       <!-- Course banner -->
       <div
@@ -48,7 +50,7 @@
         <!-- Session history timeline -->
         <div class="session-history mt-4">
           <h4 aria-level="3" class="section-sub-title">
-            📋 {{ $t('profile.student.recordsTitle') }}（{{
+            <AppIcon name="records" /> {{ $t('profile.student.recordsTitle') }}（{{
               $t('student.course.sessionCount', { n: currentRecord?.sessions.length ?? 0 })
             }}）
           </h4>
@@ -77,7 +79,7 @@
                       :title="$t('student.course.editTitle')"
                       @click="startEditSession(session)"
                     >
-                      ✏️
+                      <AppIcon name="edit" />
                     </button>
                   </div>
                 </div>
@@ -85,7 +87,8 @@
                 <!-- View mode body -->
                 <template v-if="editingSessionId !== session.id">
                   <p class="timeline-lecturer">
-                    🎤 {{ tLecturerLabel(session.lecturer) || $t('student.course.noLecturerFull') }}
+                    <AppIcon name="mic" />
+                    {{ tLecturerLabel(session.lecturer) || $t('student.course.noLecturerFull') }}
                   </p>
                   <p v-if="session.notes" class="timeline-notes">{{ session.notes }}</p>
                   <p v-else class="timeline-notes text-muted">
@@ -130,7 +133,7 @@
                     </div>
                     <div class="form-group mb-2">
                       <label for="edit-session-notes" class="form-label form-label-sm"
-                        >✍️ {{ $t('student.course.notes') }}：</label
+                        >{{ $t('student.course.notes') }}：</label
                       >
                       <textarea
                         id="edit-session-notes"
@@ -152,7 +155,7 @@
                     </p>
                     <div class="edit-session-actions">
                       <button class="btn btn-primary btn-xs" @click="saveEditSession(session.id)">
-                        💾 {{ $t('student.course.save') }}
+                        {{ $t('student.course.save') }}
                       </button>
                       <button class="btn btn-ghost btn-xs" @click="cancelEditSession">
                         {{ $t('student.course.cancel') }}
@@ -168,7 +171,7 @@
         <!-- Replies from the student's caretakers on these notes -->
         <div v-if="feedback.length" class="course-feedback mt-4">
           <h4 aria-level="3" class="section-sub-title">
-            💬 {{ $t('student.course.feedbackTitle') }}
+            <AppIcon name="reply" /> {{ $t('student.course.feedbackTitle') }}
           </h4>
           <ul class="course-feedback-list">
             <li v-for="fb in feedback" :key="fb.id" class="course-feedback-item glass-panel-sm">
@@ -187,12 +190,8 @@
         <!-- Collapsible review panel -->
         <div class="review-section mt-4">
           <button class="btn-review-toggle" @click="showReviewPanel = !showReviewPanel">
-            <span>{{ showReviewPanel ? '▲' : '▼' }}</span>
-            {{
-              showReviewPanel
-                ? $t('student.course.cancel')
-                : '➕ ' + $t('student.course.recordSession')
-            }}
+            <AppIcon :name="showReviewPanel ? 'chevron-up' : 'plus'" />
+            {{ showReviewPanel ? $t('student.course.cancel') : $t('student.course.recordSession') }}
           </button>
 
           <transition name="review-slide">
@@ -225,7 +224,7 @@
 
               <div class="form-group mb-3">
                 <label class="form-label" for="review-notes-input"
-                  >✍️ {{ $t('student.course.notes') }}：</label
+                  >{{ $t('student.course.notes') }}：</label
                 >
                 <textarea
                   id="review-notes-input"
@@ -246,7 +245,7 @@
               <p v-if="listenError" class="alert-box error mt-3" role="alert">{{ listenError }}</p>
               <div class="save-row mt-3">
                 <button class="btn btn-secondary btn-sm" @click="saveNoteAndProgress">
-                  💾 {{ $t('student.course.save') }}
+                  {{ $t('student.course.save') }}
                 </button>
               </div>
             </div>
@@ -283,7 +282,7 @@
             />
           </div>
 
-          <label class="form-label" for="notes-input">✍️ {{ $t('student.course.notes') }}</label>
+          <label class="form-label" for="notes-input">{{ $t('student.course.notes') }}</label>
           <textarea
             id="notes-input"
             v-model="notesText"
@@ -302,7 +301,7 @@
           <p v-if="listenError" class="alert-box error mt-3" role="alert">{{ listenError }}</p>
           <div class="save-row mt-4">
             <button class="btn btn-secondary btn-sm" @click="saveNoteAndProgress">
-              💾 {{ $t('student.course.recordSession') }}
+              {{ $t('student.course.recordSession') }}
             </button>
           </div>
         </div>
@@ -310,7 +309,7 @@
     </div>
 
     <div v-else class="glass-panel sticky-panel empty-player-state text-center">
-      <div class="empty-emoji">⛪✨</div>
+      <div class="icon-hero"><AppIcon name="book" /></div>
       <h4 aria-level="3">{{ $t('student.course.noUpcoming') }}</h4>
       <p class="desc">{{ $t('profile.student.courseTitle') }}</p>
     </div>
@@ -318,6 +317,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { latestListenTime } from '@/utils/recordRules'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -564,12 +564,6 @@ function backToCourses() {
   color: var(--text-primary);
   border-bottom: 1px solid #e2e8f0;
   padding-bottom: 0.5rem;
-}
-
-.empty-emoji {
-  font-size: 4rem;
-  margin-bottom: 1.5rem;
-  animation: float-pulse 3s 2 ease-in-out; /* twice, then still */
 }
 
 /* ── Section subtitle ── */

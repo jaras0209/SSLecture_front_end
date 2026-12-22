@@ -8,7 +8,7 @@
       aria-modal="true"
       aria-labelledby="forgot-modal-title"
     >
-      <div class="forgot-modal-icon">🔑</div>
+      <div class="icon-hero"><AppIcon name="key" /></div>
       <h3 id="forgot-modal-title" aria-level="2" class="modal-title">
         {{ $t('auth.forgotModal.title') }}
       </h3>
@@ -39,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { vDialog } from '@/directives/dialog'
 /** v-model：是否顯示 */
 const open = defineModel<boolean>({ required: true })
@@ -80,11 +81,6 @@ const open = defineModel<boolean>({ required: true })
   color: var(--text-secondary);
   font-size: 0.9rem;
   margin-bottom: 1.5rem;
-}
-
-.forgot-modal-icon {
-  font-size: 2.5rem;
-  margin-bottom: 0.75rem;
 }
 
 .modal-title {

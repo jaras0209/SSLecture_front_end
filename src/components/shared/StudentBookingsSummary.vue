@@ -20,8 +20,8 @@
             }}</span>
           </div>
           <div class="summary-meta">
-            <span>🕐 {{ tBookingTime(session) }}</span>
-            <span>🎤 {{ tLecturerTitle(session.lecturerTitle) }} {{ session.lecturerName }}</span>
+            <span>{{ tBookingTime(session) }}</span>
+            <span>{{ tLecturerTitle(session.lecturerTitle) }} {{ session.lecturerName }}</span>
             <span v-if="session.status !== 'cancelled'">
               {{ $t('teacher.drawer.bookings.attendance') }}：{{
                 $t(`student.attendance.${attendee.attendanceStatus}`)

@@ -9,7 +9,11 @@
     <ul class="pwd-rules-list">
       <template v-for="check in checks" :key="check.key">
         <li :class="['pwd-rule', { 'rule-ok': check.ok, 'rule-required': check.required }]">
-          {{ check.ok ? '✅' : '❌' }} {{ $t(`auth.passwordRules.${check.key}`) }}
+          <AppIcon
+            :name="check.ok ? 'done' : 'not-done'"
+            :label="$t(check.ok ? 'a11y.ruleMet' : 'a11y.ruleNotMet')"
+          />
+          {{ $t(`auth.passwordRules.${check.key}`) }}
         </li>
         <li v-if="check.required" class="pwd-rules-heading">
           {{ $t('auth.passwordRules.pickTwo') }}
@@ -24,6 +28,7 @@
  * 密碼強度條與規則清單：註冊與修改密碼共用，規則來自 usePasswordStrength，
  * 所以這裡顯示的就是送出時檢查的規則。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { toRef } from 'vue'
 import { usePasswordStrength } from '@/composables/usePasswordStrength'
 

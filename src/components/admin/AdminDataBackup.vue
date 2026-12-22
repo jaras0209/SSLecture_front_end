@@ -1,7 +1,9 @@
 <template>
   <section class="admin-section glass-panel mt-6" aria-labelledby="backup-title">
     <div class="section-header">
-      <h3 id="backup-title" aria-level="2">💾 {{ $t('admin.backup.title') }}</h3>
+      <h3 id="backup-title" aria-level="2">
+        <AppIcon name="backup" /> {{ $t('admin.backup.title') }}
+      </h3>
       <p class="section-desc">
         {{ backend ? $t('admin.backup.descBackend') : $t('admin.backup.desc') }}
       </p>
@@ -13,7 +15,7 @@
         {{ lastExport }}
       </p>
 
-      <p class="backup-caution">⚠️ {{ $t('admin.backup.caution') }}</p>
+      <p class="backup-caution"><AppIcon name="warning" /> {{ $t('admin.backup.caution') }}</p>
 
       <div class="backup-actions">
         <button id="btn-export-backup" type="button" class="btn btn-primary" @click="exportAll">
@@ -46,6 +48,7 @@
  * 還原會取代這台電腦上的所有資料，所以先說明檔案內容並請管理員確認；
  * 還原後登出並重新載入，讓畫面讀取還原後的資料。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'

@@ -2,7 +2,7 @@
   <section v-if="canReport" class="glass-panel stats-report-panel">
     <div class="stats-report-header">
       <div>
-        <h3 aria-level="2">{{ $t('teacher.stats.panelTitle') }}</h3>
+        <h3 aria-level="2"><AppIcon name="chart" /> {{ $t('teacher.stats.panelTitle') }}</h3>
         <p class="section-desc text-sm text-muted mt-1">{{ $t('teacher.stats.panelDesc') }}</p>
       </div>
       <select
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

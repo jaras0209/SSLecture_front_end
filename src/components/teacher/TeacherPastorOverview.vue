@@ -10,6 +10,7 @@
       <!-- Church Stats Header -->
       <section class="glass-panel pastor-stats-panel">
         <h3 aria-level="2">
+          <AppIcon name="church" />
           {{ $t('teacher.pastor.churchOverviewTitle', { church: authStore.currentUser?.church }) }}
         </h3>
         <div class="pastor-stats-grid mt-4">
@@ -30,15 +31,17 @@
 
       <!-- Caretaker Assignments Matching Panel -->
       <section class="glass-panel pastor-match-panel">
-        <h4 aria-level="3" class="mb-4">{{ $t('teacher.pastor.matchPanelTitle') }}</h4>
+        <h4 aria-level="3" class="mb-4">
+          <AppIcon name="link" /> {{ $t('teacher.pastor.matchPanelTitle') }}
+        </h4>
         <p class="section-desc mb-4 text-sm text-muted">
           {{ $t('teacher.pastor.matchPanelDesc') }}
         </p>
         <p v-if="genderMissingCount > 0" class="gender-missing-hint mb-4" role="status">
-          ⚠️ {{ $t('gender.missing', { n: genderMissingCount }) }}
+          <AppIcon name="warning" /> {{ $t('gender.missing', { n: genderMissingCount }) }}
         </p>
         <p v-if="mentorMismatchCount > 0" class="gender-missing-hint mb-4" role="status">
-          ⚠️ {{ $t('gender.mismatch', { n: mentorMismatchCount }) }}
+          <AppIcon name="warning" /> {{ $t('gender.mismatch', { n: mentorMismatchCount }) }}
         </p>
         <div
           class="table-container"
@@ -123,13 +126,12 @@
                   >
                     <option value="">{{ $t('teacher.pastor.noAssigned') }}</option>
                     <option v-for="t in mentorOptions(stdUsername)" :key="t" :value="t">
-                      {{ mentorMismatch(stdUsername, t) ? '⚠️ ' : '' }}
                       {{ authStore.usersDb[t]?.realName || t }}
                       {{
                         authStore.usersDb[t]?.displayName
                           ? `「${authStore.usersDb[t]?.displayName}」`
                           : ''
-                      }}
+                      }}{{ mentorMismatch(stdUsername, t) ? $t('gender.mismatchOption') : '' }}
                     </option>
                   </select>
                 </td>
@@ -193,7 +195,9 @@
 
       <!-- Teacher Management Overview Table -->
       <section class="glass-panel pastor-teacher-panel">
-        <h4 aria-level="3" class="mb-4">{{ $t('teacher.pastor.teacherOverviewTitle') }}</h4>
+        <h4 aria-level="3" class="mb-4">
+          <AppIcon name="teacher" /> {{ $t('teacher.pastor.teacherOverviewTitle') }}
+        </h4>
         <div
           class="table-container"
           tabindex="0"
@@ -257,7 +261,11 @@
                       class="badge badge-student mr-1"
                       :class="{ 'mentor-mismatch': mentorMismatch(s, teacher) }"
                       :title="mentorMismatch(s, teacher) ? $t('gender.mismatchMark') : `@${s}`"
-                      >{{ mentorMismatch(s, teacher) ? '⚠️' : '🎒' }}
+                      ><AppIcon
+                        v-if="mentorMismatch(s, teacher)"
+                        name="warning"
+                        :label="$t('gender.mismatchMark')"
+                      />
                       {{ authStore.usersDb[s]?.realName || s }}</span
                     >
                     <span
@@ -280,7 +288,9 @@
 
       <!-- Lecturer Stats -->
       <section class="glass-panel pastor-lecturer-panel">
-        <h4 aria-level="3" class="mb-4">{{ $t('teacher.pastor.lecturerStatsTitle') }}</h4>
+        <h4 aria-level="3" class="mb-4">
+          <AppIcon name="chart" /> {{ $t('teacher.pastor.lecturerStatsTitle') }}
+        </h4>
         <div
           class="table-container"
           tabindex="0"
@@ -302,7 +312,7 @@
             <tbody>
               <tr v-for="stat in pastorLecturerStats" :key="stat.lecturerName">
                 <td>
-                  <span class="student-name">🎤 {{ stat.lecturerName }}</span>
+                  <span class="student-name">{{ stat.lecturerName }}</span>
                 </td>
                 <td>
                   <span class="badge badge-teacher">{{
@@ -327,6 +337,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'

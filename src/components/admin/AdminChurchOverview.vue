@@ -1,7 +1,7 @@
 <template>
   <section class="church-overview-panel glass-panel mt-4">
     <div class="main-header">
-      <h3 aria-level="2">{{ $t('admin.churchOverview.title') }}</h3>
+      <h3 aria-level="2"><AppIcon name="church" /> {{ $t('admin.churchOverview.title') }}</h3>
       <span class="user-count-badge">{{
         $t('admin.churchOverview.count', { n: churchSummaries.length })
       }}</span>
@@ -16,7 +16,7 @@
       >
         <!-- Card Header -->
         <div class="church-card-header">
-          <div class="church-card-icon">⛪</div>
+          <div class="church-card-icon"><AppIcon name="church" /></div>
           <div class="church-card-title-block">
             <h4 aria-level="3" class="church-card-name">{{ summary.church }}</h4>
           </div>
@@ -41,6 +41,7 @@
           :class="{ active: expandedChurch === summary.church }"
           @click="toggleChurchExpand(summary.church)"
         >
+          <AppIcon :name="expandedChurch === summary.church ? 'chevron-up' : 'chevron-down'" />
           {{
             expandedChurch === summary.church
               ? $t('admin.churchOverview.collapse')
@@ -61,7 +62,7 @@
                 :key="tc"
                 class="church-chip chip-teacher"
                 :title="`@${tc}`"
-                >✍️ {{ authStore.usersDb[tc]?.realName || tc }}</span
+                >{{ authStore.usersDb[tc]?.realName || tc }}</span
               >
               <span v-if="getChurchTeacherList(summary.church).length === 0" class="chip-empty">{{
                 $t('admin.churchOverview.noTeachers')
@@ -79,7 +80,7 @@
                 :key="std"
                 class="church-chip chip-student"
                 :title="`@${std}`"
-                >🎒 {{ authStore.usersDb[std]?.realName || std }}</span
+                >{{ authStore.usersDb[std]?.realName || std }}</span
               >
               <span v-if="getChurchStudentList(summary.church).length === 0" class="chip-empty">{{
                 $t('admin.churchOverview.noStudents')
@@ -90,7 +91,7 @@
       </div>
 
       <div v-if="churchSummaries.length === 0" class="church-empty-state">
-        <div>🏛️</div>
+        <div class="icon-hero"><AppIcon name="church" /></div>
         <p>{{ $t('admin.churchOverview.empty') }}</p>
       </div>
     </div>
@@ -98,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
@@ -166,6 +168,7 @@ function getChurchTeacherList(church: string): string[] {
 }
 
 .church-card-icon {
+  color: var(--primary);
   font-size: 1.5rem;
   width: 40px;
   height: 40px;

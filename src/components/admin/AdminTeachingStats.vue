@@ -1,7 +1,7 @@
 <template>
   <section class="admin-stats-overview glass-panel mt-4">
     <div class="main-header">
-      <h3 aria-level="2">{{ $t('admin.statsOverview.title') }}</h3>
+      <h3 aria-level="2"><AppIcon name="chart" /> {{ $t('admin.statsOverview.title') }}</h3>
       <div class="stats-header-controls">
         <select
           v-model="adminStatsYear"
@@ -180,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore } from '@/stores/auth'

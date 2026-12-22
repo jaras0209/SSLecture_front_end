@@ -73,7 +73,7 @@
         :id="`${idPrefix}-mismatch`"
         class="pwd-mismatch"
       >
-        {{ $t('profile.pwdMismatch') }}
+        <AppIcon name="warning" /> {{ $t('profile.pwdMismatch') }}
       </p>
     </div>
 
@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 /**

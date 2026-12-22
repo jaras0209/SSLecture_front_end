@@ -236,6 +236,8 @@
 
   .navbar-link {
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     font-size: 0.95rem;
     white-space: nowrap;
   }
@@ -370,6 +372,40 @@ h6 {
   background: rgba(255, 255, 255, 0.9);
 }
 
+/* Icons (AppIcon.vue): sized with the text beside them and in its colour; a section title's icon
+   is in the site's blue */
+.app-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+}
+
+:is(h3, h4, h5, h6) > .app-icon {
+  color: var(--primary);
+  margin-right: 0.15em;
+}
+
+/* One icon in a soft circle: an empty panel, or a page that only says something */
+.icon-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--primary);
+}
+
+.icon-hero-warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -439,6 +475,7 @@ h6 {
 }
 
 .btn-sm {
+  gap: 0.4rem;
   padding: 0.4rem 1rem;
   font-size: 0.85rem;
 }
@@ -556,6 +593,7 @@ h6 {
 .badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-full);
   font-size: 0.75rem;

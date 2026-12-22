@@ -1,8 +1,6 @@
 <template>
   <div class="form-group" role="group" aria-labelledby="child-picker-title">
-    <span id="child-picker-title" class="form-label"
-      >👶 {{ $t('auth.register.bindChildren') }}</span
-    >
+    <span id="child-picker-title" class="form-label">{{ $t('auth.register.bindChildren') }}</span>
     <p id="child-picker-hint" class="child-hint">{{ $t('auth.register.childUsernameHint') }}</p>
     <div v-for="(_, i) in entries" :key="i" class="child-row">
       <input
@@ -25,7 +23,7 @@
         :aria-label="$t('auth.register.removeChild', { n: i + 1 })"
         @click="entries.splice(i, 1)"
       >
-        ✕
+        <AppIcon name="close" />
       </button>
     </div>
     <button
@@ -46,6 +44,7 @@
  * 是否為同教會的學員由送出時檢查：示範模式在 auth store（childrenError()），接上後端時由伺服器。
  * 用於帳號密碼註冊（RegisterForm）與社群登入的首次資料填寫（OnboardingView）。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_CHILDREN, USERNAME_MAX } from '@/utils/account'
 
 /** What has been typed, one entry per child (blank ones are ignored on submit) */

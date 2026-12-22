@@ -30,20 +30,20 @@
     <!-- Tab switches inside drawer -->
     <div class="drawer-tabs mt-4">
       <button class="drawer-tab-btn" @click="emit('open-notes', student)">
-        {{ $t('teacher.drawer.openNotesBtn') }}
+        <AppIcon name="records" /> {{ $t('teacher.drawer.openNotesBtn') }}
       </button>
       <button
         :class="['drawer-tab-btn', { active: activeDrawerTab === 'shining' }]"
         @click="activeDrawerTab = 'shining'"
       >
-        {{ $t('teacher.drawer.shiningAuditBtn') }}
+        <AppIcon name="sparkles" /> {{ $t('teacher.drawer.shiningAuditBtn') }}
       </button>
       <button
         id="drawer-tab-bookings"
         :class="['drawer-tab-btn', { active: activeDrawerTab === 'bookings' }]"
         @click="activeDrawerTab = 'bookings'"
       >
-        📅 {{ $t('teacher.drawer.bookings.tab') }}
+        <AppIcon name="calendar" /> {{ $t('teacher.drawer.bookings.tab') }}
       </button>
     </div>
 
@@ -52,16 +52,18 @@
       <div v-if="activeDrawerTab === 'shining'" class="shining-audit-panel">
         <div class="flex justify-between align-center mb-4">
           <h5 aria-level="3" class="section-title mb-0">
-            {{ $t('teacher.drawer.shiningAuditBtn') }}
+            <AppIcon name="sparkles" /> {{ $t('teacher.drawer.shiningAuditBtn') }}
           </h5>
           <button class="btn btn-primary btn-sm" @click="triggerPrint(student.username)">
-            {{ $t('teacher.drawer.printBtn') }}
+            <AppIcon name="print" /> {{ $t('teacher.drawer.printBtn') }}
           </button>
         </div>
 
         <!-- Read Only Basic Info -->
         <div class="basic-info-readonly-card mb-4">
-          <h6 aria-level="4">📋 {{ $t('teacher.studentList.studentInfo') }}</h6>
+          <h6 aria-level="4">
+            <AppIcon name="id-card" /> {{ $t('teacher.studentList.studentInfo') }}
+          </h6>
           <div class="readonly-grid mt-2">
             <div>
               <span>{{ $t('teacher.drawer.fieldName') }}：</span
@@ -92,7 +94,9 @@
 
         <!-- Read Only Checklist Statuses -->
         <div class="checklists-readonly-container mb-4">
-          <h6 aria-level="4">🌟 {{ $t('teacher.studentList.faithChallenge') }}</h6>
+          <h6 aria-level="4">
+            <AppIcon name="star" /> {{ $t('teacher.studentList.faithChallenge') }}
+          </h6>
           <div class="checklist-grid mt-2">
             <!-- Phase 1 -->
             <div class="checklist-ro-column">
@@ -106,7 +110,7 @@
                     { active: getShining(student.username).faithPhase1[key] }
                   ]"
                 >
-                  <span>{{ getShining(student.username).faithPhase1[key] ? '✅' : '❌' }}</span>
+                  <AppIcon v-bind="tick(getShining(student.username).faithPhase1[key])" />
                   <span class="text-ro">{{ label }}</span>
                 </div>
               </div>
@@ -125,11 +129,11 @@
                       }
                     ]"
                   >
-                    <span>{{
-                      coursesStore.isShiningChecked(student.username, 'faithPhase2', key)
-                        ? '✅'
-                        : '❌'
-                    }}</span>
+                    <AppIcon
+                      v-bind="
+                        tick(coursesStore.isShiningChecked(student.username, 'faithPhase2', key))
+                      "
+                    />
                     <span v-if="key === 'courses30'" class="text-ro">
                       {{
                         $t('teacher.studentList.completedCourses', {
@@ -157,9 +161,7 @@
                     { active: getShining(student.username).advancedChallenges[key] }
                   ]"
                 >
-                  <span>{{
-                    getShining(student.username).advancedChallenges[key] ? '✅' : '❌'
-                  }}</span>
+                  <AppIcon v-bind="tick(getShining(student.username).advancedChallenges[key])" />
                   <span v-if="key === 'custom'" class="text-ro">
                     {{ $t('teacher.studentList.customChallenge')
                     }}{{
@@ -177,10 +179,12 @@
         <div class="lectures-edit-section">
           <!-- Character Tables -->
           <div class="lecture-edit-group mb-4">
-            <h6 aria-level="4">📖 {{ $t('teacher.studentList.characterThemes') }}</h6>
+            <h6 aria-level="4">
+              <AppIcon name="book" /> {{ $t('teacher.studentList.characterThemes') }}
+            </h6>
             <div class="lecture-inputs-stack mt-2">
               <div v-for="theme in characterThemes" :key="theme" class="lecture-edit-row">
-                <div class="row-theme-name">✦ {{ theme }}</div>
+                <div class="row-theme-name">{{ theme }}</div>
 
                 <!-- Editable row for teachers/admins/pastors -->
                 <div v-if="authStore.currentUser?.role !== 'parent'" class="inputs-row">
@@ -229,10 +233,12 @@
 
           <!-- Coming of Age Tables -->
           <div class="lecture-edit-group mb-4">
-            <h6 aria-level="4">🎓 {{ $t('teacher.studentList.comingOfAgeThemes') }}</h6>
+            <h6 aria-level="4">
+              <AppIcon name="graduation" /> {{ $t('teacher.studentList.comingOfAgeThemes') }}
+            </h6>
             <div class="lecture-inputs-stack mt-2">
               <div v-for="theme in comingOfAgeThemes" :key="theme" class="lecture-edit-row">
-                <div class="row-theme-name">✦ {{ theme }}</div>
+                <div class="row-theme-name">{{ theme }}</div>
 
                 <!-- Editable row for teachers/admins/pastors -->
                 <div v-if="authStore.currentUser?.role !== 'parent'" class="inputs-row">
@@ -284,7 +290,7 @@
       <!-- Bookings (read-only), e.g. for a parent following their child -->
       <div v-else-if="activeDrawerTab === 'bookings'" class="bookings-panel">
         <h5 aria-level="3" class="section-title mb-2">
-          📅 {{ $t('teacher.drawer.bookings.title') }}
+          <AppIcon name="calendar" /> {{ $t('teacher.drawer.bookings.title') }}
         </h5>
         <StudentBookingsSummary :username="student.username" />
       </div>
@@ -294,12 +300,12 @@
   <!-- Empty state when no student selected -->
   <section v-else class="student-details-drawer empty-drawer glass-panel text-center no-print">
     <template v-if="authStore.currentUser?.role === 'parent'">
-      <div class="empty-illustration">👨‍👩‍👦📖</div>
+      <div class="icon-hero"><AppIcon name="book" /></div>
       <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitleParent') }}</h4>
       <p>{{ $t('teacher.drawer.emptyDescParent') }}</p>
     </template>
     <template v-else>
-      <div class="empty-illustration">👩‍🏫🎓</div>
+      <div class="icon-hero"><AppIcon name="records" /></div>
       <h4 aria-level="2">{{ $t('teacher.drawer.emptyTitle') }}</h4>
       <p>{{ $t('teacher.drawer.emptyDesc') }}</p>
     </template>
@@ -310,6 +316,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today } from '@/utils/recordRules'
@@ -352,6 +359,12 @@ const lectureForms = ref<Record<string, { speaker: string; date: string }>>({})
 
 const { characterThemes, comingOfAgeThemes, phase1Labels, phase2Labels, advancedLabels } =
   useShiningProject(() => props.student?.username)
+
+/** The tick (or empty circle) beside a faith indicator */
+const tick = (done: boolean) => ({
+  name: done ? ('done' as const) : ('not-done' as const),
+  label: t(done ? 'teacher.drawer.completed' : 'teacher.drawer.notCompleted')
+})
 
 // ── Watch Student Changes → Re-init forms ────────────────────────────────────
 
@@ -398,7 +411,7 @@ async function saveLectureRow(username: string, type: 'character' | 'comingOfAge
     toast(result.message, 'error') // e.g. a date in the future; the row keeps what was typed
     return
   }
-  toast(`✓ ${theme} ${t('teacher.drawer.saveLectureBtn')}！`)
+  toast(`${theme} ${t('teacher.drawer.saveLectureBtn')}！`)
 }
 
 function triggerPrint(_username: string) {
@@ -466,11 +479,6 @@ watch(
   max-height: 520px;
   overflow-y: auto;
   padding-right: 0.5rem;
-}
-
-.empty-illustration {
-  font-size: 4rem;
-  margin-bottom: 1.5rem;
 }
 
 /* SHINING AUDIT VIEW STYLES */
@@ -632,6 +640,10 @@ watch(
 .ro-check-row.active {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+.ro-check-row.active .app-icon {
+  color: var(--secondary);
 }
 
 .ro-check-row .text-ro {

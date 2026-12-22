@@ -1,11 +1,11 @@
 <template>
   <section class="lecture-schedule glass-panel">
-    <h2 class="section-title">🎤 {{ $t('teacher.lecture.title') }}</h2>
+    <h2 class="section-title"><AppIcon name="mic" /> {{ $t('teacher.lecture.title') }}</h2>
     <p class="text-muted text-sm mt-1">{{ $t('teacher.lecture.intro') }}</p>
 
     <p v-if="lectures.length === 0" class="empty-note mt-4">{{ $t('teacher.lecture.empty') }}</p>
     <p v-if="awaitingAttendance.length" class="due-banner mt-4" role="status">
-      📝 {{ $t('teacher.lecture.dueBanner', { n: awaitingAttendance.length }) }}
+      {{ $t('teacher.lecture.dueBanner', { n: awaitingAttendance.length }) }}
     </p>
 
     <template v-for="part in parts" :key="part.key">
@@ -87,6 +87,7 @@
  * （合併規則見 useMyLectures）。講師看得到全部學員（不分男女），並可記錄出席；
  * 預約本身仍由安排的教師管理。時間已過、尚未記錄出席的課會標示出來。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'

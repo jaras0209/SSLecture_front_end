@@ -45,13 +45,13 @@
                 :class="['filter-btn', { active: notesFilter === 'all' }]"
                 @click="notesFilter = 'all'"
               >
-                📚 {{ $t('profile.course.all') }} ({{ student.records.length }})
+                {{ $t('profile.course.all') }} ({{ student.records.length }})
               </button>
               <button
                 :class="['filter-btn', { active: notesFilter === 'completed' }]"
                 @click="notesFilter = 'completed'"
               >
-                ✅ {{ $t('teacher.drawer.completed') }} ({{
+                {{ $t('teacher.drawer.completed') }} ({{
                   student.records.filter((r) => r.completed).length
                 }})
               </button>
@@ -59,7 +59,7 @@
                 :class="['filter-btn', { active: notesFilter === 'incomplete' }]"
                 @click="notesFilter = 'incomplete'"
               >
-                ⏳ {{ $t('teacher.drawer.notCompleted') }} ({{
+                {{ $t('teacher.drawer.notCompleted') }} ({{
                   student.records.filter((r) => !r.completed).length
                 }})
               </button>
@@ -77,7 +77,7 @@
           <!-- Records List -->
           <div class="notes-dialog-body">
             <div v-if="filteredRecords.length === 0" class="notes-empty-state">
-              <div class="notes-empty-icon">💭</div>
+              <div class="icon-hero"><AppIcon name="records" /></div>
               <p>{{ $t('teacher.notes.noRecord') }}</p>
             </div>
             <div
@@ -92,7 +92,7 @@
               <!-- Card Header -->
               <div class="notes-record-header">
                 <div class="notes-record-title-row">
-                  <span class="notes-record-index">📖</span>
+                  <span class="notes-record-index"><AppIcon name="book" /></span>
                   <h5 aria-level="3" class="notes-record-title">{{ record.courseTitle }}</h5>
                 </div>
                 <span
@@ -110,11 +110,11 @@
               <!-- Meta Info -->
               <div class="notes-record-meta">
                 <span class="meta-chip"
-                  >🎤
+                  ><AppIcon name="mic" />
                   {{ tLecturerLabel(record.lecturer) || $t('student.course.noLecturerFull') }}</span
                 >
                 <span v-if="record.listenedAt" class="meta-chip"
-                  >📅 {{ tDateTime(record.listenedAt) }}</span
+                  ><AppIcon name="calendar" /> {{ tDateTime(record.listenedAt) }}</span
                 >
                 <span v-if="record.lastUpdated" class="meta-chip"
                   >{{ $t('teacher.notes.lastUpdated') }}{{ tDateTime(record.lastUpdated) }}</span
@@ -128,7 +128,7 @@
                   <div class="notes-text-body">{{ record.notes }}</div>
                 </div>
                 <div v-else class="notes-empty-note">
-                  <span>🌟 {{ $t('teacher.notes.noRecord') }}</span>
+                  <span>{{ $t('teacher.notes.noRecord') }}</span>
                 </div>
               </div>
 
@@ -137,7 +137,9 @@
                 v-if="feedbackOf(record.courseId).length || (record.notes && canSendFeedback)"
                 class="notes-feedback-area"
               >
-                <p class="feedback-label">💬 {{ $t('teacher.notes.feedbackTitle') }}</p>
+                <p class="feedback-label">
+                  <AppIcon name="reply" /> {{ $t('teacher.notes.feedbackTitle') }}
+                </p>
                 <ul v-if="feedbackOf(record.courseId).length" class="feedback-list">
                   <li v-for="fb in feedbackOf(record.courseId)" :key="fb.id" class="feedback-item">
                     <span class="feedback-meta"
@@ -173,6 +175,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
 import { ref, computed } from 'vue'
@@ -454,11 +457,6 @@ async function onSendFeedback(courseId: string) {
   padding: 3rem;
   color: #556377;
   gap: 0.5rem;
-}
-
-.notes-empty-icon {
-  font-size: 2.5rem;
-  opacity: 0.5;
 }
 
 /* Individual record card */

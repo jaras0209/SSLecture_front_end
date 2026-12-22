@@ -2,7 +2,7 @@
   <section :class="['glass-panel church-bookings-panel', { 'mt-4': allChurches }]">
     <!-- Its own section on the admin page; part of the church overview for a pastor -->
     <component :is="allChurches ? 'h3' : 'h4'" :aria-level="allChurches ? 2 : 3" class="mb-2">
-      {{ $t('teacher.churchBookings.title') }}
+      <AppIcon name="calendar" /> {{ $t('teacher.churchBookings.title') }}
     </component>
     <p class="section-desc mb-4 text-sm text-muted">
       {{ allChurches ? $t('teacher.churchBookings.descAll') : $t('teacher.churchBookings.desc') }}
@@ -79,7 +79,7 @@
                 :title="$t(`student.attendance.${a.attendanceStatus}`)"
               >
                 {{ authStore.displayNameOf(a.studentUsername) }}
-                <span aria-hidden="true">{{ attendanceIcon(a.attendanceStatus) }}</span>
+                <AppIcon :name="a.attendanceStatus" />
                 <span class="sr-only">{{ $t(`student.attendance.${a.attendanceStatus}`) }}</span>
               </span>
             </td>
@@ -110,12 +110,13 @@
  * - 牧者：傳入 church，只看自己教會
  * - 管理員（SS 中央）：不傳 church，看全部教會，可再選一間教會
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore, CHURCHES } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
-import type { AttendanceStatus, BookingSession, BookingStatus } from '@/stores/bookings'
+import type { BookingSession, BookingStatus } from '@/stores/bookings'
 
 const props = defineProps<{ church?: string }>()
 
@@ -163,10 +164,6 @@ const filters = computed(() => [
 const shown = computed(() =>
   filter.value === 'all' ? rows.value : rows.value.filter((r) => r.session.status === filter.value)
 )
-
-function attendanceIcon(status: AttendanceStatus): string {
-  return status === 'attended' ? '✅' : status === 'absent' ? '❌' : '📩'
-}
 </script>
 
 <style scoped>

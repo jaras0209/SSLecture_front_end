@@ -1,6 +1,6 @@
 <template>
   <section class="admin-sidebar glass-panel">
-    <h3 aria-level="2">➕ {{ $t('admin.createUser.title') }}</h3>
+    <h3 aria-level="2"><AppIcon name="user-add" /> {{ $t('admin.createUser.title') }}</h3>
     <p class="section-desc mb-4">{{ $t('admin.createUser.desc') }}</p>
 
     <form class="create-form" @submit.prevent="createUser">
@@ -52,11 +52,11 @@
       <div class="form-group">
         <label class="form-label" for="new-role">{{ $t('admin.createUser.role') }}</label>
         <select id="new-role" v-model="newUser.role" class="form-input select-input">
-          <option value="student">🎒 {{ $t('admin.roles.student') }}</option>
-          <option value="teacher">👨‍🏫 {{ $t('admin.roles.teacher') }}</option>
-          <option value="parent">👨‍👩‍👦 {{ $t('admin.roles.parent') }}</option>
-          <option value="pastor">⛪ {{ $t('admin.roles.pastor') }}</option>
-          <option value="admin">👑 {{ $t('admin.roles.admin') }}</option>
+          <option value="student">{{ $t('admin.roles.student') }}</option>
+          <option value="teacher">{{ $t('admin.roles.teacher') }}</option>
+          <option value="parent">{{ $t('admin.roles.parent') }}</option>
+          <option value="pastor">{{ $t('admin.roles.pastor') }}</option>
+          <option value="admin">{{ $t('admin.roles.admin') }}</option>
         </select>
       </div>
 
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref, reactive } from 'vue'

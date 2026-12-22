@@ -90,7 +90,7 @@ describe('AdminDashboard', () => {
     const { wrapper } = mountAdmin()
     expect(wrapper.find('.page-title').text()).toBe(t('admin.header.title'))
     expect(wrapper.text()).toContain(t('admin.header.desc', { name: '總管' }))
-    expect(wrapper.text()).toContain('🕐')
+    expect(wrapper.text()).toContain(t('admin.header.lastLogin', { time: '' }).trim())
 
     const body = new DOMWrapper(document.body)
     await wrapper.find('.admin-avatar-wrap').trigger('keydown', { key: 'Enter' })
@@ -127,10 +127,7 @@ describe('AdminDashboard', () => {
 
     await card(CHURCH).find('.church-card-btn').trigger('click')
     const detail = card(CHURCH).find('.church-card-detail')
-    expect(detail.findAll('.chip-teacher').map((c) => c.text())).toEqual([
-      '✍️ teacher',
-      '✍️ 林老師'
-    ])
+    expect(detail.findAll('.chip-teacher').map((c) => c.text())).toEqual(['teacher', '林老師'])
     expect(detail.findAll('.chip-student').length).toBe(1)
 
     // one church open at a time; pressing again closes it

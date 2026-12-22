@@ -30,6 +30,7 @@
   opacity: 0.8;
 }
 .teacher-role-badge {
+  color: var(--primary);
   position: absolute;
   bottom: -3px;
   right: -3px;

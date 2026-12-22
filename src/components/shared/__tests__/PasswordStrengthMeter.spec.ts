@@ -18,9 +18,7 @@ describe('PasswordStrengthMeter', () => {
 
   it('lists the rules as they are checked: 6 characters, then any two of four', () => {
     const { wrapper } = mountMeter('x')
-    const lines = wrapper
-      .findAll('.pwd-rules-list li')
-      .map((li) => li.text().replace(/^[✅❌]\s*/u, ''))
+    const lines = wrapper.findAll('.pwd-rules-list li').map((li) => li.text())
     expect(lines).toEqual([
       t('auth.passwordRules.minLength'),
       t('auth.passwordRules.pickTwo'),

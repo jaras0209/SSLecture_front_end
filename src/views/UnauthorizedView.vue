@@ -1,7 +1,7 @@
 <template>
   <div class="unauthorized-container text-center">
     <div class="glass-panel unauthorized-card">
-      <div class="emoji-illustration">🔒😅</div>
+      <div class="icon-hero"><AppIcon name="lock" /></div>
       <h1 class="title">{{ $t('unauthorized.title') }}</h1>
       <p class="subtitle">{{ $t('unauthorized.subtitle') }}</p>
       <p class="helper-text">{{ $t('unauthorized.helper') }}</p>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -53,12 +54,6 @@ function handleLogout() {
   background: rgba(255, 255, 255, 0.9);
 }
 
-.emoji-illustration {
-  font-size: 5rem;
-  margin-bottom: 1.5rem;
-  animation: bounce 2s 3; /* a few times, then still */
-}
-
 .title {
   font-size: 2.2rem;
   color: var(--danger);
@@ -82,15 +77,5 @@ function handleLogout() {
   display: flex;
   gap: 1rem;
   justify-content: center;
-}
-
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
 }
 </style>

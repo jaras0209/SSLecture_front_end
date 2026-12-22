@@ -28,7 +28,7 @@ const block = (wrapper: Wrapper, i: 0 | 1) => wrapper.findAll('.theme-manage-blo
 const themes = (wrapper: Wrapper, i: 0 | 1) =>
   block(wrapper, i)
     .findAll('.theme-item > span')
-    .map((s) => s.text().replace('✦ ', ''))
+    .map((s) => s.text())
 const button = (wrapper: Wrapper, text: string) =>
   wrapper.findAll('button').filter((b) => b.text().includes(text))
 

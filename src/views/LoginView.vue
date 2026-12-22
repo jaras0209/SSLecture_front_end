@@ -5,19 +5,19 @@
         <LanguageSwitcher />
       </div>
       <div class="brand-header text-center">
-        <span class="logo-orb">✨</span>
+        <span class="logo-orb"><AppIcon name="sparkles" /></span>
         <h1 class="brand-title">Shining Star</h1>
         <p class="brand-tagline">{{ $t('auth.tagline') }}</p>
       </div>
 
       <!-- Signed out after being idle too long (utils/session.ts) -->
       <p v-if="signedOutNote" class="alert-box info signed-out-note" role="status">
-        🔒 {{ signedOutNote }}
+        <AppIcon name="lock" /> {{ signedOutNote }}
       </p>
 
       <!-- Social sign-in that failed sends people back here with ?error= -->
       <p v-if="signInError" class="alert-box error login-error" role="alert">
-        ⚠️ {{ signInError }}
+        <AppIcon name="warning" /> {{ signInError }}
       </p>
 
       <!-- Tab Buttons -->
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, reactive, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -147,10 +148,15 @@ function fillDemo(username: string, password: string) {
 }
 
 .logo-orb {
+  color: var(--warning);
   font-size: 2.5rem;
   display: inline-block;
   margin-bottom: 0.5rem;
   animation: spin-pulse 3s 2 linear; /* twice, then still */
+}
+
+.logo-orb .app-icon {
+  fill: currentColor;
 }
 
 .brand-title {

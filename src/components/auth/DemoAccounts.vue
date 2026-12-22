@@ -1,6 +1,6 @@
 <template>
   <div class="demo-helper">
-    <p class="demo-title">💡 {{ t('title') }}</p>
+    <p class="demo-title">{{ t('title') }}</p>
     <div class="demo-chips">
       <button v-for="role in ROLES" :key="role" type="button" class="demo-chip" @click="fill(role)">
         {{ t(`chips.${role}`) }}

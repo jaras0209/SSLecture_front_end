@@ -73,9 +73,9 @@ describe('StudentDashboard', () => {
     expect(wrapper.find('.page-title').text()).toBe(t('student.header.hello', { name: '小明' }))
     const labels = wrapper.findAll('.assigned-teacher-label').map((l) => l.text())
     expect(labels).toEqual([
-      `🛡️ ${t('student.header.teacher')}teacher`,
-      `⛪ ${t('student.header.pastor')}pastor`,
-      `👨‍👩‍👦 ${t('student.header.parent')}parent、mom`
+      `${t('student.header.teacher')}teacher`,
+      `${t('student.header.pastor')}pastor`,
+      `${t('student.header.parent')}parent、mom`
     ])
     expect(wrapper.find('.no-teacher-hint').exists()).toBe(false)
   })

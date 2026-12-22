@@ -326,7 +326,7 @@ describe('admin pages with the backend', () => {
     })
     const resetButton = row(wrapper, 'student')
       .findAll('button')
-      .find((b) => b.text().includes('🔑'))!
+      .find((b) => b.classes('reset-pwd-btn'))!
     await resetButton.trigger('click')
     resolveConfirm(true)
     await flushPromises()

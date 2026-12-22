@@ -20,14 +20,15 @@
             referrerpolicy="no-referrer"
             @error="useFallbackAvatar"
           />
-          <span class="avatar-edit-hint">✏️</span>
-          <div class="role-badge-overlay">{{ roleBadge }}</div>
+          <span class="avatar-edit-hint"><AppIcon name="edit" /></span>
+          <div class="role-badge-overlay">
+            <AppIcon :name="roleIcon(authStore.currentUser?.role)" />
+          </div>
         </div>
         <div>
           <h1 class="page-title">{{ $t('student.header.hello', { name: displayName }) }}</h1>
           <p class="motivation-text">{{ motivationText }}</p>
           <p v-if="authStore.currentUser?.lastLoginAt" class="last-login-hint">
-            🕐
             {{
               $t('student.header.lastLogin', {
                 time: tDateTime(authStore.currentUser?.lastLoginAt)
@@ -36,19 +37,19 @@
           </p>
           <div class="flex flex-wrap gap-2 mt-2">
             <span v-if="assignedTeacher" class="assigned-teacher-label"
-              >🛡️ {{ $t('student.header.teacher') }}<strong>{{ assignedTeacher }}</strong></span
+              >{{ $t('student.header.teacher') }}<strong>{{ assignedTeacher }}</strong></span
             >
             <span
               v-if="assignedPastor"
               class="assigned-teacher-label"
               style="background: rgba(139, 92, 246, 0.08); color: var(--info)"
-              >⛪ {{ $t('student.header.pastor') }}<strong>{{ assignedPastor }}</strong></span
+              >{{ $t('student.header.pastor') }}<strong>{{ assignedPastor }}</strong></span
             >
             <span
               v-if="assignedParent"
               class="assigned-teacher-label"
               style="background: rgba(59, 130, 246, 0.08); color: var(--primary)"
-              >👨‍👩‍👦 {{ $t('student.header.parent') }}<strong>{{ assignedParent }}</strong></span
+              >{{ $t('student.header.parent') }}<strong>{{ assignedParent }}</strong></span
             >
             <span
               v-if="!assignedTeacher && !assignedPastor && !assignedParent"
@@ -77,7 +78,7 @@
           @keydown.enter.prevent="showProfileDialog = true"
           @keydown.space.prevent="showProfileDialog = true"
         >
-          <span class="summary-num" style="font-size: 1.4rem">⚙️</span>
+          <span class="summary-num" style="font-size: 1.4rem"><AppIcon name="settings" /></span>
           <span class="summary-label">{{ $t('student.header.profileCard') }}</span>
         </div>
       </div>
@@ -96,7 +97,7 @@
         :class="['main-tab-btn', { active: activeDashboardTab === 'sermons' }]"
         @click="activeDashboardTab = 'sermons'"
       >
-        {{ $t('student.tabs.sermons') }}
+        <AppIcon name="book" /> {{ $t('student.tabs.sermons') }}
         <template v-if="coursesWithNewReplies > 0">
           <span class="booking-badge" aria-hidden="true">{{ coursesWithNewReplies }}</span>
           <span class="sr-only">{{
@@ -112,7 +113,7 @@
         :class="['main-tab-btn', { active: activeDashboardTab === 'shining' }]"
         @click="activeDashboardTab = 'shining'"
       >
-        {{ $t('student.tabs.shining') }}
+        <AppIcon name="sparkles" /> {{ $t('student.tabs.shining') }}
       </button>
       <button
         id="tab-my-bookings"
@@ -122,7 +123,7 @@
         :class="['main-tab-btn', { active: activeDashboardTab === 'bookings' }]"
         @click="activeDashboardTab = 'bookings'"
       >
-        {{ $t('student.tabs.bookings') }}
+        <AppIcon name="calendar" /> {{ $t('student.tabs.bookings') }}
         <span v-if="upcomingBookingsCount > 0" class="booking-badge">{{
           upcomingBookingsCount
         }}</span>
@@ -189,6 +190,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
@@ -296,16 +298,6 @@ const displayName = computed(() => {
   const u = authStore.currentUser
   return u?.displayName || u?.username || ''
 })
-
-// Role badge emoji for avatar overlay
-const badgeMap: Record<string, string> = {
-  student: '🎒',
-  teacher: '👨‍🏫',
-  pastor: '⛪',
-  parent: '👨‍👩‍👦',
-  admin: '👑'
-}
-const roleBadge = computed(() => badgeMap[authStore.currentUser?.role || ''] || '👤')
 
 // Motivational text based on progress percentage
 const motivationText = computed(() => {

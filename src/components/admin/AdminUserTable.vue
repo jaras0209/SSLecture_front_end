@@ -1,7 +1,7 @@
 <template>
   <section class="admin-main glass-panel">
     <div class="main-header">
-      <h3 aria-level="2">👥 {{ $t('admin.userList.title') }}</h3>
+      <h3 aria-level="2"><AppIcon name="users" /> {{ $t('admin.userList.title') }}</h3>
       <span class="user-count-badge">{{
         $t('admin.userList.count', { n: usersList.length })
       }}</span>
@@ -54,11 +54,11 @@
                 :disabled="user.username === authStore.currentUser?.username"
                 @change="updateUserRole(user.username, user.role)"
               >
-                <option value="student">🎒 {{ $t('admin.roles.student') }}</option>
-                <option value="teacher">👨‍🏫 {{ $t('admin.roles.teacher') }}</option>
-                <option value="parent">👨‍👩‍👦 {{ $t('admin.roles.parent') }}</option>
-                <option value="pastor">⛪ {{ $t('admin.roles.pastor') }}</option>
-                <option value="admin">👑 {{ $t('admin.roles.admin') }}</option>
+                <option value="student">{{ $t('admin.roles.student') }}</option>
+                <option value="teacher">{{ $t('admin.roles.teacher') }}</option>
+                <option value="parent">{{ $t('admin.roles.parent') }}</option>
+                <option value="pastor">{{ $t('admin.roles.pastor') }}</option>
+                <option value="admin">{{ $t('admin.roles.admin') }}</option>
               </select>
               <GenderSelect
                 v-if="authStore.hasGender(user.username)"
@@ -105,7 +105,7 @@
                 :aria-label="$t('a11y.resetPasswordFor', { username: user.username })"
                 @click="resetUserPassword(user.username)"
               >
-                🔑
+                <AppIcon name="key" />
               </button>
             </td>
             <td :data-label="$t('admin.userList.colDelete')">
@@ -115,7 +115,7 @@
                 :aria-label="$t('a11y.deleteUser', { username: user.username })"
                 @click="deleteUser(user.username)"
               >
-                🗑️
+                <AppIcon name="trash" />
               </button>
             </td>
           </tr>
@@ -147,7 +147,7 @@
         }}</output>
         <div class="reset-result-actions mt-4">
           <button type="button" class="btn btn-outline" @click="copyTempPassword">
-            📋 {{ $t('admin.userList.resetDialog.copy') }}
+            <AppIcon name="copy" /> {{ $t('admin.userList.resetDialog.copy') }}
           </button>
           <button type="button" class="btn btn-primary" autofocus @click="resetResult = null">
             {{ $t('admin.userList.resetDialog.done') }}
@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { useAccountCleanup, type ReleaseSummary } from '@/composables/useAccountCleanup'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
 import { computed, ref } from 'vue'
@@ -415,13 +416,15 @@ function getAvatarClass(role: UserRole) {
   background: transparent;
   border: none;
   cursor: pointer;
+  color: var(--text-secondary);
   font-size: 1.1rem;
-  padding: 0.25rem;
+  padding: 0.5rem;
   border-radius: var(--radius-sm);
   transition: background var(--transition-fast);
 }
 
 .reset-pwd-btn:hover:not(:disabled) {
+  color: #92400e;
   background-color: #fef3c7;
 }
 
@@ -434,13 +437,15 @@ function getAvatarClass(role: UserRole) {
   background: transparent;
   border: none;
   cursor: pointer;
+  color: var(--text-secondary);
   font-size: 1.1rem;
-  padding: 0.25rem;
+  padding: 0.5rem;
   border-radius: var(--radius-sm);
   transition: background var(--transition-fast);
 }
 
 .delete-btn:hover:not(:disabled) {
+  color: var(--danger-hover);
   background-color: #fee2e2;
 }
 

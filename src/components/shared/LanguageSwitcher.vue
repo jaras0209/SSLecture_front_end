@@ -17,7 +17,7 @@
       lang="zh-TW"
       @click="handleSelect('zh-TW')"
     >
-      <span aria-hidden="true">🌐</span> 繁中
+      <AppIcon name="globe" /> 繁中
     </button>
 
     <!-- EN option -->
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '@/i18n'

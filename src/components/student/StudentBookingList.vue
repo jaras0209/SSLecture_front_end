@@ -2,7 +2,9 @@
   <div class="dashboard-body no-print">
     <section class="glass-panel student-bookings-panel">
       <div class="panel-header-row">
-        <h3 aria-level="2" class="section-title">{{ $t('student.course.bookingsTitle') }}</h3>
+        <h3 aria-level="2" class="section-title">
+          <AppIcon name="calendar" /> {{ $t('student.course.bookingsTitle') }}
+        </h3>
       </div>
 
       <!-- Upcoming -->
@@ -62,7 +64,7 @@
             >
               <div class="sbc-prep-title">{{ $t('student.course.prepTitle') }}</div>
               <div v-if="item.session.prep.scriptures.length" class="sbc-prep-row">
-                <strong>📜 {{ $t('student.course.scriptures') }}：</strong>
+                <strong>{{ $t('student.course.scriptures') }}：</strong>
                 <span
                   v-for="(s, i) in item.session.prep.scriptures"
                   :key="i"
@@ -71,25 +73,27 @@
                 >
               </div>
               <div v-if="item.session.prep.readingNotes" class="sbc-prep-row">
-                <strong>📝 {{ $t('student.course.readingNotes') }}：</strong
+                <strong>{{ $t('student.course.readingNotes') }}：</strong
                 >{{ item.session.prep.readingNotes }}
               </div>
               <div v-if="item.session.prep.materials" class="sbc-prep-row">
-                <strong>📎 {{ $t('student.course.materials') }}：</strong
+                <strong>{{ $t('student.course.materials') }}：</strong
                 >{{ item.session.prep.materials }}
               </div>
             </div>
           </div>
 
           <div v-if="studentUpcomingSessions.length === 0" class="empty-booking-hint">
-            {{ $t('student.course.noUpcoming') }} 🎉
+            {{ $t('student.course.noUpcoming') }}
           </div>
         </div>
       </div>
 
       <!-- History -->
       <div class="booking-section mt-5">
-        <h4 aria-level="3" class="booking-section-title">📁 {{ $t('student.course.noPast') }}</h4>
+        <h4 aria-level="3" class="booking-section-title">
+          {{ $t('student.course.noPast') }}
+        </h4>
         <div class="booking-list">
           <div
             v-for="item in studentPastSessions"
@@ -118,14 +122,14 @@
                 class="btn btn-sm btn-outline"
                 @click="emit('open-feedback', item)"
               >
-                ✍️ {{ $t('student.attendance.writeFeedback') }}
+                <AppIcon name="edit" /> {{ $t('student.attendance.writeFeedback') }}
               </button>
               <button
                 v-else-if="item.session.status === 'completed' && item.attendee.studentFeedback"
                 class="btn btn-sm btn-ghost"
                 @click="emit('open-feedback', item)"
               >
-                📝 {{ $t('student.attendance.viewFeedback') }}
+                {{ $t('student.attendance.viewFeedback') }}
               </button>
             </div>
 
@@ -149,13 +153,13 @@
 
             <!-- Teacher feedback (if any) -->
             <div v-if="item.attendee.teacherFeedback" class="sbc-teacher-feedback mt-2">
-              <strong>💬 {{ $t('student.attendance.teacherFeedback') }}：</strong
+              <strong>{{ $t('student.attendance.teacherFeedback') }}：</strong
               >{{ item.attendee.teacherFeedback }}
             </div>
 
             <!-- My reflection -->
             <div v-if="item.attendee.studentFeedback" class="sbc-my-feedback mt-2">
-              <strong>✍️ {{ $t('student.attendance.myFeedback') }}：</strong
+              <strong>{{ $t('student.attendance.myFeedback') }}：</strong
               >{{ item.attendee.studentFeedback }}
             </div>
           </div>
@@ -170,6 +174,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'

@@ -5,7 +5,7 @@
     aria-labelledby="recent-bindings-title"
   >
     <h2 id="recent-bindings-title" class="recent-bindings-title">
-      👪 {{ $t('teacher.recentBindings.title') }}
+      <AppIcon name="link" /> {{ $t('teacher.recentBindings.title') }}
     </h2>
     <p class="recent-bindings-intro">
       {{
@@ -37,6 +37,7 @@
  * 這裡讓輔導教師（自己輔導的學員）與牧者（負責的教會）在 14 天內看到，確認是不是本人的家長；不是的話由牧者解除綁定。
  * 沒有新的綁定、或載入失敗時不顯示（只是提醒，不影響其他功能）。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useI18nHelper } from '@/composables/useI18nHelper'

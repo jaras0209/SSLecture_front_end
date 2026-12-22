@@ -263,8 +263,8 @@ test.describe('student', () => {
 test.describe('teacher', () => {
   test('adds a lecturer through the modal', async ({ page, openWith }) => {
     await openWith('teacher', { superstart_user: users.teacher })
-    await page.getByRole('button', { name: '⚙️ 講師管理 / 系統設定' }).click()
-    await page.getByRole('button', { name: '➕ 新增講師' }).click()
+    await page.getByRole('button', { name: '講師管理 / 系統設定' }).click()
+    await page.getByRole('button', { name: '新增講師' }).click()
 
     await page.click('#btn-save-lecturer') // empty name is rejected
     await expect(page.locator('.lecturer-modal-card')).toBeVisible()

@@ -3,9 +3,9 @@
   <div class="shining-dashboard-body no-print">
     <!-- Toolbar with export -->
     <div class="shining-toolbar mb-4">
-      <h3 aria-level="2">{{ $t('student.shining.pageTitle') }}</h3>
+      <h3 aria-level="2"><AppIcon name="sparkles" /> {{ $t('student.shining.pageTitle') }}</h3>
       <button class="btn btn-primary btn-sm" @click="triggerPrint">
-        {{ $t('student.shining.exportBtn') }}
+        <AppIcon name="print" /> {{ $t('student.shining.exportBtn') }}
       </button>
     </div>
 
@@ -15,11 +15,10 @@
         <!-- Basic Info Form -->
         <div class="glass-panel shining-card-basic">
           <h4 aria-level="3" class="shining-card-title">
-            {{ $t('student.shining.basicInfoTitle') }}
+            <AppIcon name="id-card" /> {{ $t('student.shining.basicInfoTitle') }}
           </h4>
           <div class="basic-info-fields mt-4">
             <div class="form-group-inline">
-              <span class="info-dot">✦</span>
               <label for="shining-name" class="info-lbl">{{
                 $t('student.shining.fieldName')
               }}</label>
@@ -33,7 +32,6 @@
               />
             </div>
             <div class="form-group-inline">
-              <span class="info-dot">✦</span>
               <label for="shining-birthday" class="info-lbl">{{
                 $t('student.shining.fieldBirthday')
               }}</label>
@@ -47,7 +45,6 @@
               />
             </div>
             <div class="form-group-inline">
-              <span class="info-dot">✦</span>
               <label for="shining-church" class="info-lbl">{{
                 $t('student.shining.fieldChurch')
               }}</label>
@@ -61,7 +58,6 @@
               />
             </div>
             <div class="form-group-inline">
-              <span class="info-dot">✦</span>
               <label for="shining-school" class="info-lbl">{{
                 $t('student.shining.fieldSchool')
               }}</label>
@@ -88,7 +84,9 @@
 
         <!-- Phase 1 Checklist -->
         <div class="glass-panel checklist-card">
-          <h4 aria-level="3" class="shining-card-title">{{ $t('student.shining.phase1Title') }}</h4>
+          <h4 aria-level="3" class="shining-card-title">
+            <AppIcon name="star" /> {{ $t('student.shining.phase1Title') }}
+          </h4>
           <!-- The only save button on the page is for the details above: say the ticks need none -->
           <p class="table-sub-lbl">{{ $t('student.shining.autoSaveHint') }}</p>
           <div class="checklist-items mt-4">
@@ -111,7 +109,9 @@
       <div class="shining-row-cols mt-4">
         <!-- Phase 2 Checklist -->
         <div class="glass-panel checklist-card">
-          <h4 aria-level="3" class="shining-card-title">{{ $t('student.shining.phase2Title') }}</h4>
+          <h4 aria-level="3" class="shining-card-title">
+            <AppIcon name="flame" /> {{ $t('student.shining.phase2Title') }}
+          </h4>
           <div class="checklist-items mt-4">
             <template v-for="(label, key) in phase2Labels" :key="key">
               <label
@@ -142,7 +142,7 @@
         <!-- Advanced Challenges Checklist -->
         <div class="glass-panel checklist-card">
           <h4 aria-level="3" class="shining-card-title">
-            {{ $t('student.shining.advancedTitle') }}
+            <AppIcon name="trophy" /> {{ $t('student.shining.advancedTitle') }}
           </h4>
           <div class="checklist-items mt-4">
             <label v-for="(label, key) in advancedLabels" :key="key" class="check-item-row">
@@ -177,7 +177,7 @@
         <div class="glass-panel table-card">
           <div class="table-card-header">
             <h4 aria-level="3" class="shining-card-title">
-              {{ $t('student.shining.characterTitle') }}
+              <AppIcon name="book" /> {{ $t('student.shining.characterTitle') }}
             </h4>
             <p class="table-sub-lbl">{{ $t('student.shining.characterSubtitle') }}</p>
           </div>
@@ -191,7 +191,7 @@
             </thead>
             <tbody>
               <tr v-for="(theme, index) in characterThemes" :key="index">
-                <td class="theme-title-cell">✦ {{ theme }}</td>
+                <td class="theme-title-cell">{{ theme }}</td>
                 <!-- Nothing recorded yet: say so once, across both columns -->
                 <td
                   v-if="
@@ -225,7 +225,7 @@
         <div class="glass-panel table-card mt-4">
           <div class="table-card-header">
             <h4 aria-level="3" class="shining-card-title">
-              {{ $t('student.shining.comingOfAgeTitle') }}
+              <AppIcon name="graduation" /> {{ $t('student.shining.comingOfAgeTitle') }}
             </h4>
             <p class="table-sub-lbl">{{ $t('student.shining.comingOfAgeSubtitle') }}</p>
           </div>
@@ -239,7 +239,7 @@
             </thead>
             <tbody>
               <tr v-for="(theme, index) in comingOfAgeThemes" :key="index">
-                <td class="theme-title-cell">✦ {{ theme }}</td>
+                <td class="theme-title-cell">{{ theme }}</td>
                 <!-- Nothing recorded yet: say so once, across both columns -->
                 <td
                   v-if="
@@ -273,7 +273,7 @@
       <!-- Signature boxes preview in UI -->
       <div class="glass-panel signatures-card mt-4">
         <h4 aria-level="3" class="shining-card-title">
-          {{ $t('student.shining.signaturesTitle') }}
+          <AppIcon name="signature" /> {{ $t('student.shining.signaturesTitle') }}
         </h4>
         <div class="signature-box-preview-container mt-4">
           <div class="sig-box-preview">
@@ -296,6 +296,7 @@
   <StudentShiningPrint />
 </template>
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today, EARLIEST_BIRTHDAY } from '@/utils/recordRules'
@@ -447,11 +448,6 @@ function triggerPrint() {
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.85rem;
-}
-
-.info-dot {
-  color: var(--warning);
-  font-weight: 700;
 }
 
 .info-lbl {

@@ -1,7 +1,7 @@
 <template>
   <div class="change-pwd-wrapper">
     <div class="glass-panel change-pwd-card">
-      <div class="change-pwd-icon" aria-hidden="true">🔐</div>
+      <div class="icon-hero" aria-hidden="true"><AppIcon name="key" /></div>
       <h1 class="change-pwd-title">{{ $t('changePassword.title') }}</h1>
       <p class="change-pwd-desc">{{ $t('changePassword.desc') }}</p>
 
@@ -22,6 +22,7 @@
  * 強制修改密碼：管理員建立帳號或重設密碼後，使用者下次登入必須先換掉這組
  * 別人知道的密碼，才能使用系統（路由守衛會把其他頁面導到這裡）。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -57,11 +58,6 @@ function signOut() {
   width: 100%;
   padding: 2.25rem;
   border-radius: var(--radius-lg);
-}
-
-.change-pwd-icon {
-  font-size: 2.4rem;
-  text-align: center;
 }
 
 .change-pwd-title {

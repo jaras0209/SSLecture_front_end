@@ -63,8 +63,8 @@ describe('TeacherStudentDrawer', () => {
     )
     const rows = wrapper.findAll('.ro-check-row')
     expect(rows[0].classes()).toContain('active')
-    expect(rows[0].text()).toContain('✅')
-    expect(rows[1].text()).toContain('❌')
+    expect(rows[0].find('.app-icon').attributes('data-icon')).toBe('done')
+    expect(rows[1].find('.app-icon').attributes('data-icon')).toBe('not-done')
   })
 
   it('prefills and saves a lecture row', async () => {

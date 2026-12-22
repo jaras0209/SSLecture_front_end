@@ -2,7 +2,9 @@
   <div class="dashboard-body no-print">
     <!-- Admin Church Selector -->
     <div v-if="isAdmin" class="glass-panel p-6 mb-4" style="padding: 1.75rem">
-      <h4 aria-level="3" class="mb-2">{{ $t('teacher.settings.churchSwitchTitle') }}</h4>
+      <h4 aria-level="3" class="mb-2">
+        <AppIcon name="church" /> {{ $t('teacher.settings.churchSwitchTitle') }}
+      </h4>
       <select
         v-model="church"
         class="form-input select-input"
@@ -16,14 +18,16 @@
 
     <!-- Section 1: Themes Management -->
     <section class="glass-panel p-6" style="padding: 1.75rem">
-      <h3 aria-level="2" class="mb-4">{{ $t('teacher.settings.themeEditorTitle') }}</h3>
+      <h3 aria-level="2" class="mb-4">
+        <AppIcon name="list" /> {{ $t('teacher.settings.themeEditorTitle') }}
+      </h3>
 
       <!-- Character Themes -->
       <div class="theme-manage-block mb-4 pt-4">
         <h5 aria-level="3">{{ $t('teacher.settings.characterThemesTitle') }}</h5>
         <ul class="theme-list mt-2">
           <li v-for="theme in characterThemes" :key="theme" class="theme-item">
-            <span>✦ {{ theme }}</span>
+            <span>{{ theme }}</span>
             <div class="theme-item-actions">
               <button
                 class="btn btn-secondary btn-sm"
@@ -66,7 +70,7 @@
         <h5 aria-level="3">{{ $t('teacher.settings.comingOfAgeThemesTitle') }}</h5>
         <ul class="theme-list mt-2">
           <li v-for="theme in comingOfAgeThemes" :key="theme" class="theme-item">
-            <span>✦ {{ theme }}</span>
+            <span>{{ theme }}</span>
             <div class="theme-item-actions">
               <button
                 class="btn btn-secondary btn-sm"
@@ -108,9 +112,11 @@
     <!-- Section 2: Lecturers Management -->
     <section class="glass-panel p-6" style="padding: 1.75rem">
       <div class="flex justify-between align-center mb-4">
-        <h3 aria-level="2" class="mb-0">{{ $t('teacher.settings.lecturerDbTitle') }}</h3>
+        <h3 aria-level="2" class="mb-0">
+          <AppIcon name="mic" /> {{ $t('teacher.settings.lecturerDbTitle') }}
+        </h3>
         <button class="btn btn-primary btn-sm" @click="emit('open-add-lecturer')">
-          {{ $t('teacher.settings.addLecturer') }}
+          <AppIcon name="plus" /> {{ $t('teacher.settings.addLecturer') }}
         </button>
       </div>
 
@@ -124,7 +130,7 @@
               </h5>
               <div class="lec-link-tags mt-1">
                 <span v-if="lec.linkedUsername" class="lec-linked-badge">
-                  🔗 @{{ lec.linkedUsername }}
+                  <AppIcon name="link" /> @{{ lec.linkedUsername }}
                 </span>
                 <span v-else class="lec-custom-badge">
                   {{ $t('teacher.settings.externalLecturer') }}
@@ -214,6 +220,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
 import { ref, computed } from 'vue'

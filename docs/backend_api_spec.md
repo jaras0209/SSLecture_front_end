@@ -1921,7 +1921,7 @@ GET /bookings/sessions?studentUsername={username}
 回傳該學員所有 BookingAttendee 對應的 Session，並 join attendee 出席資料。
 
 **權限**：學員本人；綁定的家長；看得到這位學員的教師、同教會牧者、`admin`（唯讀）。
-家長在孩子的資料抽屜「📅 預約」分頁看到即將到來與過去的預約、出席與取消原因（前端 `StudentBookingsSummary.vue`）。
+家長在孩子的資料抽屜「預約」分頁看到即將到來與過去的預約、出席與取消原因（前端 `StudentBookingsSummary.vue`）。
 
 ---
 

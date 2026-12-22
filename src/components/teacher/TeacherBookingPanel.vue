@@ -2,9 +2,11 @@
   <div class="dashboard-body no-print">
     <section class="glass-panel bookings-panel">
       <div class="panel-header-row">
-        <h3 aria-level="2" class="section-title">{{ $t('teacher.booking.title') }}</h3>
+        <h3 aria-level="2" class="section-title">
+          <AppIcon name="calendar" /> {{ $t('teacher.booking.title') }}
+        </h3>
         <button id="btn-create-booking" class="btn btn-primary" @click="openCreateBooking">
-          {{ $t('teacher.booking.createBtn') }}
+          <AppIcon name="plus" /> {{ $t('teacher.booking.createBtn') }}
         </button>
       </div>
 
@@ -93,9 +95,11 @@
               :class="['att-chip', `att-${att.attendanceStatus}`]"
             >
               {{ authStore.displayNameOf(att.studentUsername) }}
-              <span :title="attendanceLabel(att.attendanceStatus)">{{
-                attendanceIcon(att.attendanceStatus)
-              }}</span>
+              <span :title="attendanceLabel(att.attendanceStatus)"
+                ><AppIcon
+                  :name="att.attendanceStatus"
+                  :label="attendanceLabel(att.attendanceStatus)"
+              /></span>
             </span>
             <span v-if="attendeesOf(session.id).hidden > 0" class="hidden-attendees-note">
               {{ $t('gender.hiddenAttendees', { n: attendeesOf(session.id).hidden }) }}
@@ -119,7 +123,7 @@
               @keydown.space.prevent="togglePrepExpand(session.id)"
             >
               <span class="prep-toggle-label">{{ $t('teacher.booking.prepTitle') }}</span>
-              <span>{{ expandedPreps.has(session.id) ? '▲' : '▼' }}</span>
+              <AppIcon :name="expandedPreps.has(session.id) ? 'chevron-up' : 'chevron-down'" />
             </div>
             <div v-if="expandedPreps.has(session.id)" class="prep-body mt-1">
               <div v-if="session.prep.scriptures.length" class="prep-section">
@@ -270,6 +274,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { nowLocal } from '@/utils/bookingRules'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -442,10 +447,6 @@ function attendanceLabel(status: string): string {
     absent: t('student.attendance.absent')
   }
   return map[status] || status
-}
-
-function attendanceIcon(status: string): string {
-  return status === 'attended' ? '✅' : status === 'absent' ? '❌' : '📩'
 }
 
 /** Expose pending count so parent can show badge */

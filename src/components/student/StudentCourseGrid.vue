@@ -2,7 +2,7 @@
   <!-- Course Section -->
   <section class="courses-section">
     <div class="section-title-row">
-      <h3 aria-level="2">📖 {{ $t('profile.student.courseTitle') }}</h3>
+      <h3 aria-level="2"><AppIcon name="book" /> {{ $t('profile.student.courseTitle') }}</h3>
       <div class="filter-tabs">
         <button
           v-for="tab in filterTabs"
@@ -42,7 +42,7 @@
               : $t('profile.course.topicBadge')
           }}</span>
           <span v-if="completed" class="completed-check"
-            >✓ {{ $t('student.motivation.done') }}</span
+            ><AppIcon name="check" /> {{ $t('student.motivation.done') }}</span
           >
         </div>
         <div class="card-content">
@@ -54,6 +54,7 @@
             <!-- Listen count badge -->
             <span class="badge" :class="completed ? 'badge-teacher' : 'badge-student'">
               <template v-if="sessionCount > 0">
+                <AppIcon name="headphones" />
                 {{ $t('student.course.listenCount', { n: sessionCount }) }}
               </template>
               <template v-else>
@@ -62,7 +63,7 @@
             </span>
             <!-- Replies from caretakers not seen yet -->
             <span v-if="unreadReplies > 0" class="badge badge-new-reply">
-              💬 {{ $t('student.course.newReplies', { n: unreadReplies }) }}
+              <AppIcon name="reply" /> {{ $t('student.course.newReplies', { n: unreadReplies }) }}
             </span>
             <!-- Show latest session lecturer -->
             <span
@@ -70,7 +71,7 @@
               class="lecturer-tag text-xs text-muted mt-1"
               style="display: block"
             >
-              🎤 {{ $t('student.course.lecturerLabel') }}：{{
+              <AppIcon name="mic" /> {{ $t('student.course.lecturerLabel') }}：{{
                 latestLecturer || $t('student.course.noLecturer')
               }}
             </span>
@@ -82,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'

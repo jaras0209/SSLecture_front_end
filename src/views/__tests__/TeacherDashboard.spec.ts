@@ -65,9 +65,9 @@ describe('TeacherDashboard', () => {
   it('gives a teacher the care, settings and bookings tabs', async () => {
     const { wrapper } = await mountAs('teacher')
     expect(tabTexts(wrapper)).toEqual([
-      `👨‍🏫 ${t('teacher.tabs.careTeacher')}`,
-      `⚙️ ${t('teacher.tabs.settings')}`,
-      `📅 ${t('teacher.tabs.bookings')}`
+      `${t('teacher.tabs.careTeacher')}`,
+      `${t('teacher.tabs.settings')}`,
+      `${t('teacher.tabs.bookings')}`
     ])
     expect(wrapper.find('.page-title').text()).toBe(t('teacher.header.teacherTitle'))
   })
@@ -75,9 +75,9 @@ describe('TeacherDashboard', () => {
   it('gives a pastor the church overview instead of bookings', async () => {
     const { wrapper } = await mountAs('pastor')
     expect(tabTexts(wrapper)).toEqual([
-      `⛪ ${t('teacher.tabs.carePastor')}`,
-      `⛪ ${t('teacher.tabs.pastorOverview')}`,
-      `⚙️ ${t('teacher.tabs.settings')}`
+      `${t('teacher.tabs.carePastor')}`,
+      `${t('teacher.tabs.pastorOverview')}`,
+      `${t('teacher.tabs.settings')}`
     ])
     expect(wrapper.find('.page-title').text()).toBe(t('teacher.header.pastorTitle'))
 

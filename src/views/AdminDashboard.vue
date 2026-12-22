@@ -20,7 +20,7 @@
             referrerpolicy="no-referrer"
             @error="useFallbackAvatar"
           />
-          <span class="admin-role-badge">👑</span>
+          <span class="admin-role-badge"><AppIcon name="admin" /></span>
         </div>
         <div>
           <h1 class="page-title">{{ $t('admin.header.title') }}</h1>
@@ -29,7 +29,6 @@
             v-if="authStore.currentUser?.lastLoginAt"
             style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px"
           >
-            🕐
             {{
               $t('admin.header.lastLogin', { time: tDateTime(authStore.currentUser?.lastLoginAt) })
             }}
@@ -40,7 +39,7 @@
 
     <!-- Remind to back up: the data lives only in this browser (utils/backup.ts) -->
     <div v-if="backupReminder" class="backup-reminder glass-panel" role="status">
-      <p>💾 {{ backupReminder }}</p>
+      <p><AppIcon name="backup" /> {{ backupReminder }}</p>
       <div class="backup-reminder-actions">
         <button type="button" class="btn btn-primary btn-sm" @click="goToBackup">
           {{ $t('admin.backup.remind.goto') }}
@@ -70,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
@@ -219,6 +219,7 @@ function reloadWithRestoredData() {
   opacity: 0.8;
 }
 .admin-role-badge {
+  color: var(--primary);
   position: absolute;
   bottom: -3px;
   right: -3px;

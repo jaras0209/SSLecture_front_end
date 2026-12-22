@@ -11,7 +11,7 @@
           referrerpolicy="no-referrer"
           @error="useFallbackAvatar"
         />
-        <div v-else class="user-avatar-placeholder">👤</div>
+        <div v-else class="user-avatar-placeholder"><AppIcon name="user" /></div>
 
         <h1 class="onboarding-title">{{ $t('onboarding.title') }}</h1>
         <p class="onboarding-greeting">
@@ -29,7 +29,7 @@
         <!-- 教會選擇（必填） -->
         <div class="form-group">
           <label class="form-label" for="ob-church">
-            ⛪ {{ $t('onboarding.church') }}
+            {{ $t('onboarding.church') }}
             <span class="field-required">*</span>
           </label>
           <select id="ob-church" v-model="selectedChurch" class="form-input select-input" required>
@@ -43,7 +43,7 @@
         <!-- 自訂 username（可選） -->
         <div class="form-group">
           <label class="form-label" for="ob-username">
-            👤 {{ $t('onboarding.username') }}
+            {{ $t('onboarding.username') }}
             <span class="field-hint-inline">{{ $t('onboarding.usernameHint') }}</span>
           </label>
           <input
@@ -60,7 +60,7 @@
         <!-- 邀請碼（可選，升級角色） -->
         <div class="form-group">
           <label class="form-label" for="ob-invite-code">
-            🎫 {{ $t('onboarding.inviteCode') }}
+            {{ $t('onboarding.inviteCode') }}
             <span class="field-hint-inline">{{ $t('onboarding.inviteCodeHint') }}</span>
           </label>
           <div class="invite-code-wrap">
@@ -84,7 +84,7 @@
           </div>
           <!-- 邀請碼有效時顯示角色與教會資訊 -->
           <div v-if="inviteCodeStatus === 'valid' && validatedInvite" class="invite-info">
-            🎉
+            <AppIcon name="done" />
             <i18n-t keypath="onboarding.inviteRoleInfo">
               <template #role
                 ><strong>{{ getRoleLabel(validatedInvite.role) }}</strong></template
@@ -113,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'

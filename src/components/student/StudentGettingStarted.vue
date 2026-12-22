@@ -2,7 +2,7 @@
   <!-- For a student who has not recorded any lecture yet: what this page is for, in three steps -->
   <section v-if="shown" class="getting-started glass-panel" aria-labelledby="getting-started-title">
     <div class="getting-started-head">
-      <h2 id="getting-started-title">👋 {{ $t('student.guide.title') }}</h2>
+      <h2 id="getting-started-title">{{ $t('student.guide.title') }}</h2>
       <button
         type="button"
         class="btn btn-secondary btn-sm"

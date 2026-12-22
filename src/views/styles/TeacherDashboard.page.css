@@ -185,6 +185,7 @@
   padding-left: 0.5rem;
   display: flex;
   align-items: center;
+  gap: 0.35rem;
 }
 :where(body:has(.teacher-dashboard)) .text-xs {
   font-size: 0.75rem;

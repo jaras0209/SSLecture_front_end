@@ -93,7 +93,7 @@
                 :placeholder="$t('common.scripturePlaceholder')"
               />
               <button class="btn btn-sm btn-danger" @click="form.prep.scriptures.splice(i, 1)">
-                ✕
+                <AppIcon name="close" />
               </button>
             </div>
             <button
@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { nowLocal } from '@/utils/bookingRules'

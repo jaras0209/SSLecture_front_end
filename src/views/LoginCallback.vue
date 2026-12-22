@@ -10,7 +10,7 @@
 
       <!-- 錯誤狀態 -->
       <div v-else-if="status === 'error'" class="callback-error">
-        <div class="error-icon">⚠️</div>
+        <div class="icon-hero icon-hero-warning"><AppIcon name="warning" /></div>
         <h1 class="callback-title page-title">{{ $t('callback.errorTitle') }}</h1>
         <p class="callback-desc">{{ errorMessage }}</p>
         <p class="callback-countdown">{{ $t('callback.countdown', { n: countdown }) }}</p>
@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -147,11 +148,6 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-}
-
-.error-icon {
-  font-size: 3rem;
-  line-height: 1;
 }
 
 .callback-countdown {

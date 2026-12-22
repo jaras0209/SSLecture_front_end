@@ -1,7 +1,9 @@
 <template>
   <section v-if="backend" class="admin-section glass-panel mt-6" aria-labelledby="audit-log-title">
     <div class="section-header">
-      <h3 id="audit-log-title" aria-level="2">{{ $t('admin.auditLog.title') }}</h3>
+      <h3 id="audit-log-title" aria-level="2">
+        <AppIcon name="history" /> {{ $t('admin.auditLog.title') }}
+      </h3>
       <p class="section-desc">{{ $t('admin.auditLog.desc') }}</p>
     </div>
 
@@ -96,6 +98,7 @@
  * 誰在什麼時候對誰做了什麼。可依操作、帳號（執行者或受影響的帳號）篩選，新的在前，一次載入 50 筆。
  * 示範模式沒有這些紀錄，不顯示。
  */
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'

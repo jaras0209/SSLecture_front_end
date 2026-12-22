@@ -93,14 +93,18 @@
       <span id="reg-role-title" class="form-label">{{ $t('auth.register.role') }}</span>
       <div v-if="validatedInvite" class="locked-field-display">
         {{ roleLabel(validatedInvite.role) }}
-        <span class="locked-badge">{{ $t('auth.register.inviteLockedBadge') }}</span>
+        <span class="locked-badge"
+          ><AppIcon name="lock" /> {{ $t('auth.register.inviteLockedBadge') }}</span
+        >
       </div>
       <div
         v-else-if="backend && inviteCodeInput.trim() && inviteCodeStatus !== 'invalid'"
         class="locked-field-display"
       >
         {{ $t('auth.register.roleFromInvite') }}
-        <span class="locked-badge">{{ $t('auth.register.inviteLockedBadge') }}</span>
+        <span class="locked-badge"
+          ><AppIcon name="lock" /> {{ $t('auth.register.inviteLockedBadge') }}</span
+        >
       </div>
       <div v-else class="locked-field-display student-only">
         {{ $t('auth.register.studentRole') }}
@@ -111,7 +115,7 @@
     <!-- Invite code: only teachers, pastors, parents and admins have one; students skip it -->
     <div class="form-group">
       <label class="form-label" for="reg-invite-code">
-        🎫 {{ $t('auth.register.inviteCode') }}
+        {{ $t('auth.register.inviteCode') }}
         <span class="field-hint-inline">{{ $t('auth.register.inviteCodeHint') }}</span>
       </label>
       <div class="invite-code-wrap">
@@ -137,7 +141,7 @@
       <div v-if="validatedInvite" class="invite-info-row">
         <span class="invite-tag role-tag">{{ roleLabel(validatedInvite.role) }}</span>
         <span v-if="validatedInvite.church" class="invite-tag church-tag"
-          >⛪ {{ validatedInvite.church }}</span
+          ><AppIcon name="church" /> {{ validatedInvite.church }}</span
         >
         <span class="invite-expiry">{{
           $t('auth.register.inviteExpiry', { date: tDate(validatedInvite.expiresAt) })
@@ -159,10 +163,12 @@
 
     <!-- Church: locked by invite (or selectable for student without invite) -->
     <div v-if="!validatedInvite || validatedInvite.role !== 'admin'" class="form-group">
-      <label class="form-label" for="reg-church">⛪ {{ $t('auth.register.church') }}</label>
+      <label class="form-label" for="reg-church">{{ $t('auth.register.church') }}</label>
       <div v-if="validatedInvite && validatedInvite.church" class="locked-field-display">
         {{ validatedInvite.church }}
-        <span class="locked-badge">{{ $t('auth.register.churchLockedBadge') }}</span>
+        <span class="locked-badge"
+          ><AppIcon name="lock" /> {{ $t('auth.register.churchLockedBadge') }}</span
+        >
       </div>
       <select
         v-else
@@ -187,6 +193,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref, reactive, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
