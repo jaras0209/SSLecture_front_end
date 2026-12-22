@@ -68,7 +68,10 @@ describe('LoginView', () => {
     const forgot = wrapper.findAll('button').find((b) => b.classes('forgot-pwd-link'))!
     await forgot.trigger('click')
     await flushPromises()
-    expect(body.find('[role="dialog"]').exists()).toBe(true)
+    const dialog = body.find('[role="dialog"]')
+    // only an admin can reset a password, and it becomes a temporary one, not a fixed default
+    expect(dialog.text()).toContain('臨時密碼')
+    expect(dialog.text()).not.toMatch(/輔導教師|預設密碼/)
     wrapper.unmount()
   })
 

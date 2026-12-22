@@ -124,10 +124,10 @@
     "forgotModal": {
       "title": "Forgot Password",
       "desc1": "Account management is handled by the SS Central admin of your church.",
-      "desc2": "Please contact your mentor teacher or SS Central to request a password reset.",
-      "step1": "Contact your mentor teacher or SS Central admin",
-      "step2": "Admin will reset your password to the default in the backend",
-      "step3": "After logging in with the default password, go to Change Password to set a new one",
+      "desc2": "Please contact SS Central, and an admin will reset your password.",
+      "step1": "Contact an SS Central admin and give them your username",
+      "step2": "The admin resets your password and gives you a temporary one",
+      "step3": "Log in with the temporary password, then set a new one when asked",
       "understood": "Got it"
     }
   },
