@@ -401,6 +401,7 @@
       "unmanage": "Remove",
       "manage": "Add to Care",
       "emptyList": "No students in list!",
+      "awaitingReply": "{n} to answer",
       "youManage": "You mentor",
       "managedBy": "Mentored by {name}",
       "noManager": "No mentor",

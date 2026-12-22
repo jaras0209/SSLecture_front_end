@@ -3,13 +3,14 @@
  * @description The courses store's replies to students' notes (心得回覆) and what each
  * student has seen of them.
  */
-import type { Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import type { CourseFeedback, CourseFeedbackDb } from '@/types/courses'
 import { createId } from '@/utils/id'
 import { nowIso } from '@/utils/datetime'
 import { MAX_LENGTH } from '@/utils/limits'
 import { translate as t } from '@/i18n'
 import { ApiError } from '@/utils/api'
+import { usesBackend } from '@/utils/backendMode'
 import {
   fetchFeedbackOverview,
   fetchStudentFeedback,
@@ -32,6 +33,12 @@ export function createCourseFeedback({
   feedbackDb: Ref<CourseFeedbackDb>
   feedbackSeenDb: Ref<Record<string, Record<string, string>>>
 }) {
+  /**
+   * Whether every student's replies are here. Until then a note without a reply may well have
+   * one, so nothing should be called unanswered. Always true in the demo.
+   */
+  const feedbackOverviewReady = ref(!usesBackend())
+
   /** Replies to `student`'s notes on `courseId`, oldest first */
   function getFeedback(student: string, courseId: string): CourseFeedback[] {
     return feedbackDb.value[student]?.[courseId] ?? []
@@ -100,8 +107,10 @@ export function createCourseFeedback({
 
   /** The replies of every student this person may see (teacher, pastor and parent pages) */
   async function loadFeedbackOverview(): Promise<Result> {
+    feedbackOverviewReady.value = false
     try {
       feedbackDb.value = await fetchFeedbackOverview()
+      feedbackOverviewReady.value = true
       return { success: true, message: '' }
     } catch (err) {
       return failed(err)
@@ -147,6 +156,7 @@ export function createCourseFeedback({
   }
 
   return {
+    feedbackOverviewReady,
     loadFeedback,
     loadFeedbackOverview,
     addFeedbackOnServer,

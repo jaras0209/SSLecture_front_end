@@ -109,6 +109,9 @@
                   <span v-if="student.realName" class="student-id-tag"
                     >@{{ student.username }}</span
                   >
+                  <span v-if="awaitingOf(student)" class="badge badge-awaiting">
+                    {{ $t('teacher.studentList.awaitingReply', { n: awaitingOf(student) }) }}
+                  </span>
                 </div>
               </div>
             </td>
@@ -193,6 +196,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { isCaretakerRole } from '@/types/courses'
 import { useStudentList } from '@/composables/useStudentList'
+import { useAwaitingReply } from '@/composables/useAwaitingReply'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -247,6 +251,7 @@ watch(
 // ── Students Data (via shared composable) ─────────────────────────────────────
 
 const { studentsList } = useStudentList()
+const { awaitingOf } = useAwaitingReply()
 const myStudentsCount = computed(() => {
   const currentUserRole = authStore.currentUser?.role
   const currentUsername = authStore.currentUser?.username
@@ -278,9 +283,17 @@ const filteredStudents = computed(() => {
     })
   }
 
-  return list.filter((student) =>
-    student.username.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
+  const query = searchQuery.value.trim().toLowerCase()
+  if (query) {
+    list = list.filter((student) =>
+      [student.realName, authStore.usersDb[student.username]?.displayName, student.username].some(
+        (name) => name?.toLowerCase().includes(query)
+      )
+    )
+  }
+
+  // Students whose notes wait for a reply come first; otherwise the order stays
+  return [...list].sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))
 })
 
 /** A teacher looking at "my students" with none yet, while the church has students they can see */
@@ -359,6 +372,12 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   font-weight: 700;
   color: var(--text-primary);
 }
+/* The English text may wrap, or the table no longer fits beside the drawer */
+.badge-awaiting:lang(en) {
+  flex-shrink: 1;
+  white-space: normal;
+}
+
 .table-progress {
   display: flex;
   align-items: center;

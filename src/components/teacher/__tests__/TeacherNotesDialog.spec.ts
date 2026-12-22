@@ -66,6 +66,9 @@ describe('TeacherNotesDialog', () => {
     const { wrapper } = open()
     const titles = () => $$('.notes-record-title').map((h) => h.text())
     const filter = (i: number) => $$('.filter-btns button')[i].trigger('click')
+    // opens on the courses with notes
+    expect(titles()).toEqual(['課程 c1'])
+    await filter(0) // all
     expect(titles()).toHaveLength(4)
 
     await filter(1) // completed
@@ -111,6 +114,35 @@ describe('TeacherNotesDialog', () => {
     const { wrapper } = open({ student: { ...student, records: [old] } })
     expect($('.notes-text-box').text()).toBe('舊的心得')
     expect($('.feedback-input-row').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('opens on every course when the student has written nothing yet', async () => {
+    const quiet = { ...student, records: [record('c2', true), record('c3', false)] }
+    const { wrapper } = open({ student: quiet })
+    expect($$('.notes-record-title')).toHaveLength(2)
+
+    // reopened for someone with notes: on the notes again
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.setProps({ modelValue: true, student })
+    expect($$('.notes-record-title')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it("does not carry a draft reply over to another student's course", async () => {
+    const { wrapper } = open()
+    await $('.notes-feedback-area input').setValue('寫給小明的')
+    await wrapper.setProps({ student: { ...student, username: 'other', realName: '小華' } })
+    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('')
+    wrapper.unmount()
+  })
+
+  it('marks the course until its notes are answered', async () => {
+    const { wrapper } = open()
+    expect($('.badge-awaiting').text()).toBe(t('teacher.studentList.awaitingReply', { n: 1 }))
+    useCoursesStore().addFeedback('student', 'c1', 'teacher', '寫得很好')
+    await wrapper.vm.$nextTick()
+    expect($('.badge-awaiting').exists()).toBe(false)
     wrapper.unmount()
   })
 

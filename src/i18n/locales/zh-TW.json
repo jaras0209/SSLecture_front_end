@@ -401,6 +401,7 @@
       "unmanage": "取消管理",
       "manage": "加入管理",
       "emptyList": "目前列表沒有學員喔！",
+      "awaitingReply": "{n} 篇待回覆",
       "youManage": "您負責輔導",
       "managedBy": "由 {name} 輔導",
       "noManager": "無管理輔導",

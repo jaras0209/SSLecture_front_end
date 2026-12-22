@@ -612,6 +612,15 @@ h6 {
   color: #15803d;
 }
 
+/* A student's notes that nobody has answered yet */
+.badge-awaiting {
+  align-self: flex-start;
+  flex-shrink: 0;
+  background: #fef3c7;
+  color: #92400e;
+  white-space: nowrap;
+}
+
 .badge-admin {
   background-color: #f3e8ff;
   color: #6b21a8;

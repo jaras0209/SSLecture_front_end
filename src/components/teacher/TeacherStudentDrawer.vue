@@ -31,6 +31,12 @@
     <div class="drawer-tabs mt-4">
       <button class="drawer-tab-btn" @click="emit('open-notes', student)">
         <AppIcon name="records" /> {{ $t('teacher.drawer.openNotesBtn') }}
+        <span v-if="awaitingOf(student)" class="badge badge-awaiting">
+          <span aria-hidden="true">{{ awaitingOf(student) }}</span>
+          <span class="sr-only">{{
+            $t('teacher.studentList.awaitingReply', { n: awaitingOf(student) })
+          }}</span>
+        </span>
       </button>
       <button
         :class="['drawer-tab-btn', { active: activeDrawerTab === 'shining' }]"
@@ -329,6 +335,7 @@ const { t } = useI18n()
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { StudentProgressSummary } from './TeacherStudentList.vue'
+import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { useShiningProject } from '@/composables/useShiningProject'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import StudentBookingsSummary from '@/components/shared/StudentBookingsSummary.vue'
@@ -349,6 +356,7 @@ const emit = defineEmits<{
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
+const { awaitingOf } = useAwaitingReply()
 
 // ── Drawer State ──────────────────────────────────────────────────────────────
 

@@ -71,7 +71,7 @@ test.describe('listening records with the backend', () => {
     await signIn(other, 'teacher', DEMO_PASSWORD)
     await other.locator('.students-list-panel .tab-btn').last().click() // all students
     const row = other.locator('.students-table tr', { hasText: student })
-    await expect(row).toContainText('1')
+    await expect(row).toContainText('1 篇待回覆')
     await row.locator('.btn-secondary').click()
     await other.locator('.drawer-tab-btn').first().click()
     const listens = other.locator('.notes-text-box')

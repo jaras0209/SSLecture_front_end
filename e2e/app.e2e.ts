@@ -327,10 +327,9 @@ test.describe('teacher', () => {
       }
     })
     await page.getByRole('button', { name: /全體學員名冊/ }).click()
-    await page
-      .locator('.students-table tbody tr', { hasText: 'student' })
-      .locator('.btn-secondary')
-      .click()
+    const row = page.locator('.students-table tbody tr', { hasText: 'student' })
+    await expect(row).toContainText('2 篇待回覆')
+    await row.locator('.btn-secondary').click()
     await page.locator('.drawer-tab-btn').first().click()
     // every listen, newest first, not only the latest
     const listens = page.locator('.notes-text-box')
@@ -345,6 +344,7 @@ test.describe('teacher', () => {
     await expect(page.locator('.feedback-item').first()).toContainText('寫得很好，繼續加油')
 
     await page.keyboard.press('Escape')
+    await expect(row).not.toContainText('待回覆')
     await page.getByRole('button', { name: /登出/ }).click()
     await page.fill('#login-username', 'student')
     await page.fill('#login-password', '123456')

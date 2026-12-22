@@ -96,6 +96,16 @@
                   <h5 aria-level="3" class="notes-record-title">{{ record.courseTitle }}</h5>
                 </div>
                 <span
+                  v-if="canSendFeedback && awaitingOn(student.username, record)"
+                  class="badge badge-awaiting"
+                >
+                  {{
+                    $t('teacher.studentList.awaitingReply', {
+                      n: awaitingOn(student.username, record)
+                    })
+                  }}
+                </span>
+                <span
                   :class="[
                     'notes-status-badge',
                     record.completed ? 'status-done' : 'status-pending'
@@ -193,13 +203,14 @@
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useToast } from '@/composables/useToast'
+import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { usesBackend } from '@/utils/backendMode'
 import { notesCount } from '@/utils/listenNotes'
 import type { StudentProgressSummary } from '@/types/student'
@@ -222,11 +233,30 @@ const emit = defineEmits<{
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { toast } = useToast()
+const { awaitingOn } = useAwaitingReply()
 
 // Internal state
 const notesFilter = ref<'all' | 'completed' | 'incomplete' | 'has-notes'>('all')
 /** Draft replies, per course of the student shown */
 const feedbackInputs = ref<Record<string, string>>({})
+
+// Opens on the courses with notes, if there are any: most of the 30 have none
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open)
+      notesFilter.value = props.student?.records.some((r) => notesCount(r)) ? 'has-notes' : 'all'
+  },
+  { immediate: true }
+)
+
+// A draft belongs to the student it was written for: never show it on another's course
+watch(
+  () => props.student?.username,
+  () => {
+    feedbackInputs.value = {}
+  }
+)
 
 function close() {
   emit('update:modelValue', false)
@@ -477,10 +507,12 @@ async function onSendFeedback(courseId: string) {
   border-left: 4px solid #f59e0b;
 }
 
+/* Without room for the badges beside the title, they go below it: the title stays readable */
 .notes-record-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.35rem 0.75rem;
   padding: 0.85rem 1.25rem;
   background: #fafbfc;
   border-bottom: 1px solid #f0f2f5;
@@ -491,7 +523,7 @@ async function onSendFeedback(courseId: string) {
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .notes-record-index {
@@ -504,9 +536,7 @@ async function onSendFeedback(courseId: string) {
   font-size: 0.92rem;
   font-weight: 700;
   color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .notes-status-badge {
@@ -516,7 +546,6 @@ async function onSendFeedback(courseId: string) {
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
-  margin-left: 0.75rem;
 }
 
 .notes-record-content {

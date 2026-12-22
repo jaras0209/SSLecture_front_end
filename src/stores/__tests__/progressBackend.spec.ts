@@ -310,7 +310,9 @@ describe('listening records and lecturers with the backend', () => {
         createdAt: '2026-11-03T00:00:00Z'
       })
     const courses = useCoursesStore()
+    expect(courses.feedbackOverviewReady).toBe(false)
     expect((await courses.loadFeedbackOverview()).success).toBe(true)
+    expect(courses.feedbackOverviewReady).toBe(true)
     expect(Object.keys(courses.feedbackDb)).toEqual(['s1'])
 
     // blank: nothing sent, nothing to say; too long: said why
@@ -334,6 +336,7 @@ describe('listening records and lecturers with the backend', () => {
     })
     routes['GET /feedback'] = () => fail(401, 'UNAUTHORIZED')
     expect((await courses.loadFeedbackOverview()).success).toBe(false)
+    expect(courses.feedbackOverviewReady).toBe(false)
     routes['GET /progress/s1/feedback'] = () => fail(403, 'STUDENT_NOT_VISIBLE')
     expect((await courses.loadFeedback('s1')).success).toBe(false)
   })
