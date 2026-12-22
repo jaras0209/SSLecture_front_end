@@ -705,7 +705,8 @@ describe('replies to notes with the backend', () => {
           percent: 100,
           completed: true,
           notes: '很有收穫',
-          lastUpdated: ''
+          lastUpdated: '',
+          sessions: []
         }
       ]
     }

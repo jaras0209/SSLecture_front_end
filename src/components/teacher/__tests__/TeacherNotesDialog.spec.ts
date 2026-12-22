@@ -1,9 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { DOMWrapper } from '@vue/test-utils'
-import TeacherNotesDialog, {
-  type StudentProgressSummary,
-  type StudentRecordDetail
-} from '@/components/teacher/TeacherNotesDialog.vue'
+import TeacherNotesDialog from '@/components/teacher/TeacherNotesDialog.vue'
+import type { StudentProgressSummary } from '@/types/student'
+import type { ListenSession } from '@/types/courses'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { mountWith, toastTexts, t } from '@/__tests__/helpers'
@@ -11,7 +10,18 @@ import { mountWith, toastTexts, t } from '@/__tests__/helpers'
 const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
 const $$ = (sel: string) => new DOMWrapper(document.body).findAll(sel)
 
-const record = (courseId: string, completed: boolean, notes = ''): StudentRecordDetail => ({
+const listen = (
+  id: string,
+  listenedAt: string,
+  notes: string,
+  lecturer = '張牧師'
+): ListenSession => ({ id, lecturer, listenedAt, notes, createdAt: '2026-10-01T02:00:00.000Z' })
+
+const record = (
+  courseId: string,
+  completed: boolean,
+  notes = ''
+): StudentProgressSummary['records'][number] => ({
   courseId,
   courseTitle: `課程 ${courseId}`,
   listenedTime: 0,
@@ -19,7 +29,8 @@ const record = (courseId: string, completed: boolean, notes = ''): StudentRecord
   percent: completed ? 100 : 0,
   completed,
   notes,
-  lastUpdated: completed ? '2026-10-01T02:00:00.000Z' : ''
+  lastUpdated: completed ? '2026-10-01T02:00:00.000Z' : '',
+  sessions: completed ? [listen(`${courseId}-1`, '2026-10-01T10:00', notes)] : []
 })
 
 const student: StudentProgressSummary = {
@@ -64,6 +75,42 @@ describe('TeacherNotesDialog', () => {
     expect(titles()).toEqual(['課程 c3', '課程 c4'])
     await filter(3) // with notes
     expect(titles()).toEqual(['課程 c1'])
+    wrapper.unmount()
+  })
+
+  it('shows every listen with its time, lecturer and notes, newest first', async () => {
+    const three = {
+      ...record('c1', true),
+      sessions: [
+        listen('a', '2026-10-01T10:00', '第一次的心得'),
+        listen('b', '2026-10-08T14:30', '第二次的心得', ''),
+        listen('c', '2026-10-15T09:00', '')
+      ]
+    }
+    const { wrapper } = open({ student: { ...student, records: [three] } })
+    const listens = $$('.notes-text-box').map((b) => b.text())
+    expect(listens).toHaveLength(3)
+    expect(listens[0]).toContain(t('student.course.sessionNo', { n: 3 }))
+    expect(listens[0]).toContain(t('student.course.noNotes'))
+    expect(listens[1]).toMatch(/2026\/10\/08\s14:30/)
+    expect(listens[1]).toContain(t('student.course.noLecturerFull'))
+    expect(listens[1]).toContain('第二次的心得')
+    expect(listens[2]).toMatch(/2026\/10\/01\s10:00/)
+    expect(listens[2]).toContain('張牧師')
+    expect(listens[2]).toContain('第一次的心得')
+
+    // The last listen has no notes, but earlier ones do: still listed under notes, and answerable
+    await $$('.filter-btns button')[3].trigger('click')
+    expect($$('.notes-record-title')).toHaveLength(1)
+    expect($('.feedback-input-row').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('still shows the one note of a record older than listens', () => {
+    const old = { ...record('c1', true, '舊的心得'), sessions: [] }
+    const { wrapper } = open({ student: { ...student, records: [old] } })
+    expect($('.notes-text-box').text()).toBe('舊的心得')
+    expect($('.feedback-input-row').exists()).toBe(true)
     wrapper.unmount()
   })
 

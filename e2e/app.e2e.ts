@@ -313,6 +313,13 @@ test.describe('teacher', () => {
                 listenedAt: '2026-01-01T10:00',
                 notes: '我的心得',
                 createdAt: '2026-01-01T00:00:00.000Z'
+              },
+              {
+                id: 's2',
+                lecturer: '李傳道',
+                listenedAt: '2026-01-08T10:00',
+                notes: '再聽一次的心得',
+                createdAt: '2026-01-08T00:00:00.000Z'
               }
             ]
           }
@@ -325,6 +332,13 @@ test.describe('teacher', () => {
       .locator('.btn-secondary')
       .click()
     await page.locator('.drawer-tab-btn').first().click()
+    // every listen, newest first, not only the latest
+    const listens = page.locator('.notes-text-box')
+    await expect(listens).toHaveCount(2)
+    await expect(listens.nth(0)).toContainText('李傳道')
+    await expect(listens.nth(0)).toContainText('再聽一次的心得')
+    await expect(listens.nth(1)).toContainText('張牧師')
+    await expect(listens.nth(1)).toContainText('我的心得')
     const reply = page.locator('.notes-feedback-area input').first()
     await reply.fill('寫得很好，繼續加油')
     await reply.press('Enter')

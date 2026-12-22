@@ -511,7 +511,6 @@
       "title": "學習備注與關懷記錄",
       "studentLabel": "查看：",
       "noRecord": "目前尚無符合的聽課記錄",
-      "lastUpdated": "更新：",
       "studentNotes": "學員心得記錄",
       "feedbackSent": "已傳送回饋給 {username}：{msg}",
       "feedbackTitle": "輔導回覆",
@@ -982,7 +981,6 @@
     "student": {
       "courseTitle": "課程與學習進度",
       "recordsTitle": "課堂記錄",
-      "sessionsCount": "共 {n} 次課程記錄",
       "session": "第 {n} 堂",
       "bookingsTitle": "我的課程預約",
       "upcomingTitle": "即將到來的預約",

@@ -65,29 +65,31 @@
             </thead>
             <tbody>
               <tr v-for="stdUsername in pastorChurchStudents" :key="stdUsername">
-                <td class="student-cell">
-                  <img
-                    :src="
-                      avatarSrc(
-                        authStore.usersDb[stdUsername]?.avatarUrl || defaultAvatarUrl(stdUsername)
-                      )
-                    "
-                    class="avatar-sm"
-                    alt="Avatar"
-                    referrerpolicy="no-referrer"
-                    @error="useFallbackAvatar"
-                  />
-                  <div class="student-name-col">
-                    <strong>{{ authStore.usersDb[stdUsername]?.realName || stdUsername }}</strong>
-                    <span
-                      v-if="authStore.usersDb[stdUsername]?.displayName"
-                      class="student-nickname-tag"
-                    >
-                      「{{ authStore.usersDb[stdUsername]?.displayName }}」
-                    </span>
-                    <span v-if="authStore.usersDb[stdUsername]?.realName" class="student-id-tag"
-                      >@{{ stdUsername }}</span
-                    >
+                <td>
+                  <div class="student-cell">
+                    <img
+                      :src="
+                        avatarSrc(
+                          authStore.usersDb[stdUsername]?.avatarUrl || defaultAvatarUrl(stdUsername)
+                        )
+                      "
+                      class="avatar-sm"
+                      alt="Avatar"
+                      referrerpolicy="no-referrer"
+                      @error="useFallbackAvatar"
+                    />
+                    <div class="student-name-col">
+                      <strong>{{ authStore.usersDb[stdUsername]?.realName || stdUsername }}</strong>
+                      <span
+                        v-if="authStore.usersDb[stdUsername]?.displayName"
+                        class="student-nickname-tag"
+                      >
+                        「{{ authStore.usersDb[stdUsername]?.displayName }}」
+                      </span>
+                      <span v-if="authStore.usersDb[stdUsername]?.realName" class="student-id-tag"
+                        >@{{ stdUsername }}</span
+                      >
+                    </div>
                   </div>
                 </td>
                 <td :data-label="$t('gender.label')"><GenderSelect :username="stdUsername" /></td>
@@ -220,29 +222,33 @@
             </thead>
             <tbody>
               <tr v-for="teacher in pastorChurchTeachers" :key="teacher">
-                <td class="student-cell">
-                  <img
-                    :src="
-                      avatarSrc(authStore.usersDb[teacher]?.avatarUrl || defaultAvatarUrl(teacher))
-                    "
-                    class="avatar-sm"
-                    alt="Avatar"
-                    referrerpolicy="no-referrer"
-                    @error="useFallbackAvatar"
-                  />
-                  <div class="student-name-col">
-                    <span class="student-name">{{
-                      authStore.usersDb[teacher]?.realName || teacher
-                    }}</span>
-                    <span
-                      v-if="authStore.usersDb[teacher]?.displayName"
-                      class="student-nickname-tag"
-                    >
-                      「{{ authStore.usersDb[teacher]?.displayName }}」
-                    </span>
-                    <span v-if="authStore.usersDb[teacher]?.realName" class="student-id-tag"
-                      >@{{ teacher }}</span
-                    >
+                <td>
+                  <div class="student-cell">
+                    <img
+                      :src="
+                        avatarSrc(
+                          authStore.usersDb[teacher]?.avatarUrl || defaultAvatarUrl(teacher)
+                        )
+                      "
+                      class="avatar-sm"
+                      alt="Avatar"
+                      referrerpolicy="no-referrer"
+                      @error="useFallbackAvatar"
+                    />
+                    <div class="student-name-col">
+                      <span class="student-name">{{
+                        authStore.usersDb[teacher]?.realName || teacher
+                      }}</span>
+                      <span
+                        v-if="authStore.usersDb[teacher]?.displayName"
+                        class="student-nickname-tag"
+                      >
+                        「{{ authStore.usersDb[teacher]?.displayName }}」
+                      </span>
+                      <span v-if="authStore.usersDb[teacher]?.realName" class="student-id-tag"
+                        >@{{ teacher }}</span
+                      >
+                    </div>
                   </div>
                 </td>
                 <td :data-label="$t('gender.label')"><GenderSelect :username="teacher" /></td>
@@ -338,10 +344,10 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
+import { notesCount } from '@/utils/listenNotes'
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
-import type { ProgressRecord } from '@/stores/courses'
 import { avatarSrc, defaultAvatarUrl, useFallbackAvatar } from '@/utils/avatar'
 import { canMentor, membersOf } from '@/utils/scope'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
@@ -376,9 +382,7 @@ const totalNotesSubmitted = computed(() => {
   for (const username of pastorChurchStudents.value) {
     const userRecords = coursesStore.progressDb[username]
     if (!userRecords) continue
-    total += Object.values(userRecords).filter(
-      (r: ProgressRecord) => r.notes && String(r.notes).trim()
-    ).length
+    total += Object.values(userRecords).reduce((sum, r) => sum + notesCount(r), 0)
   }
   return total
 })

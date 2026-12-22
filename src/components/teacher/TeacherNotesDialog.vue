@@ -27,7 +27,7 @@
                   >
                 </h3>
                 <p class="notes-dialog-subtitle">
-                  {{ $t('profile.student.sessionsCount', { n: student.completedCount }) }} /
+                  {{ $t('teacher.drawer.completed') }} {{ student.completedCount }} /
                   {{ totalCourses }} · {{ student.totalProgressPercent }}%
                 </p>
               </div>
@@ -68,7 +68,7 @@
                 @click="notesFilter = 'has-notes'"
               >
                 {{ $t('teacher.notes.studentNotes') }} ({{
-                  student.records.filter((r) => r.notes && r.notes.trim()).length
+                  student.records.filter((r) => notesCount(r)).length
                 }})
               </button>
             </div>
@@ -102,39 +102,54 @@
                   ]"
                 >
                   {{
-                    record.completed ? $t('teacher.drawer.completed') : $t('booking.status.pending')
+                    record.completed
+                      ? $t('teacher.drawer.completed')
+                      : $t('teacher.drawer.notCompleted')
                   }}
                 </span>
               </div>
 
-              <!-- Meta Info -->
-              <div class="notes-record-meta">
-                <span class="meta-chip"
-                  ><AppIcon name="mic" />
-                  {{ tLecturerLabel(record.lecturer) || $t('student.course.noLecturerFull') }}</span
-                >
-                <span v-if="record.listenedAt" class="meta-chip"
-                  ><AppIcon name="calendar" /> {{ tDateTime(record.listenedAt) }}</span
-                >
-                <span v-if="record.lastUpdated" class="meta-chip"
-                  >{{ $t('teacher.notes.lastUpdated') }}{{ tDateTime(record.lastUpdated) }}</span
-                >
-              </div>
-
-              <!-- Notes Content -->
+              <!-- Every listen, newest first, as the student sees them -->
               <div class="notes-record-content">
-                <div v-if="record.notes && record.notes.trim()" class="notes-text-box">
-                  <div class="notes-text-header">{{ $t('teacher.notes.studentNotes') }}</div>
+                <div
+                  v-for="(session, i) in [...record.sessions].reverse()"
+                  :key="session.id"
+                  class="notes-text-box"
+                >
+                  <div class="notes-text-header">
+                    <strong>{{
+                      $t('student.course.sessionNo', { n: record.sessions.length - i })
+                    }}</strong>
+                    <span
+                      ><AppIcon name="calendar" />
+                      {{ tDateTime(session.listenedAt || session.createdAt) }}</span
+                    >
+                    <span
+                      ><AppIcon name="mic" />
+                      {{
+                        tLecturerLabel(session.lecturer) || $t('student.course.noLecturerFull')
+                      }}</span
+                    >
+                  </div>
+                  <div v-if="session.notes?.trim()" class="notes-text-body">
+                    {{ session.notes }}
+                  </div>
+                  <div v-else class="notes-text-body notes-text-none">
+                    {{ $t('student.course.noNotes') }}
+                  </div>
+                </div>
+                <!-- A record older than listens: its one note -->
+                <div v-if="!record.sessions.length && record.notes.trim()" class="notes-text-box">
                   <div class="notes-text-body">{{ record.notes }}</div>
                 </div>
-                <div v-else class="notes-empty-note">
+                <div v-else-if="!record.sessions.length" class="notes-empty-note">
                   <span>{{ $t('teacher.notes.noRecord') }}</span>
                 </div>
               </div>
 
               <!-- Caretakers' replies, oldest first; only teachers, pastors and admins can add one -->
               <div
-                v-if="feedbackOf(record.courseId).length || (record.notes && canSendFeedback)"
+                v-if="feedbackOf(record.courseId).length || (notesCount(record) && canSendFeedback)"
                 class="notes-feedback-area"
               >
                 <p class="feedback-label">
@@ -149,7 +164,7 @@
                     <span class="feedback-text">{{ fb.message }}</span>
                   </li>
                 </ul>
-                <div v-if="record.notes && canSendFeedback" class="feedback-input-row">
+                <div v-if="notesCount(record) && canSendFeedback" class="feedback-input-row">
                   <input
                     v-model="feedbackInputs[record.courseId]"
                     :maxlength="MAX_LENGTH.feedbackReply"
@@ -186,32 +201,11 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useToast } from '@/composables/useToast'
 import { usesBackend } from '@/utils/backendMode'
+import { notesCount } from '@/utils/listenNotes'
+import type { StudentProgressSummary } from '@/types/student'
 
 const { t } = useI18n()
 const { tDateTime, tLecturerLabel } = useI18nHelper()
-
-export interface StudentRecordDetail {
-  courseTitle: string
-  courseId: string
-  listenedTime: number
-  totalDuration: number
-  percent: number
-  completed: boolean
-  notes: string
-  lastUpdated: string
-  listenedAt?: string
-  lecturer?: string
-}
-
-export interface StudentProgressSummary {
-  username: string
-  realName?: string
-  avatarUrl: string
-  completedCount: number
-  totalProgressPercent: number
-  lastActive: string
-  records: StudentRecordDetail[]
-}
 
 const props = defineProps<{
   modelValue: boolean
@@ -244,7 +238,7 @@ const filteredRecords = computed(() => {
   if (notesFilter.value === 'all') return records
   if (notesFilter.value === 'completed') return records.filter((r) => r.completed)
   if (notesFilter.value === 'incomplete') return records.filter((r) => !r.completed)
-  if (notesFilter.value === 'has-notes') return records.filter((r) => r.notes && r.notes.trim())
+  if (notesFilter.value === 'has-notes') return records.filter((r) => notesCount(r))
   return records
 })
 
@@ -525,27 +519,6 @@ async function onSendFeedback(courseId: string) {
   margin-left: 0.75rem;
 }
 
-.notes-record-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding: 0.55rem 1.25rem;
-  background: white;
-  border-bottom: 1px dashed #eaecf0;
-}
-
-.meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  font-size: 0.75rem;
-  color: #475569;
-  background: #f1f5f9;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid #e2e8f0;
-}
-
 .notes-record-content {
   padding: 0.85rem 1.25rem;
   background: white;
@@ -558,7 +531,14 @@ async function onSendFeedback(courseId: string) {
   overflow: hidden;
 }
 
+.notes-text-box + .notes-text-box {
+  margin-top: 0.6rem;
+}
+
 .notes-text-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
   font-size: 0.73rem;
   font-weight: 700;
   color: #166534;
@@ -574,6 +554,11 @@ async function onSendFeedback(courseId: string) {
   color: #1e293b;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.notes-text-none {
+  color: #556377;
+  font-style: italic;
 }
 
 .notes-empty-note {
@@ -607,6 +592,11 @@ async function onSendFeedback(courseId: string) {
 .feedback-input-row {
   display: flex;
   gap: 0.5rem;
+}
+
+.feedback-input-row .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .feedback-list {

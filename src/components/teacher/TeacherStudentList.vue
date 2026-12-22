@@ -95,17 +95,21 @@
         </thead>
         <tbody>
           <tr v-for="student in filteredStudents" :key="student.username">
-            <td class="student-cell">
-              <img
-                :src="avatarSrc(student.avatarUrl)"
-                class="avatar-sm"
-                alt="Avatar"
-                referrerpolicy="no-referrer"
-                @error="useFallbackAvatar"
-              />
-              <div class="student-name-col">
-                <span class="student-name">{{ student.realName || student.username }}</span>
-                <span v-if="student.realName" class="student-id-tag">@{{ student.username }}</span>
+            <td>
+              <div class="student-cell">
+                <img
+                  :src="avatarSrc(student.avatarUrl)"
+                  class="avatar-sm"
+                  alt="Avatar"
+                  referrerpolicy="no-referrer"
+                  @error="useFallbackAvatar"
+                />
+                <div class="student-name-col">
+                  <span class="student-name">{{ student.realName || student.username }}</span>
+                  <span v-if="student.realName" class="student-id-tag"
+                    >@{{ student.username }}</span
+                  >
+                </div>
               </div>
             </td>
             <td v-if="!isParent" :data-label="$t('teacher.studentList.colStatus')">

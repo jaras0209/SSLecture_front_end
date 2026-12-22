@@ -267,6 +267,7 @@ import type { BookingSession } from '@/stores/bookings'
 import { DEFAULT_CHURCH } from '@/types/auth'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
+import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { usesBackend } from '@/utils/backendMode'
 import { useCareRoster } from '@/composables/useCareRoster'
@@ -418,7 +419,7 @@ const totalNotesSubmitted = computed(() => {
   let count = 0
   studentsList.value.forEach((s) => {
     s.records.forEach((r) => {
-      if (r.notes && r.notes.trim() !== '') count++
+      count += notesCount(r)
     })
   })
   return count

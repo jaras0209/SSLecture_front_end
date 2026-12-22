@@ -62,15 +62,20 @@
         </thead>
         <tbody>
           <tr v-for="row in adminTeachingStats" :key="row.teacherUsername">
-            <td class="username-cell">
-              <span class="avatar-dot avatar-teacher"></span>
-              <div class="admin-name-col">
-                <strong>{{
-                  authStore.usersDb[row.teacherUsername]?.realName || row.teacherUsername
-                }}</strong>
-                <span v-if="authStore.usersDb[row.teacherUsername]?.realName" class="admin-id-tag">
-                  @{{ row.teacherUsername }}
-                </span>
+            <td>
+              <div class="username-cell">
+                <span class="avatar-dot avatar-teacher"></span>
+                <div class="admin-name-col">
+                  <strong>{{
+                    authStore.usersDb[row.teacherUsername]?.realName || row.teacherUsername
+                  }}</strong>
+                  <span
+                    v-if="authStore.usersDb[row.teacherUsername]?.realName"
+                    class="admin-id-tag"
+                  >
+                    @{{ row.teacherUsername }}
+                  </span>
+                </div>
               </div>
             </td>
             <td :data-label="$t('admin.statsOverview.colChurch')">

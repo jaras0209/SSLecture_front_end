@@ -511,7 +511,6 @@
       "title": "Learning Notes & Care Records",
       "studentLabel": "Viewing:",
       "noRecord": "No matching session records found",
-      "lastUpdated": "Updated:",
       "studentNotes": "Student Notes",
       "feedbackSent": "Feedback sent to {username}: {msg}",
       "feedbackTitle": "Replies",
@@ -982,7 +981,6 @@
     "student": {
       "courseTitle": "Courses & Learning Progress",
       "recordsTitle": "Session Records",
-      "sessionsCount": "{n} session(s) recorded",
       "session": "Session {n}",
       "bookingsTitle": "My Course Bookings",
       "upcomingTitle": "Upcoming Bookings",

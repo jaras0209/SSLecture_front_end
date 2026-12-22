@@ -57,11 +57,28 @@ test.describe('listening records with the backend', () => {
     expect(json!.data.records[0].sessions[0].notes).toBe('很有收穫')
 
     // The teacher (same church and gender) sees it in the roster
+    // Another listen, at an earlier time and without notes: the teacher sees both, latest first
+    const again = await api.call(
+      'POST',
+      `/progress/${student}/bible-01/sessions`,
+      { lecturer: '李傳道', listenedAt: '2026-01-02T10:00', notes: '' },
+      token
+    )
+    expect(again.status, JSON.stringify(again.json)).toBe(200)
+
     const context = await page.context().browser()!.newContext({ baseURL: page.url() })
     const other = await context.newPage()
     await signIn(other, 'teacher', DEMO_PASSWORD)
     await other.locator('.students-list-panel .tab-btn').last().click() // all students
-    await expect(other.locator('.students-table tr', { hasText: student })).toContainText('1')
+    const row = other.locator('.students-table tr', { hasText: student })
+    await expect(row).toContainText('1')
+    await row.locator('.btn-secondary').click()
+    await other.locator('.drawer-tab-btn').first().click()
+    const listens = other.locator('.notes-text-box')
+    await expect(listens).toHaveCount(2)
+    await expect(listens.nth(0)).toContainText(lecturer)
+    await expect(listens.nth(0)).toContainText('很有收穫')
+    await expect(listens.nth(1)).toContainText('李傳道')
     await context.close()
   })
 

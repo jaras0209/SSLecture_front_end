@@ -6,9 +6,11 @@
  * and UI components (e.g. useStudentList importing from TeacherStudentList.vue).
  */
 
+import type { ListenSession } from './courses'
+
 /**
  * Aggregated progress summary for a single student.
- * Consumed by TeacherStudentList, TeacherStudentDrawer, and useStudentList.
+ * Consumed by TeacherStudentList, TeacherStudentDrawer, TeacherNotesDialog, and useStudentList.
  */
 export interface StudentProgressSummary {
   username: string
@@ -26,7 +28,7 @@ export interface StudentProgressSummary {
     completed: boolean
     notes: string
     lastUpdated: string
-    listenedAt?: string
-    lecturer?: string
+    /** Every listen, in the order they were added */
+    sessions: ListenSession[]
   }[]
 }

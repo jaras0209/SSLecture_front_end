@@ -64,8 +64,7 @@ export function useStudentList() {
           completed: record.completed,
           notes: record.notes,
           lastUpdated: record.lastUpdated,
-          listenedAt: record.listenedAt,
-          lecturer: record.lecturer
+          sessions: record.sessions
         })
       })
 

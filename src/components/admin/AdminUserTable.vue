@@ -31,19 +31,21 @@
         </thead>
         <tbody>
           <tr v-for="user in usersList" :key="user.username">
-            <td class="username-cell">
-              <span class="avatar-dot" :class="getAvatarClass(user.role)"></span>
-              <div class="admin-name-col">
-                <strong>{{ user.realName || user.username }}</strong>
-                <span v-if="user.realName" class="admin-id-tag">@{{ user.username }}</span>
-                <span v-if="user.church" class="admin-church-tag">{{ user.church }}</span>
-                <span v-if="user.socialLogin" class="admin-id-tag social-login-tag">{{
-                  $t('admin.userList.signsInWith', { method: user.socialLogin })
+            <td>
+              <div class="username-cell">
+                <span class="avatar-dot" :class="getAvatarClass(user.role)"></span>
+                <div class="admin-name-col">
+                  <strong>{{ user.realName || user.username }}</strong>
+                  <span v-if="user.realName" class="admin-id-tag">@{{ user.username }}</span>
+                  <span v-if="user.church" class="admin-church-tag">{{ user.church }}</span>
+                  <span v-if="user.socialLogin" class="admin-id-tag social-login-tag">{{
+                    $t('admin.userList.signsInWith', { method: user.socialLogin })
+                  }}</span>
+                </div>
+                <span v-if="user.username === authStore.currentUser?.username" class="me-tag">{{
+                  $t('admin.userList.me')
                 }}</span>
               </div>
-              <span v-if="user.username === authStore.currentUser?.username" class="me-tag">{{
-                $t('admin.userList.me')
-              }}</span>
             </td>
             <td :data-label="`${$t('admin.userList.colRole')} / ${$t('gender.label')}`">
               <!-- Dynamic Role Selector -->
