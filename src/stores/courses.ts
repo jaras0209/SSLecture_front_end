@@ -57,6 +57,7 @@ import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
 import { assignOnServer, fetchAssignments, unassignOnServer } from '@/stores/parts/careBackend'
 import {
   addSessionOnServer,
+  deleteSessionOnServer,
   fetchProgress,
   fetchProgressOverview,
   progressRecords,
@@ -462,6 +463,28 @@ export const useCoursesStore = defineStore('courses', () => {
     return SAVED
   }
 
+  /** Delete a listen (e.g. recorded on the wrong course). Without any left, the course is not done */
+  function deleteListenSession(username: string, courseId: string, sessionId: string): SaveResult {
+    const records = progressDb.value[username]
+    const record = records?.[courseId]
+    if (!record?.sessions.some((s) => s.id === sessionId)) {
+      return { success: false, message: t('stores.courses.sessionNotFound') }
+    }
+    const sessions = record.sessions.filter((s) => s.id !== sessionId)
+    const next = { ...records }
+    if (sessions.length === 0) delete next[courseId]
+    else {
+      next[courseId] = {
+        ...record,
+        sessions,
+        notes: sessions.at(-1)!.notes,
+        lastUpdated: nowIso()
+      }
+    }
+    progressDb.value = { ...progressDb.value, [username]: next }
+    return SAVED
+  }
+
   function getStudentProgress(username: string, courseId: string): ProgressRecord {
     const record = progressDb.value[username]?.[courseId]
     if (record) return record
@@ -687,6 +710,20 @@ export const useCoursesStore = defineStore('courses', () => {
     }
   }
 
+  async function deleteListenSessionOnServer(
+    username: string,
+    courseId: string,
+    sessionId: string
+  ): Promise<SaveResult> {
+    try {
+      await deleteSessionOnServer(username, courseId, sessionId)
+    } catch (err) {
+      return failure(err)
+    }
+    deleteListenSession(username, courseId, sessionId)
+    return SAVED
+  }
+
   // Student-Teacher care actions
   function assignStudentCaretaker(
     studentUsername: string,
@@ -883,6 +920,7 @@ export const useCoursesStore = defineStore('courses', () => {
     teachingStatsDb,
     addListenSession,
     updateListenSession,
+    deleteListenSession,
     getStudentProgress,
     toggleRestriction,
     isPageRestricted,
@@ -897,6 +935,7 @@ export const useCoursesStore = defineStore('courses', () => {
     loadProgressOverview,
     addListenSessionOnServer,
     updateListenSessionOnServer,
+    deleteListenSessionOnServer,
     getStudentCaretaker,
     isStudentCaredBy,
     releaseCaretaker,

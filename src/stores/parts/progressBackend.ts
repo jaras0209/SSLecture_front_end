@@ -120,6 +120,14 @@ export async function updateSessionOnServer(
   )
 }
 
+export function deleteSessionOnServer(
+  username: string,
+  courseId: string,
+  sessionId: string
+): Promise<void> {
+  return apiDelete<void>(`${sessionsPath(username, courseId)}/${encodeURIComponent(sessionId)}`)
+}
+
 export async function fetchLecturers(): Promise<Lecturer[]> {
   const list = await apiGet<{ items: LecturerView[] }>('/lecturers')
   return list.items.map(lecturerRecord)

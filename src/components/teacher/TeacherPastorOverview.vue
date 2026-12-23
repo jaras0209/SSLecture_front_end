@@ -43,6 +43,16 @@
         <p v-if="mentorMismatchCount > 0" class="gender-missing-hint mb-4" role="status">
           <AppIcon name="warning" /> {{ $t('gender.mismatch', { n: mentorMismatchCount }) }}
         </p>
+        <input
+          v-if="pastorChurchStudents.length > 0"
+          id="match-search"
+          v-model="searchQuery"
+          type="search"
+          class="form-input match-search mb-4"
+          :maxlength="MAX_LENGTH.search"
+          :aria-label="$t('a11y.searchStudents')"
+          :placeholder="$t('teacher.pastor.searchPlaceholder')"
+        />
         <div
           class="table-container"
           tabindex="0"
@@ -64,7 +74,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="stdUsername in pastorChurchStudents" :key="stdUsername">
+              <tr v-for="stdUsername in shownStudents" :key="stdUsername">
                 <td>
                   <div class="student-cell">
                     <img
@@ -185,9 +195,15 @@
                   </div>
                 </td>
               </tr>
-              <tr v-if="pastorChurchStudents.length === 0">
+              <tr v-if="shownStudents.length === 0">
                 <td colspan="4" class="text-center empty-row">
-                  {{ $t('teacher.pastor.noStudents') }}
+                  {{
+                    $t(
+                      pastorChurchStudents.length === 0
+                        ? 'teacher.pastor.noStudents'
+                        : 'teacher.pastor.noMatch'
+                    )
+                  }}
                 </td>
               </tr>
             </tbody>
@@ -345,11 +361,13 @@
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { notesCount } from '@/utils/listenNotes'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { avatarSrc, defaultAvatarUrl, useFallbackAvatar } from '@/utils/avatar'
 import { canMentor, membersOf } from '@/utils/scope'
+import { matchesPerson } from '@/utils/findPeople'
+import { MAX_LENGTH } from '@/utils/limits'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
 import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import type { CareLoadState } from '@/composables/useCareRoster'
@@ -369,6 +387,13 @@ const pastorChurch = computed(() => authStore.currentUser?.church || '')
 
 const pastorChurchStudents = computed(() =>
   membersOf(authStore.usersDb, 'student', pastorChurch.value)
+)
+/** The pairing board's rows: every student, or those found by the search box above it */
+const searchQuery = ref('')
+const shownStudents = computed(() =>
+  pastorChurchStudents.value.filter((u) =>
+    matchesPerson(searchQuery.value, u, authStore.usersDb[u])
+  )
 )
 const pastorChurchTeachers = computed(() =>
   membersOf(authStore.usersDb, 'teacher', pastorChurch.value)
@@ -489,6 +514,10 @@ async function onBindParent(studentUsername: string, select: HTMLSelectElement) 
 </script>
 
 <style scoped>
+.match-search {
+  max-width: 20rem;
+}
+
 .roster-notice {
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;

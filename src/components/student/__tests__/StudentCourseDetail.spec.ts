@@ -3,6 +3,8 @@ import StudentCourseDetail from '@/components/student/StudentCourseDetail.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore, type Course } from '@/stores/courses'
 import { setLocale } from '@/i18n'
+import { resolveConfirm, useToastProvider } from '@/composables/useToast'
+import { flushPromises } from '@vue/test-utils'
 import { mountPrepared, toastTexts, t } from '@/__tests__/helpers'
 
 const CHURCH = '愛與話語'
@@ -198,6 +200,37 @@ describe('StudentCourseDetail', () => {
       lecturer: '張牧師 牧師'
     })
     expect(wrapper.find('#edit-session-notes').exists()).toBe(false)
+  })
+
+  it('deletes a record after asking, and offers the first-time form again after the last', async () => {
+    const { wrapper, course } = mountDetail(() => {
+      const courses = useCoursesStore()
+      courses.addListenSession('student', courses.courses[0].id, listen)
+      courses.addListenSession('student', courses.courses[0].id, { ...listen, notes: '記錯了' })
+    })
+    await open(wrapper, course)
+    const question = () => useToastProvider().confirmState.value.message
+    const remove = async (answer: boolean) => {
+      await wrapper.find('.btn-delete-session').trigger('click')
+      const asked = question()
+      resolveConfirm(answer)
+      await flushPromises()
+      return asked
+    }
+
+    // newest first; cancelling keeps it
+    expect(await remove(false)).toContain(course.title)
+    expect(sessions(course)).toHaveLength(2)
+
+    expect(await remove(true)).not.toContain('尚未登記')
+    expect(sessions(course).map((s) => s.notes)).toEqual(['第一次'])
+    expect(toastTexts().at(-1)).toBe(t('student.course.deleted'))
+
+    // the only one left: says the course will no longer count
+    expect(await remove(true)).toContain('尚未登記')
+    expect(sessions(course)).toEqual([])
+    expect(wrapper.find('.timeline').exists()).toBe(false)
+    expect(wrapper.find('#lecturer-select').exists()).toBe(true)
   })
 
   it('keeps a lecturer recorded in the other language when editing', async () => {

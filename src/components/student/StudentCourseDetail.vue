@@ -77,9 +77,19 @@
                       v-if="editingSessionId !== session.id"
                       class="btn-edit-session"
                       :title="$t('student.course.editTitle')"
+                      :aria-label="$t('student.course.editTitle')"
                       @click="startEditSession(session)"
                     >
                       <AppIcon name="edit" />
+                    </button>
+                    <button
+                      v-if="editingSessionId !== session.id"
+                      class="btn-edit-session btn-delete-session"
+                      :title="$t('student.course.deleteTitle')"
+                      :aria-label="$t('student.course.deleteTitle')"
+                      @click="deleteSession(session)"
+                    >
+                      <AppIcon name="trash" />
                     </button>
                   </div>
                 </div>
@@ -344,7 +354,7 @@ const props = defineProps<{
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { t } = useI18n()
-const { toast } = useToast()
+const { toast, confirm } = useToast()
 const { tDateTime, tLecturerTitle, tLecturerLabel } = useI18nHelper()
 
 // ── Form State ────────────────────────────────────────────────────────────────
@@ -495,6 +505,29 @@ async function saveEditSession(sessionId: string) {
 function cancelEditSession() {
   editingSessionId.value = null
   editError.value = ''
+}
+
+/** Recorded by mistake (e.g. on the wrong course): ask first, it can't be undone */
+async function deleteSession(session: ListenSession) {
+  if (!props.selectedCourse || !authStore.currentUser) return
+  const { id: courseId, title } = props.selectedCourse
+  const username = authStore.currentUser.username
+  const only = currentRecord.value?.sessions.length === 1
+  const ok = await confirm(
+    t(only ? 'student.course.deleteLastConfirm' : 'student.course.deleteConfirm', {
+      course: title,
+      time: tDateTime(session.listenedAt || session.createdAt)
+    })
+  )
+  if (!ok) return
+  const result = usesBackend()
+    ? await coursesStore.deleteListenSessionOnServer(username, courseId, session.id)
+    : coursesStore.deleteListenSession(username, courseId, session.id)
+  if (!result.success) return toast(result.message, 'error')
+  toast(t('student.course.deleted'))
+  // Its button is gone: keep the keyboard in the panel
+  await nextTick()
+  panel.value?.focus({ preventScroll: true })
 }
 
 // ── Showing the chosen course (on a phone it is below the whole list) ─────────
@@ -704,19 +737,21 @@ function backToCourses() {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 0.85rem;
-  padding: 2px 4px;
+  font-size: 0.95rem;
+  padding: 6px;
   border-radius: 4px;
-  opacity: 0.5;
-  transition:
-    opacity 0.15s,
-    background 0.15s;
+  color: var(--text-secondary);
+  transition: background 0.15s;
   line-height: 1;
 }
 
 .btn-edit-session:hover {
-  opacity: 1;
   background: rgba(99, 102, 241, 0.12);
+}
+
+.btn-delete-session:hover {
+  color: var(--danger-hover);
+  background: #fee2e2;
 }
 
 .edit-session-form {

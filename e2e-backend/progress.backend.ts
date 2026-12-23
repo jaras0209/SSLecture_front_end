@@ -124,6 +124,38 @@ test.describe('listening records with the backend', () => {
     await expect(page.locator('.course-card').first().locator('.badge-new-reply')).toHaveCount(0)
   })
 
+  test('a student deletes a listen recorded by mistake, on the server too', async ({
+    page,
+    api
+  }) => {
+    const student = await api.student('mistaken', 'male', adminToken)
+    const token = await api.token(student, STRONG_PASSWORD)
+    const added = await api.call(
+      'POST',
+      `/progress/${student}/bible-01/sessions`,
+      { lecturer: '李傳道', listenedAt: '2026-01-02T10:00', notes: '記錯課' },
+      token
+    )
+    expect(added.status, JSON.stringify(added.json)).toBe(200)
+
+    await signIn(page, student, STRONG_PASSWORD)
+    const card = page.locator('.course-card').first()
+    await expect(card).toContainText('已聽 1 次')
+    await card.click()
+    await page.getByRole('button', { name: '刪除此筆紀錄' }).click()
+    const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
+    await dialog.locator('.btn').last().click()
+    await expect(card).toContainText('尚未登記')
+
+    const { json } = await api.call<{ completedCount: number }>(
+      'GET',
+      `/progress/${student}`,
+      undefined,
+      token
+    )
+    expect(json!.data.completedCount).toBe(0)
+  })
+
   test('the course catalog comes from the server', async ({ page, api }) => {
     const student = await api.student('catalog', 'female', adminToken)
     const { json } = await api.call<{ items: { title: string }[] }>(

@@ -642,7 +642,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 > **核心設計理念**：  
 > 學員每次聆聽同一課程，都會**新增一筆** Session 紀錄，不覆蓋舊紀錄。  
 > 只要有任何一筆 Session 存在，該課程即標記為「已完成（completed = true）」。  
-> Session 建立後，允許學員修改聽課時間、講師與心得。
+> Session 建立後，允許學員修改聽課時間、講師與心得，記錯時也可以刪除。
 
 ### `GET /progress/:username`
 **說明**：取得某學員所有課程的進度總覽（只列有聽課紀錄的課程）
@@ -796,16 +796,23 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ---
 
 ### `DELETE /progress/:username/:courseId/sessions/:sessionId`
-**說明**：刪除一筆聽課 Session
+**說明**：刪除一筆聽課 Session（例如記錯課程）
 
-**權限**：`admin` 限定
+**權限**：
+- `student`：只能刪除自己的紀錄
+- `admin`：可刪除任何人的；其他人（包括可協助修改的 `teacher`）`403 FORBIDDEN`
 
 > ⚠️ **注意**：若刪除後該課程的 sessions 清單為空，`completed` 欄位自動改回 `false`。
+> 已有的心得回覆會保留；連結到這筆紀錄的預約出席只解除連結。
 
 **Response**：
 ```json
 { "success": true }
 ```
+
+**錯誤**：
+- `404 SESSION_NOT_FOUND`：找不到此 Session（例如已經刪除）
+- `403 FORBIDDEN`：無權限刪除他人紀錄
 
 ---
 

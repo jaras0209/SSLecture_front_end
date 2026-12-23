@@ -21,6 +21,29 @@ const row = (wrapper: ReturnType<typeof mountWith>['wrapper'], username: string)
   wrapper.findAll('tbody tr').find((tr) => tr.find('.username-cell').text().includes(username))!
 
 describe('AdminUserTable', () => {
+  it('finds members by name, church and role, and says how many', async () => {
+    const { wrapper, auth } = mountAsAdmin()
+    auth.usersDb.s3 = { passwordHash: 'x', role: 'student', church: '主大明', realName: '王小明' }
+    await wrapper.vm.$nextTick()
+    const total = Object.keys(auth.usersDb).length
+    const shown = () => wrapper.findAll('tbody tr .username-cell strong').map((n) => n.text())
+    const badge = () => wrapper.find('.user-count-badge').text()
+    expect(shown()).toHaveLength(total)
+    expect(badge()).toBe(t('admin.userList.count', { n: total }))
+
+    await wrapper.find('#user-search').setValue('小明')
+    expect(shown()).toEqual(['王小明'])
+    expect(badge()).toBe(t('admin.userList.countShown', { shown: 1, n: total }))
+
+    await wrapper.find('#user-filter-church').setValue('愛與話語')
+    expect(shown()).toEqual([])
+    expect(wrapper.find('.no-match').text()).toBe(t('admin.userList.noMatch'))
+
+    await wrapper.find('#user-search').setValue('')
+    await wrapper.find('#user-filter-role').setValue('student')
+    expect(shown()).toEqual(['student', 's2'])
+  })
+
   it("removes a deleted student from their parents' accounts", async () => {
     const { wrapper, auth } = mountAsAdmin()
     await wrapper.vm.$nextTick()

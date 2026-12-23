@@ -2,9 +2,43 @@
   <section class="admin-main glass-panel">
     <div class="main-header">
       <h3 aria-level="2"><AppIcon name="users" /> {{ $t('admin.userList.title') }}</h3>
-      <span class="user-count-badge">{{
-        $t('admin.userList.count', { n: usersList.length })
+      <span class="user-count-badge" role="status">{{
+        filtering
+          ? $t('admin.userList.countShown', { shown: shownUsers.length, n: usersList.length })
+          : $t('admin.userList.count', { n: usersList.length })
       }}</span>
+    </div>
+
+    <div class="user-filters mt-4">
+      <input
+        id="user-search"
+        v-model="searchQuery"
+        type="search"
+        class="form-input"
+        :maxlength="MAX_LENGTH.search"
+        :aria-label="$t('admin.userList.search')"
+        :placeholder="$t('admin.userList.search')"
+      />
+      <select
+        id="user-filter-church"
+        v-model="churchFilter"
+        class="form-input"
+        :aria-label="$t('admin.userList.filterChurch')"
+      >
+        <option value="">{{ $t('admin.userList.allChurches') }}</option>
+        <option v-for="church in CHURCHES" :key="church" :value="church">{{ church }}</option>
+      </select>
+      <select
+        id="user-filter-role"
+        v-model="roleFilter"
+        class="form-input"
+        :aria-label="$t('admin.userList.filterRole')"
+      >
+        <option value="">{{ $t('admin.userList.allRoles') }}</option>
+        <option v-for="role in ROLES" :key="role" :value="role">
+          {{ $t(`admin.roles.${role}`) }}
+        </option>
+      </select>
     </div>
 
     <div
@@ -30,7 +64,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="user in usersList" :key="user.username">
+          <tr v-for="user in shownUsers" :key="user.username">
             <td>
               <div class="username-cell">
                 <span class="avatar-dot" :class="getAvatarClass(user.role)"></span>
@@ -121,6 +155,11 @@
               </button>
             </td>
           </tr>
+          <tr v-if="shownUsers.length === 0">
+            <td colspan="6" class="text-center text-muted no-match">
+              {{ $t('admin.userList.noMatch') }}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -168,10 +207,12 @@ import { computed, ref } from 'vue'
 import { vDialog } from '@/directives/dialog'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, CHURCHES } from '@/stores/auth'
 import type { UserRole } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { usesBackend } from '@/utils/backendMode'
+import { matchesPerson } from '@/utils/findPeople'
+import { MAX_LENGTH } from '@/utils/limits'
 
 const { confirm, toast } = useToast()
 const { t } = useI18n()
@@ -192,6 +233,25 @@ const usersList = computed(() => {
     socialLogin: SOCIAL_LOGIN_NAMES[authStore.usersDb[username].loginMethod ?? 'credentials']
   }))
 })
+
+// ── Finding someone in the list ──────────────────────────────────────────────
+
+const ROLES: UserRole[] = ['student', 'teacher', 'parent', 'pastor', 'admin']
+const searchQuery = ref('')
+const churchFilter = ref('')
+const roleFilter = ref<UserRole | ''>('')
+
+const filtering = computed(
+  () => !!(searchQuery.value.trim() || churchFilter.value || roleFilter.value)
+)
+const shownUsers = computed(() =>
+  usersList.value.filter(
+    (u) =>
+      (!churchFilter.value || u.church === churchFilter.value) &&
+      (!roleFilter.value || authStore.usersDb[u.username]?.role === roleFilter.value) &&
+      matchesPerson(searchQuery.value, u.username, authStore.usersDb[u.username])
+  )
+)
 
 /** With the backend (utils/backendMode.ts) the server changes and cleans up accounts */
 const backend = usesBackend()
@@ -296,6 +356,27 @@ function getAvatarClass(role: UserRole) {
 <style scoped src="./admin-shared.css"></style>
 
 <style scoped>
+.user-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.user-filters .form-input {
+  flex: 1 1 9rem;
+  width: auto;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.user-filters input.form-input {
+  flex: 2 1 14rem;
+}
+
+.no-match {
+  padding: 2rem 1rem;
+}
+
 .reset-result h3 {
   margin: 0 0 0.5rem;
 }

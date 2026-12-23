@@ -152,7 +152,9 @@ function resolve(ok: boolean) {
  * or rules whose look depends on cascade order against main.css and other global
  * styles (scoping would raise their specificity and change what wins).
  */
-.confirm-dialog {
+/* Both classes, to win over .glass-panel whichever stylesheet comes last: its see-through
+   background let the page show behind the question */
+.confirm-dialog.glass-panel {
   background: white;
   border-radius: var(--radius-lg, 1rem);
   padding: 1.5rem 2rem;

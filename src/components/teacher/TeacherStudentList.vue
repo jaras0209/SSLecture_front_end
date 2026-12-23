@@ -190,6 +190,7 @@ import AppIcon from '@/components/shared/AppIcon.vue'
 import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import type { CareLoadState } from '@/composables/useCareRoster'
 import { MAX_LENGTH } from '@/utils/limits'
+import { matchesPerson } from '@/utils/findPeople'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -283,14 +284,9 @@ const filteredStudents = computed(() => {
     })
   }
 
-  const query = searchQuery.value.trim().toLowerCase()
-  if (query) {
-    list = list.filter((student) =>
-      [student.realName, authStore.usersDb[student.username]?.displayName, student.username].some(
-        (name) => name?.toLowerCase().includes(query)
-      )
-    )
-  }
+  list = list.filter((student) =>
+    matchesPerson(searchQuery.value, student.username, authStore.usersDb[student.username])
+  )
 
   // Students whose notes wait for a reply come first; otherwise the order stays
   return [...list].sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))

@@ -226,6 +226,23 @@ test.describe('student', () => {
     await expect(page.locator('.course-card').first()).toContainText('已聽 1 次')
   })
 
+  test('deletes a listen recorded on the wrong course', async ({ page, openWith }) => {
+    await openWith('student', { superstart_user: users.student })
+    const card = page.locator('.course-card').first()
+    await card.click()
+    await page.selectOption('#lecturer-select', { index: 1 })
+    await page.getByRole('button', { name: /記錄這次聽課/ }).click()
+    await expect(card).toContainText('已聽 1 次')
+
+    await page.getByRole('button', { name: '刪除此筆紀錄' }).click()
+    const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'))
+    await expect(dialog).toContainText('尚未登記')
+    await dialog.locator('.btn').last().click()
+    await expect(card).toContainText('尚未登記')
+    await page.reload()
+    await expect(page.locator('.course-card').first()).toContainText('尚未登記')
+  })
+
   test("won't record a lecture that hasn't happened yet", async ({ page, openWith }) => {
     await openWith('student', { superstart_user: users.student })
     await page.locator('.course-card').first().click()

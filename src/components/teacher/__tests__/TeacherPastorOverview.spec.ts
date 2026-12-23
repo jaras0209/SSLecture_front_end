@@ -49,6 +49,19 @@ describe('TeacherPastorOverview', () => {
     expect(options(parentSelect)).toEqual(['', 'p2'])
   })
 
+  it('finds students on the pairing board by name; the totals stay', async () => {
+    const { wrapper, auth } = mountAsPastor()
+    auth.usersDb.s2.realName = '王小明'
+    await wrapper.vm.$nextTick()
+    await wrapper.find('#match-search').setValue('小明')
+    expect(rowUsers(wrapper)).toHaveLength(1)
+    expect(rowUsers(wrapper)[0]).toContain('王小明')
+    expect(wrapper.find('.stat-val').text()).toBe('2')
+
+    await wrapper.find('#match-search').setValue('nobody')
+    expect(rowUsers(wrapper)).toEqual([t('teacher.pastor.noMatch')])
+  })
+
   it('assigns a mentor teacher to a student', async () => {
     const { wrapper } = mountAsPastor()
     await wrapper.vm.$nextTick()

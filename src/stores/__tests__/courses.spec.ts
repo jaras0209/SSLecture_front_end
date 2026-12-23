@@ -613,6 +613,29 @@ describe('useCoursesStore', () => {
       )
     })
 
+    it('deletes a listen; without any left the course is not done', async () => {
+      const { useCoursesStore } = await import('@/stores/courses')
+      const store = useCoursesStore()
+      store.addListenSession('student', 'bible-01', { ...LISTEN, notes: '第一次' })
+      store.addListenSession('student', 'bible-01', { ...LISTEN, notes: '第二次' })
+      store.addListenSession('student', 'bible-02', LISTEN)
+      const [first, second] = store.progressDb.student!['bible-01']!.sessions
+
+      expect(store.deleteListenSession('student', 'bible-01', 'nope').message).toBe(
+        t('stores.courses.sessionNotFound')
+      )
+      expect(store.deleteListenSession('student', 'bible-01', second!.id).success).toBe(true)
+      expect(store.getStudentProgress('student', 'bible-01')).toMatchObject({
+        completed: true,
+        notes: '第一次',
+        sessions: [{ id: first!.id }]
+      })
+
+      expect(store.deleteListenSession('student', 'bible-01', first!.id).success).toBe(true)
+      expect(store.getStudentProgress('student', 'bible-01').completed).toBe(false)
+      expect(Object.keys(store.progressDb.student!)).toEqual(['bible-02'])
+    })
+
     it('keeps Shining Project dates in the past', async () => {
       const { useCoursesStore } = await import('@/stores/courses')
       const store = useCoursesStore()

@@ -179,6 +179,31 @@ describe('listening records and lecturers with the backend', () => {
     ).toBe(false)
   })
 
+  it('deletes a listen on the server, and keeps it here when refused', async () => {
+    const courses = useCoursesStore()
+    courses.progressDb = {
+      s1: {
+        'bible-01': {
+          courseId: 'bible-01',
+          completed: true,
+          notes: '',
+          lastUpdated: '',
+          sessions: [session('a', '2026-11-01T10:00')]
+        }
+      }
+    }
+    routes['DELETE /progress/s1/bible-01/sessions/a'] = () => fail(403, 'FORBIDDEN')
+    expect(await courses.deleteListenSessionOnServer('s1', 'bible-01', 'a')).toEqual({
+      success: false,
+      message: t('api.codes.FORBIDDEN')
+    })
+    expect(courses.getStudentProgress('s1', 'bible-01').sessions).toHaveLength(1)
+
+    routes['DELETE /progress/s1/bible-01/sessions/a'] = () => ok(null)
+    expect((await courses.deleteListenSessionOnServer('s1', 'bible-01', 'a')).success).toBe(true)
+    expect(courses.getStudentProgress('s1', 'bible-01').completed).toBe(false)
+  })
+
   it('loads, adds, changes and deletes lecturers on the server', async () => {
     const lec = (id: string, name: string, extra: object = {}) => ({
       id,

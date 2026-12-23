@@ -636,6 +636,15 @@ describe('listening records and lecturers with the backend', () => {
       expect.objectContaining({ notes: '改過' })
     )
     expect(wrapper.find('.edit-session-form').exists()).toBe(false)
+
+    const remove = vi
+      .spyOn(courses, 'deleteListenSessionOnServer')
+      .mockResolvedValue({ success: false, message: '權限不足' })
+    await wrapper.find('.btn-delete-session').trigger('click')
+    resolveConfirm(true)
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith('student', 'bible-01', 's-1')
+    expect(toastTexts().at(-1)).toBe('權限不足')
   })
 
   it('lecturers are added, changed and deleted on the server', async () => {
