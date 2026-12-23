@@ -542,6 +542,7 @@ describe('listening records and lecturers with the backend', () => {
           .spyOn(courses, 'loadProgress')
           .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
           .mockReturnValue(done()),
+        vi.spyOn(courses, 'loadAssignments').mockReturnValue(done()),
         vi.spyOn(courses, 'loadCourses').mockReturnValue(done()),
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
         vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
@@ -556,6 +557,8 @@ describe('listening records and lecturers with the backend', () => {
     // Not "not recorded yet" on every course while the server hasn't answered
     expect(wrapper.text()).toContain(t('student.records.loading'))
     expect(wrapper.find('.course-card').exists()).toBe(false)
+    // nor "nobody cares for you yet"
+    expect(wrapper.find('.no-teacher-hint').exists()).toBe(false)
 
     finish({ success: false, message: '連線失敗' })
     await flushPromises()
@@ -566,6 +569,7 @@ describe('listening records and lecturers with the backend', () => {
     expect(loads[0]).toHaveBeenCalledTimes(2)
     await vi.waitFor(() => expect(wrapper.find('.course-card').exists()).toBe(true))
     expect(wrapper.find('.records-notice').exists()).toBe(false)
+    expect(wrapper.find('.no-teacher-hint').exists()).toBe(true)
   })
 
   it('a student records and edits a listen on the server', async () => {

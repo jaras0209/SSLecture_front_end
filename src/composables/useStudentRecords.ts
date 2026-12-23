@@ -7,9 +7,9 @@ import { usesBackend } from '@/utils/backendMode'
 import type { CareLoadState } from '@/composables/useCareRoster'
 
 /**
- * With the backend: load the signed-in student's listening records, the replies to them and the
- * lecturers to choose from (GET /progress/:me, /progress/:me/feedback, /lecturers), and say how it
- * went, so the course cards don't say "not recorded yet" before the server has answered. In the
+ * With the backend: load the signed-in student's listening records, the replies to them, the
+ * lecturers to choose from and who cares for them (GET /progress/:me, /progress/:me/feedback,
+ * /lecturers, /assignments), and say how it went, so the course cards don't say "not recorded yet" before the server has answered. In the
  * demo the state is 'ready' at once.
  */
 export function useStudentRecords() {
@@ -24,6 +24,7 @@ export function useStudentRecords() {
     if (!usesBackend() || !me) return
     state.value = 'loading'
     const results = await Promise.all([
+      coursesStore.loadAssignments(),
       coursesStore.loadCourses(),
       coursesStore.loadProgress(me),
       coursesStore.loadFeedback(me),

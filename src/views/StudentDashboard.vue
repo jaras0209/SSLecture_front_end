@@ -52,7 +52,9 @@
               >{{ $t('student.header.parent') }}<strong>{{ assignedParent }}</strong></span
             >
             <span
-              v-if="!assignedTeacher && !assignedPastor && !assignedParent"
+              v-if="
+                recordsState === 'ready' && !assignedTeacher && !assignedPastor && !assignedParent
+              "
               class="no-teacher-hint"
               >{{ $t('student.header.noCaretaker') }}</span
             >
@@ -312,21 +314,19 @@ const motivationText = computed(() => {
 // Edit session state is now managed by StudentCourseDetail
 
 // Caretakers by name (real name, else nickname, else username), as the student knows them
-const nameOf = (username: string) => (username ? authStore.displayNameOf(username) : '')
-
 const assignedTeacher = computed(() => {
   const username = authStore.currentUser?.username || ''
-  return nameOf(coursesStore.getStudentCaretaker(username, 'teacher'))
+  return coursesStore.getStudentCaretakerName(username, 'teacher')
 })
 
 const assignedPastor = computed(() => {
   const username = authStore.currentUser?.username || ''
-  return nameOf(coursesStore.getStudentCaretaker(username, 'pastor'))
+  return coursesStore.getStudentCaretakerName(username, 'pastor')
 })
 
 const assignedParent = computed(() => {
   const username = authStore.currentUser?.username || ''
-  return tList(authStore.parentsOf(username).map(nameOf))
+  return tList(authStore.parentsOf(username).map(authStore.displayNameOf))
 })
 
 const completedCount = computed(() =>

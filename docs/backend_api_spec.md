@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.21.0
+> **文件版本**：v1.22.0
 > **最後更新**：2026-12-23
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -1036,7 +1036,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 **Query Params**：`church`（選填），同 `GET /users`
 
-**Response**：`{ "success": true, "data": [{ "studentUsername": "student01", "teacher": "teacher01", "pastor": null }] }`
+**Response**：`{ "success": true, "data": [{ "studentUsername": "student01", "teacher": "teacher01", "teacherName": "王老師", "pastor": null, "pastorName": null }] }`
 
 ---
 
@@ -1055,10 +1055,15 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   "data": {
     "studentUsername": "student01",
     "teacher": "teacher01",
-    "pastor": "pastor01"
+    "teacherName": "王老師",
+    "pastor": "pastor01",
+    "pastorName": "陳牧師"
   }
 }
 ```
+
+`teacherName`、`pastorName` 是給人看的名字：真實姓名，沒有時為暱稱，再沒有時為帳號。學員看不到其他人的帳號資料
+（`GET /users`），所以名字隨配對一起回傳。
 
 ---
 
@@ -2478,6 +2483,10 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.22.0（2026-12-23）配對附上姓名
+
+- 第 6 節：`/assignments` 的回應多了 `teacherName`、`pastorName`，學員頁與閃耀計畫列印版才能顯示姓名而不是帳號
 
 ### v1.21.0（2026-12-23）閃耀計畫改版
 

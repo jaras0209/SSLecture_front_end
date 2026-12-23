@@ -175,7 +175,9 @@ const {
   itemLabel
 } = useShiningProject(() => props.username)
 
-const assignedPastor = computed(() => coursesStore.getStudentCaretaker(username.value, 'pastor'))
+const assignedPastor = computed(() =>
+  coursesStore.getStudentCaretakerName(username.value, 'pastor')
+)
 </script>
 
 <!-- 不使用 scoped，因為列印版 Teleport 到 body，scoped 無法命中。

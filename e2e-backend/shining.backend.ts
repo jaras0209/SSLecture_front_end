@@ -50,6 +50,33 @@ test.describe('the Shining Project with the backend', () => {
     }
   })
 
+  test("the pastor's name, not their username, is printed to sign under", async ({ page, api }) => {
+    const student = await api.student('signs', 'male', adminToken)
+    const pastor = newUsername('signs.pa')
+    const created = await api.call(
+      'POST',
+      '/admin/users',
+      {
+        username: pastor,
+        password: STRONG_PASSWORD,
+        role: 'pastor',
+        church: '愛與話語',
+        displayName: '陳牧師'
+      },
+      adminToken
+    )
+    expect(created.status, JSON.stringify(created.json)).toBeLessThan(300)
+    api.deleteUserAfterwards(pastor)
+    const assigned = await api.call('PUT', `/assignments/${student}`, { pastor }, adminToken)
+    expect(assigned.status, JSON.stringify(assigned.json)).toBe(200)
+
+    // A student sees no account but their own: the name comes with the pairing
+    await signIn(page, student, STRONG_PASSWORD)
+    await expect(page.locator('.assigned-teacher-label').first()).toContainText('陳牧師')
+    await page.locator('#tab-shining').click()
+    await expect(page.locator('.print-sig-name')).toHaveText(['陳牧師', '陳牧師'])
+  })
+
   test('a student fills it in and it is kept; a lecture their teacher records shows', async ({
     page,
     api

@@ -66,11 +66,12 @@ describe('StudentShiningPrint', () => {
 
   it('leaves room on each stage for the pastor and SS Central to sign', () => {
     const { sheet } = mountSheet(() => {
+      useAuthStore().usersDb.pastor.realName = '陳牧師'
       useCoursesStore().assignStudentCaretaker('student', 'pastor', 'pastor')
     })
     const signers = sheet
       .findAll('.print-sheet')
       .map((page) => page.findAll('.print-sig-space').map((s) => s.text()))
-    expect(signers).toEqual([['牧者pastor', 'SS中央'], ['牧者pastor', 'SS中央'], []])
+    expect(signers).toEqual([['牧者陳牧師', 'SS中央'], ['牧者陳牧師', 'SS中央'], []])
   })
 })

@@ -53,7 +53,12 @@ import { normalizeLecturerTitle } from '@/utils/lecturerTitle'
 import { translate as t } from '@/i18n'
 import { listenSessionProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
-import { assignOnServer, fetchAssignments, unassignOnServer } from '@/stores/parts/careBackend'
+import {
+  assignOnServer,
+  caretakerNames,
+  fetchAssignments,
+  unassignOnServer
+} from '@/stores/parts/careBackend'
 import {
   addSessionOnServer,
   deleteSessionOnServer,
@@ -87,6 +92,8 @@ export const useCoursesStore = defineStore('courses', () => {
 
   // Student-Teacher care assignments mapping database (persistent)
   const studentTeacherDb = ref<StudentTeacherDb>({})
+  /** With the backend: the caretakers' names, for people who may not see those accounts */
+  const caretakerNamesDb = ref<Record<string, string>>({})
   const _rawStudentTeacher = usesBackend()
     ? {}
     : safeGet<Record<string, unknown>>('superstart_student_teacher_db', {}, { clearOnError: true })
@@ -327,6 +334,7 @@ export const useCoursesStore = defineStore('courses', () => {
       (now, before) => {
         if (now === before) return
         studentTeacherDb.value = {}
+        caretakerNamesDb.value = {}
         progressDb.value = {}
         feedbackDb.value = {}
         feedbackSeenDb.value = {}
@@ -592,7 +600,9 @@ export const useCoursesStore = defineStore('courses', () => {
   /** Replace the caretakers kept here with the server's (for the students this person may see) */
   async function loadAssignments(): Promise<{ success: boolean; message: string }> {
     try {
-      studentTeacherDb.value = await fetchAssignments()
+      const { caretakers, names } = await fetchAssignments()
+      studentTeacherDb.value = caretakers
+      caretakerNamesDb.value = names
       return { success: true, message: '' }
     } catch (err) {
       return failure(err)
@@ -612,6 +622,7 @@ export const useCoursesStore = defineStore('courses', () => {
           teacher: saved.teacher ?? undefined,
           pastor: saved.pastor ?? undefined
         }
+        Object.assign(caretakerNamesDb.value, caretakerNames([saved]))
       } else {
         await unassignOnServer(studentUsername, role)
         const current = studentTeacherDb.value[studentUsername]
@@ -758,6 +769,14 @@ export const useCoursesStore = defineStore('courses', () => {
       return caretakers[role] || ''
     }
     return ''
+  }
+
+  /** The caretaker's name to show ('' without one): real name, else nickname, else username */
+  function getStudentCaretakerName(studentUsername: string, role: AssignedCaretakerRole): string {
+    const username = getStudentCaretaker(studentUsername, role)
+    if (!username) return ''
+    const name = useAuthStore().displayNameOf(username)
+    return name === username ? caretakerNamesDb.value[username] || username : name
   }
 
   /** Remove `username` wherever they are a student's mentor teacher or pastor; returns how many */
@@ -936,6 +955,7 @@ export const useCoursesStore = defineStore('courses', () => {
     updateListenSessionOnServer,
     deleteListenSessionOnServer,
     getStudentCaretaker,
+    getStudentCaretakerName,
     isStudentCaredBy,
     releaseCaretaker,
     releaseStudent,

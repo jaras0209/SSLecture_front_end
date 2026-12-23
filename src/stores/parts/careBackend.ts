@@ -27,6 +27,19 @@ interface AssignmentView {
   studentUsername: string
   teacher?: string | null
   pastor?: string | null
+  /** Their names: a student sees no account but their own, and a teacher may not see the pastor's */
+  teacherName?: string | null
+  pastorName?: string | null
+}
+
+/** The names in assignments, by username */
+export function caretakerNames(list: AssignmentView[]): Record<string, string> {
+  const names: Record<string, string> = {}
+  for (const a of list) {
+    if (a.teacher && a.teacherName) names[a.teacher] = a.teacherName
+    if (a.pastor && a.pastorName) names[a.pastor] = a.pastorName
+  }
+  return names
 }
 
 /** `POST /auth/invite-codes/preview` (no students: a parent types their children's usernames) */
@@ -72,14 +85,20 @@ export function fetchMembers(): Promise<MemberView[]> {
 }
 
 /** The caretakers of the students the signed-in person may see, as studentTeacherDb */
-export async function fetchAssignments(): Promise<StudentTeacherDb> {
+export async function fetchAssignments(): Promise<{
+  caretakers: StudentTeacherDb
+  names: Record<string, string>
+}> {
   const list = await apiGet<AssignmentView[]>('/assignments')
-  return Object.fromEntries(
-    list.map((a) => [
-      a.studentUsername,
-      { teacher: a.teacher ?? undefined, pastor: a.pastor ?? undefined }
-    ])
-  )
+  return {
+    caretakers: Object.fromEntries(
+      list.map((a) => [
+        a.studentUsername,
+        { teacher: a.teacher ?? undefined, pastor: a.pastor ?? undefined }
+      ])
+    ),
+    names: caretakerNames(list)
+  }
 }
 
 export function assignOnServer(

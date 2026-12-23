@@ -136,6 +136,31 @@ describe('care with the backend', () => {
     })
   })
 
+  it("shows the caretakers' names to people who can't see those accounts", async () => {
+    routes['GET /assignments'] = () =>
+      ok([
+        {
+          studentUsername: 's.m',
+          teacher: 't.m',
+          teacherName: '王老師',
+          pastor: 'pa',
+          pastorName: '陳牧師'
+        }
+      ])
+    routes['PUT /assignments/s.m'] = () =>
+      ok({ studentUsername: 's.m', teacher: 't.2', teacherName: '林老師', pastor: 'pa' })
+    const courses = useCoursesStore()
+    await courses.loadAssignments()
+    expect(courses.getStudentCaretakerName('s.m', 'teacher')).toBe('王老師')
+    expect(courses.getStudentCaretakerName('s.m', 'pastor')).toBe('陳牧師')
+    expect(courses.getStudentCaretakerName('s.f', 'pastor')).toBe('')
+    await courses.setCaretakerOnServer('s.m', 'teacher', 't.2')
+    expect(courses.getStudentCaretakerName('s.m', 'teacher')).toBe('林老師')
+    // an account they can see: its own name, which may be newer
+    useAuthStore().usersDb['pa'] = { passwordHash: '', role: 'pastor', realName: '陳大牧師' }
+    expect(courses.getStudentCaretakerName('s.m', 'pastor')).toBe('陳大牧師')
+  })
+
   it('assigns and removes a mentor on the server', async () => {
     routes['PUT /assignments/s.m'] = () =>
       ok({ studentUsername: 's.m', teacher: 't.m', pastor: null })
