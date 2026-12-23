@@ -26,9 +26,13 @@ function mountShining(seed: () => void = () => {}) {
 type Wrapper = ReturnType<typeof mountShining>['wrapper']
 
 const project = () => useCoursesStore().getShiningProject('student')
-/** The checkboxes of one card: 0 = phase 1, 1 = phase 2, 2 = advanced */
-const boxes = (wrapper: Wrapper, card: number) =>
-  wrapper.findAll('.checklist-card')[card].findAll<HTMLInputElement>('input[type="checkbox"]')
+/** The checkboxes of one section of a stage, by its title (the titles are those of the paper form) */
+const boxes = (wrapper: Wrapper, stage: 1 | 2, section: string) =>
+  wrapper
+    .findAll('.shining-stage')
+    [stage - 1].findAll('.checklist-card')
+    .find((card) => card.find('.shining-card-title').text() === section)!
+    .findAll<HTMLInputElement>('input[type="checkbox"]')
 const value = (wrapper: Wrapper, id: string) =>
   wrapper.find<HTMLInputElement>(`#${id}`).element.value
 
@@ -47,14 +51,10 @@ describe('StudentShiningDashboard', () => {
         church: CHURCH,
         schoolGrade: '國一'
       })
-      useCoursesStore().updateShiningCustomChallenge('student', '每天背一節經文')
     })
     expect(value(wrapper, 'shining-name')).toBe('小明')
     expect(value(wrapper, 'shining-birthday')).toBe('2012-05-01')
     expect(value(wrapper, 'shining-school')).toBe('國一')
-    expect(wrapper.find<HTMLInputElement>('.form-input-clean-custom').element.value).toBe(
-      '每天背一節經文'
-    )
   })
 
   it('saves the basic info and says so for a moment', async () => {
@@ -74,29 +74,49 @@ describe('StudentShiningDashboard', () => {
   it('keeps unsaved input while items are ticked', async () => {
     const { wrapper } = mountShining()
     await wrapper.find('#shining-name').setValue('還沒存')
-    await boxes(wrapper, 0)[0].setValue(true)
+    await boxes(wrapper, 1, '信仰指標')[0].setValue(true)
     expect(value(wrapper, 'shining-name')).toBe('還沒存')
   })
 
   it('ticks and unticks checklist items', async () => {
     const { wrapper } = mountShining()
-    await boxes(wrapper, 0)[1].setValue(true) // phase 1: prayer
-    await boxes(wrapper, 2)[0].setValue(true) // advanced: wednesday
-    expect(project().faithPhase1.prayer).toBe(true)
-    expect(project().advancedChallenges.wednesday).toBe(true)
-    expect(boxes(wrapper, 0)[1].element.checked).toBe(true)
+    await boxes(wrapper, 1, '信仰指標')[1].setValue(true)
+    await boxes(wrapper, 1, '聖經人物')[4].setValue(true)
+    await boxes(wrapper, 2, '進階挑戰')[3].setValue(true)
+    expect(project().faithPhase1).toMatchObject({ prayer: true, personDavid: true })
+    expect(project().advancedChallenges.witness).toBe(true)
+    expect(boxes(wrapper, 1, '信仰指標')[1].element.checked).toBe(true)
 
-    await boxes(wrapper, 0)[1].setValue(false)
+    await boxes(wrapper, 1, '信仰指標')[1].setValue(false)
     expect(project().faithPhase1.prayer).toBe(false)
   })
 
-  it('saves the custom challenge when leaving the field', async () => {
+  it('lists the two stages as on the paper form', () => {
     const { wrapper } = mountShining()
-    const input = wrapper.find('.form-input-clean-custom')
-    await input.setValue('每天背一節經文')
-    expect(project().customChallenge ?? '').toBe('') // not while typing
-    await input.trigger('blur')
-    expect(project().customChallenge).toBe('每天背一節經文')
+    const stages = wrapper.findAll('.shining-stage').map((stage) => ({
+      name: stage.find('.shining-stage-title').text(),
+      sections: Object.fromEntries(
+        stage
+          .findAll('.checklist-card')
+          .map((card) => [
+            card.find('.shining-card-title').text(),
+            card.findAll('.check-item-row').length
+          ])
+      )
+    }))
+    expect(stages).toEqual([
+      { name: '第一階段', sections: { 信仰指標: 5, 讀經目標: 6, 聖經人物: 10, 基本信仰: 4 } },
+      {
+        name: '第二階段',
+        sections: { 信仰指標: 5, 讀經目標: 2, 傳道目標: 1, 信仰教育: 2, 進階教育: 1, 進階挑戰: 4 }
+      }
+    ])
+    expect(wrapper.findAll('.shining-group-title').map((h) => h.text())).toEqual([
+      '閱讀老師的書',
+      '傳道'
+    ])
+    // Signed by the pastor and SS Central
+    expect(wrapper.findAll('.sig-title-p').map((s) => s.text())).toEqual(['牧者', 'SS中央'])
   })
 
   it("won't save a birthday after today, and says why", async () => {
@@ -128,7 +148,7 @@ describe('StudentShiningDashboard', () => {
         notes: ''
       })
     })
-    const all30 = boxes(wrapper, 1)[0]
+    const all30 = boxes(wrapper, 2, '信仰指標')[0]
     expect(wrapper.find('.progress-sub').text()).toBe(
       t('student.shining.phase2ProgressSub', { count: 1 })
     )
@@ -147,7 +167,7 @@ describe('StudentShiningDashboard', () => {
         })
       )
     })
-    const all30 = boxes(wrapper, 1)[0]
+    const all30 = boxes(wrapper, 2, '信仰指標')[0]
     expect(all30.element.checked).toBe(true)
     expect(all30.element.disabled).toBe(true) // can't be unticked: the progress says it's done
   })
@@ -179,7 +199,7 @@ describe('StudentShiningDashboard', () => {
 
   it('tells the student that ticks are saved without a button', () => {
     const { wrapper } = mountShining()
-    expect(wrapper.findAll('.checklist-card')[0].text()).toContain(
+    expect(wrapper.find('.shining-dashboard-body').text()).toContain(
       t('student.shining.autoSaveHint')
     )
   })

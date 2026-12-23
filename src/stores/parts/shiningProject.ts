@@ -3,13 +3,8 @@
  * @description The courses store's Shining Project functions (閃耀計畫).
  */
 import type { Ref } from 'vue'
-import type {
-  Course,
-  ShiningProject,
-  ShiningProjectDb,
-  ShiningChecklistKey,
-  UserProgressDb
-} from '@/types/courses'
+import type { Course, ShiningProject, ShiningProjectDb, UserProgressDb } from '@/types/courses'
+import { SHINING_ITEMS, type ShiningCategory, type ShiningItem } from '@/utils/shiningForm'
 import { birthdayProblem, lectureEntryProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
 import { ApiError } from '@/utils/api'
@@ -19,6 +14,14 @@ import { fetchShining, fetchShiningOverview, patchShining } from '@/stores/parts
 function failed(err: unknown): SaveResult {
   if (err instanceof ApiError) return { success: false, message: err.message }
   throw err
+}
+
+/** Every item of a category, not ticked */
+function unticked<C extends ShiningCategory>(category: C): Record<ShiningItem<C>, boolean> {
+  return Object.fromEntries(SHINING_ITEMS[category].map((item) => [item, false])) as Record<
+    ShiningItem<C>,
+    boolean
+  >
 }
 
 /** A Shining Project with nothing filled in */
@@ -31,36 +34,44 @@ export function createBlankShiningProject(): ShiningProject {
     birthday: '',
     church: '',
     schoolGrade: '',
-    faithPhase1: {
-      worship: false,
-      prayer: false,
-      independent: false,
-      reply: false,
-      share: false
-    },
-    faithPhase2: {
-      courses30: false,
-      prayerLong: false,
-      morningWorship: false,
-      readBible: false,
-      churchService: false
-    },
-    advancedChallenges: {
-      wednesday: false,
-      shareFaith: false,
-      copySermon: false,
-      morningProverb: false,
-      custom: false
-    },
+    faithPhase1: unticked('faithPhase1'),
+    faithPhase2: unticked('faithPhase2'),
+    advancedChallenges: unticked('advancedChallenges'),
     customChallenge: '',
     characterLectures: charLectures,
     comingOfAgeTopics: ageTopics
   }
 }
 
+/**
+ * Move what was ticked on the older form (before 2026-12) to its place on the new one, as the
+ * backend's changeset 004 does. The old entries are removed, so it happens only once and an item
+ * unticked later stays unticked. Items the new form has no place for are left as they are.
+ */
+function moveOlderItems(project: Partial<ShiningProject>): Partial<ShiningProject> {
+  const phase2: Record<string, boolean> = { ...project.faithPhase2 }
+  const advanced: Record<string, boolean> = { ...project.advancedChallenges }
+  for (const item of ['wednesday', 'copySermon']) {
+    if (!(item in advanced)) continue
+    phase2[item] ||= advanced[item]
+    delete advanced[item]
+  }
+  // "Read through the Old and New Testament" is now one item for each
+  if ('readBible' in phase2) {
+    for (const item of ['readOldTestament', 'readNewTestament']) phase2[item] ||= phase2.readBible
+    delete phase2.readBible
+  }
+  return {
+    ...project,
+    faithPhase2: phase2 as ShiningProject['faithPhase2'],
+    advancedChallenges: advanced as ShiningProject['advancedChallenges']
+  }
+}
+
 /** Fill in any fields missing from an older stored ShiningProject. */
 export function withShiningDefaults(project: Partial<ShiningProject>): ShiningProject {
   const blank = createBlankShiningProject()
+  project = moveOlderItems(project)
   return {
     ...blank,
     ...project,
@@ -119,8 +130,8 @@ export function createShiningProject({
    */
   function isShiningChecked(
     username: string,
-    category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
-    key: ShiningChecklistKey
+    category: ShiningCategory,
+    key: ShiningItem
   ): boolean {
     const checklist = getShiningProject(username)[category] as Record<string, boolean>
     if (checklist[key]) return true
@@ -143,8 +154,8 @@ export function createShiningProject({
 
   function updateShiningChecklist(
     username: string,
-    category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
-    key: ShiningChecklistKey,
+    category: ShiningCategory,
+    key: ShiningItem,
     value: boolean
   ): void {
     const project = ensureShiningProject(username)
@@ -152,11 +163,6 @@ export function createShiningProject({
     // Type casting to ensure typescript compatibility
     const checklist = project[category] as Record<string, boolean>
     checklist[key] = value
-  }
-
-  function updateShiningCustomChallenge(username: string, text: string): void {
-    const project = ensureShiningProject(username)
-    project.customChallenge = text
   }
 
   function updateShiningLecture(
@@ -231,18 +237,11 @@ export function createShiningProject({
 
   function updateShiningChecklistOnServer(
     username: string,
-    category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
-    key: ShiningChecklistKey,
+    category: ShiningCategory,
+    key: ShiningItem,
     value: boolean
   ): Promise<SaveResult> {
     return save(username, { [category]: { [key]: value } })
-  }
-
-  function updateShiningCustomChallengeOnServer(
-    username: string,
-    text: string
-  ): Promise<SaveResult> {
-    return save(username, { customChallenge: text })
   }
 
   function updateShiningLectureOnServer(
@@ -266,7 +265,6 @@ export function createShiningProject({
     loadShiningOverview,
     updateShiningBasicInfoOnServer,
     updateShiningChecklistOnServer,
-    updateShiningCustomChallengeOnServer,
     updateShiningLectureOnServer,
     getShiningProject,
     getCompletedCourseCount,
@@ -274,7 +272,6 @@ export function createShiningProject({
     isShiningChecked,
     updateShiningBasicInfo,
     updateShiningChecklist,
-    updateShiningCustomChallenge,
     updateShiningLecture
   }
 }

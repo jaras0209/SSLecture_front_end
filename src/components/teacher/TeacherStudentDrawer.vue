@@ -104,78 +104,37 @@
             <AppIcon name="star" /> {{ $t('teacher.studentList.faithChallenge') }}
           </h6>
           <div class="checklist-grid mt-2">
-            <!-- Phase 1 -->
-            <div class="checklist-ro-column">
-              <div class="checklist-ro-title">{{ $t('teacher.studentList.faithPhase1') }}</div>
-              <div class="checklist-ro-list">
-                <div
-                  v-for="(label, key) in phase1Labels"
-                  :key="key"
-                  :class="[
-                    'ro-check-row',
-                    { active: getShining(student.username).faithPhase1[key] }
-                  ]"
-                >
-                  <AppIcon v-bind="tick(getShining(student.username).faithPhase1[key])" />
-                  <span class="text-ro">{{ label }}</span>
+            <div v-for="stage in SHINING_FORM" :key="stage.stage" class="checklist-ro-column">
+              <div class="checklist-ro-title">{{ $t(`shiningForm.stage${stage.stage}`) }}</div>
+              <div
+                v-for="section in sectionsOf(stage)"
+                :key="section.id"
+                class="checklist-ro-section"
+              >
+                <div class="checklist-ro-subtitle">
+                  {{ $t(`shiningForm.sections.${section.id}`) }}
                 </div>
-              </div>
-            </div>
-
-            <!-- Phase 2 -->
-            <div class="checklist-ro-column">
-              <div class="checklist-ro-title">{{ $t('teacher.studentList.faithPhase2') }}</div>
-              <div class="checklist-ro-list">
-                <template v-for="(label, key) in phase2Labels" :key="key">
-                  <div
-                    :class="[
-                      'ro-check-row',
-                      {
-                        active: coursesStore.isShiningChecked(student.username, 'faithPhase2', key)
-                      }
-                    ]"
-                  >
-                    <AppIcon
-                      v-bind="
-                        tick(coursesStore.isShiningChecked(student.username, 'faithPhase2', key))
-                      "
-                    />
-                    <span v-if="key === 'courses30'" class="text-ro">
-                      {{
-                        $t('teacher.studentList.completedCourses', {
-                          count: student.completedCount
-                        })
-                      }}
-                    </span>
-                    <span v-else class="text-ro">{{ label }}</span>
+                <template v-for="group in section.groups" :key="group.title ?? ''">
+                  <div v-if="group.title" class="checklist-ro-group">
+                    {{ $t(`shiningForm.groups.${group.title}`) }}
+                  </div>
+                  <div :class="['checklist-ro-list', { inline: hasShortItems(section) }]">
+                    <div
+                      v-for="item in group.items"
+                      :key="item"
+                      :class="['ro-check-row', { active: isChecked(section.category, item) }]"
+                    >
+                      <AppIcon v-bind="tick(isChecked(section.category, item))" />
+                      <span class="text-ro">{{
+                        item === 'courses30'
+                          ? $t('teacher.studentList.completedCourses', {
+                              count: student.completedCount
+                            })
+                          : itemLabel(section.category, item)
+                      }}</span>
+                    </div>
                   </div>
                 </template>
-              </div>
-            </div>
-
-            <!-- Challenges -->
-            <div class="checklist-ro-column">
-              <div class="checklist-ro-title">
-                {{ $t('teacher.studentList.advancedChallenges') }}
-              </div>
-              <div class="checklist-ro-list">
-                <div
-                  v-for="(label, key) in advancedLabels"
-                  :key="key"
-                  :class="[
-                    'ro-check-row',
-                    { active: getShining(student.username).advancedChallenges[key] }
-                  ]"
-                >
-                  <AppIcon v-bind="tick(getShining(student.username).advancedChallenges[key])" />
-                  <span v-if="key === 'custom'" class="text-ro">
-                    {{ $t('teacher.studentList.customChallenge')
-                    }}{{
-                      getShining(student.username).customChallenge || $t('teacher.drawer.notFilled')
-                    }}
-                  </span>
-                  <span v-else class="text-ro">{{ label }}</span>
-                </div>
               </div>
             </div>
           </div>
@@ -337,6 +296,7 @@ import { useCoursesStore } from '@/stores/courses'
 import type { StudentProgressSummary } from './TeacherStudentList.vue'
 import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { useShiningProject } from '@/composables/useShiningProject'
+import { SHINING_FORM, hasShortItems, sectionsOf } from '@/utils/shiningForm'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import StudentBookingsSummary from '@/components/shared/StudentBookingsSummary.vue'
 import StudentShiningPrint from '@/components/student/StudentShiningPrint.vue'
@@ -365,8 +325,9 @@ const lectureForms = ref<Record<string, { speaker: string; date: string }>>({})
 
 // ── Themes (of the student's church) and checklist labels ─────────────────────
 
-const { characterThemes, comingOfAgeThemes, phase1Labels, phase2Labels, advancedLabels } =
-  useShiningProject(() => props.student?.username)
+const { characterThemes, comingOfAgeThemes, isChecked, itemLabel } = useShiningProject(
+  () => props.student?.username
+)
 
 /** The tick (or empty circle) beside a faith indicator */
 const tick = (done: boolean) => ({
@@ -527,10 +488,33 @@ watch(
   margin-bottom: 0.5rem;
 }
 
+.checklist-ro-section + .checklist-ro-section {
+  margin-top: 0.75rem;
+}
+
+.checklist-ro-subtitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.checklist-ro-group {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin: 0.35rem 0;
+}
+
 .checklist-ro-list {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+
+/* Bible books and names: as many beside each other as fit */
+.checklist-ro-list.inline {
+  flex-flow: row wrap;
+  column-gap: 1rem;
 }
 
 .ro-check-row {

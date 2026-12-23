@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.20.2
-> **最後更新**：2026-12-11
+> **文件版本**：v1.21.0
+> **最後更新**：2026-12-23
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -1251,28 +1251,10 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
     "birthday": "2010-05-20",
     "church": "愛與話語",
     "schoolGrade": "師大附中 高一",
-    "faithPhase1": {
-      "worship": true,
-      "prayer": false,
-      "independent": true,
-      "reply": true,
-      "share": false
-    },
-    "faithPhase2": {
-      "courses30": false,
-      "prayerLong": false,
-      "morningWorship": true,
-      "readBible": false,
-      "churchService": true
-    },
-    "advancedChallenges": {
-      "wednesday": false,
-      "shareFaith": true,
-      "copySermon": false,
-      "morningProverb": true,
-      "custom": false
-    },
-    "customChallenge": "每天讀一章詩篇",
+    "faithPhase1": { "worship": true, "prayer": false, "readMatthew": true, "personDavid": false },
+    "faithPhase2": { "courses30": false, "morningWorship": true, "readOldTestament": false },
+    "advancedChallenges": { "bookPath": false, "witness": true },
+    "customChallenge": "",
     "characterLectures": {
       "品格力 - 自律": { "speaker": "張牧師", "date": "2026-03-10" }
     },
@@ -1283,6 +1265,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   }
 }
 ```
+
+各類的項目全部回傳（上例只列幾項），清單見[資料模型](#shiningproject閃耀計畫)。
 
 ---
 
@@ -1304,8 +1288,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
   "schoolGrade": "師大附中 高一",
   "faithPhase1": { "worship": true },
   "faithPhase2": { "courses30": true },
-  "advancedChallenges": { "shareFaith": true },
-  "customChallenge": "每天讀一章詩篇",
+  "advancedChallenges": { "witness": true },
   "characterLectures": {
     "品格力 - 自律": { "speaker": "張牧師", "date": "2026-03-10" }
   },
@@ -1323,7 +1306,7 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 前端在 `src/utils/recordRules.ts` 檢查同一套規則（聽課紀錄也是），日期欄位也不讓選未來的日期。
 
-- 勾選項（`faithPhase1` 等）只更新傳入的項目；`characterLectures` / `comingOfAgeTopics` 只更新傳入的主題，
+- 勾選項（`faithPhase1` 等）只更新傳入的項目，不在清單上的項目回 `400`；`characterLectures` / `comingOfAgeTopics` 只更新傳入的主題，
   某主題的值為 `null` 時刪除該筆登記
 - 回應為更新後的完整資料（同 `GET /shining/:username`）
 
@@ -2262,10 +2245,10 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | 欄位 | 型別 | 說明 |
 |------|------|------|
 | `name` / `birthday` / `church` / `schoolGrade` | string | 基本資料（學員自填） |
-| `faithPhase1` | `{ worship, prayer, independent, reply, share }` | 信仰指標第一階段（布林值） |
-| `faithPhase2` | `{ courses30, prayerLong, morningWorship, readBible, churchService }` | 第二階段；`courses30` 見 `PATCH /shining/:username` |
-| `advancedChallenges` | `{ wednesday, shareFaith, copySermon, morningProverb, custom }` | 進階挑戰 |
-| `customChallenge` | string | 自訂挑戰內容 |
+| `faithPhase1` | `{ [項目]: boolean }` | 第一階段 25 項：信仰指標 `worship`、`prayer`、`independent`、`reply`、`share`；讀經目標 `readMatthew` 等 6 項；聖經人物 `personAbraham` 等 10 項；基本信仰 `eduWorship`、`eduOffering`、`eduPrayer`、`eduAffection` |
+| `faithPhase2` | `{ [項目]: boolean }` | 第二階段 11 項：信仰指標 `courses30`（見 `PATCH /shining/:username`）、`morningWorship`、`churchService`、`wednesday`、`copySermon`；讀經目標 `readOldTestament`、`readNewTestament`；傳道目標 `bringFriend`；信仰教育 `eduDeacon`、`eduRelationships`；進階教育 `eduWolmyeongdong` |
+| `advancedChallenges` | `{ [項目]: boolean }` | 進階挑戰 4 項：`bookVietnamWar`、`bookPath`、`bookSaved`、`witness` |
+| `customChallenge` | string | 舊版表單的自訂挑戰；新版沒有這一欄，填過的內容保留，前端不再顯示 |
 | `characterLectures` / `comingOfAgeTopics` | `{ [主題名稱]: { speaker, date } }` | 專題講座登記（依主題名稱，見「專題主題」） |
 
 ### Theme（專題主題）
@@ -2495,6 +2478,12 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.21.0（2026-12-23）閃耀計畫改版
+
+- 第 7 節：勾選項目改為新版「SS閃耀計畫」兩個階段的內容（`faithPhase1` 25 項、`faithPhase2` 11 項、`advancedChallenges` 4 項），
+  完整清單見資料庫設計 2.9 與前端 `src/utils/shiningForm.ts`。API 的格式不變，但舊項目（`prayerLong`、`readBible`、
+  `shareFaith`、`morningProverb`、`custom`，以及 `advancedChallenges` 裡的 `wednesday`、`copySermon`）會回 `400`
 
 ### v1.20.2（2026-12-11）程式審查後的修正
 

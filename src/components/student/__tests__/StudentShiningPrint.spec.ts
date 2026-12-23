@@ -47,10 +47,14 @@ describe('StudentShiningPrint', () => {
     const { sheet } = mountSheet(() => {
       useCoursesStore().updateShiningChecklist('student', 'faithPhase1', 'prayer', true)
     })
-    const phase1 = sheet.findAll('.print-box')[1].findAll('.print-check-line')
-    expect(phase1).toHaveLength(5)
-    const marked = phase1.filter((l) => l.find('.print-check-circle.checked').exists())
-    expect(marked.map((l) => l.text())).toEqual([`✓${t('teacher.studentList.phase1Prayer')}`])
+    const [stage1, stage2, lectures] = sheet.findAll('.print-sheet') // a page each
+    expect(stage1.findAll('.print-check-line')).toHaveLength(25)
+    expect(stage2.findAll('.print-check-line')).toHaveLength(15)
+    expect(lectures.findAll('.print-check-line')).toHaveLength(0)
+    const marked = sheet
+      .findAll('.print-check-line')
+      .filter((l) => l.find('.print-check-circle.checked').exists())
+    expect(marked.map((l) => l.text())).toEqual([`${t('shiningForm.items.faithPhase1.prayer')}✓`])
   })
 
   it("lists this church's lecture themes", () => {
@@ -60,13 +64,13 @@ describe('StudentShiningPrint', () => {
     expect(rows.map((r) => r.find('td').text())).toEqual(themes.map((th) => `✦ ${th}`))
   })
 
-  it('names who signs: the assigned teacher and pastor, and the parents', () => {
+  it('leaves room on each stage for the pastor and SS Central to sign', () => {
     const { sheet } = mountSheet(() => {
-      const courses = useCoursesStore()
-      courses.assignStudentCaretaker('student', 'teacher', 'teacher')
-      courses.assignStudentCaretaker('student', 'pastor', 'pastor')
+      useCoursesStore().assignStudentCaretaker('student', 'pastor', 'pastor')
     })
-    const names = sheet.findAll('.print-sig-space').map((s) => s.text())
-    expect(names).toEqual(['teacher', 'pastor', 'parent'])
+    const signers = sheet
+      .findAll('.print-sheet')
+      .map((page) => page.findAll('.print-sig-space').map((s) => s.text()))
+    expect(signers).toEqual([['牧者pastor', 'SS中央'], ['牧者pastor', 'SS中央'], []])
   })
 })

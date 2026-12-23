@@ -296,15 +296,15 @@ describe('useCoursesStore', () => {
     it('getShiningProject() returns the same stored object on every call', async () => {
       const { useCoursesStore } = await import('@/stores/courses')
       const store = useCoursesStore()
-      store.updateShiningCustomChallenge('student', '每天讀經')
+      store.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
       expect(store.getShiningProject('student')).toBe(store.getShiningProject('student'))
-      expect(store.getShiningProject('student').customChallenge).toBe('每天讀經')
+      expect(store.getShiningProject('student').faithPhase1.worship).toBe(true)
     })
 
     it('getShiningProject() does not store courses30 even when all courses are done', async () => {
       const { useCoursesStore } = await import('@/stores/courses')
       const store = useCoursesStore()
-      store.updateShiningCustomChallenge('student', 'x')
+      store.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
       store.courses.forEach((c) =>
         store.addListenSession('student', c.id, {
           lecturer: '張牧師',
@@ -481,6 +481,38 @@ describe('useCoursesStore', () => {
       expect(proj.faithPhase2.courses30).toBe(false)
       expect(proj.characterLectures).toEqual({})
       expect(proj.comingOfAgeTopics).toEqual({})
+    })
+
+    it('moves the ticks of the older Shining form to their place on the new one, once', async () => {
+      seedLocalStorage('superstart_shining_project_db', {
+        student: {
+          faithPhase1: { prayer: true },
+          faithPhase2: { readBible: true, prayerLong: true, churchService: true },
+          advancedChallenges: { wednesday: true, copySermon: false, shareFaith: true },
+          customChallenge: '每天背經文'
+        }
+      })
+      const { useCoursesStore } = await import('@/stores/courses')
+      const store = useCoursesStore()
+      const proj = store.getShiningProject('student')
+      expect(proj.faithPhase1.prayer).toBe(true)
+      expect(proj.faithPhase2).toMatchObject({
+        churchService: true,
+        wednesday: true,
+        copySermon: false,
+        readOldTestament: true,
+        readNewTestament: true
+      })
+      // "willing to share" was another item than telling a new friend: not ticked for them
+      expect(proj.advancedChallenges.witness).toBe(false)
+      expect(proj.customChallenge).toBe('每天背經文') // nothing typed is lost
+
+      // unticked afterwards, it stays so on the next load
+      store.updateShiningChecklist('student', 'faithPhase2', 'wednesday', false)
+      store.updateShiningChecklist('student', 'faithPhase2', 'readOldTestament', false)
+      const { withShiningDefaults } = await import('@/stores/parts/shiningProject')
+      const again = withShiningDefaults(JSON.parse(JSON.stringify(proj)))
+      expect(again.faithPhase2).toMatchObject({ wednesday: false, readOldTestament: false })
     })
   })
 

@@ -28,7 +28,6 @@ export type {
   Lecturer,
   TeachingStats,
   TeachingStatsDb,
-  ShiningChecklistKey,
   CourseFeedback,
   CourseFeedbackDb
 } from '@/types/courses'

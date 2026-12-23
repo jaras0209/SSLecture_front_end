@@ -1,12 +1,13 @@
 /**
- * 一位學員的閃耀計畫：資料、該教會的專題講座主題、課程完成數與檢核項目名稱。
+ * 一位學員的閃耀計畫：資料、該教會的專題講座主題、課程完成數與勾選項目。
  * 學員的閃耀計畫頁、教師的學員抽屜與兩者共用的列印版都用它。
  * 未指定學員時為目前登入的學員。
  */
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import { useCoursesStore, type ShiningChecklistKey } from '@/stores/courses'
+import { useCoursesStore } from '@/stores/courses'
+import type { ShiningCategory, ShiningItem } from '@/utils/shiningForm'
 import { DEFAULT_CHURCH } from '@/types/auth'
 
 export function useShiningProject(student?: MaybeRefOrGetter<string | undefined>) {
@@ -28,37 +29,18 @@ export function useShiningProject(student?: MaybeRefOrGetter<string | undefined>
     coursesStore.getThemesByChurch('comingOfAge', church.value)
   )
 
-  /** For the Phase 2 progress bar */
+  /** Shown beside the "listened to all 30" item */
   const completedCount = computed(() => coursesStore.getCompletedCourseCount(username.value))
 
-  /** Phase 2 items, including courses30 which is auto-checked once all courses are done */
-  function isPhase2Checked(key: ShiningChecklistKey): boolean {
-    return coursesStore.isShiningChecked(username.value, 'faithPhase2', key)
+  /** Whether an item is ticked; courses30 ticks itself once all courses are done */
+  function isChecked(category: ShiningCategory, item: ShiningItem): boolean {
+    return coursesStore.isShiningChecked(username.value, category, item)
   }
 
-  const phase1Labels = computed(() => ({
-    worship: t('teacher.studentList.phase1Worship'),
-    prayer: t('teacher.studentList.phase1Prayer'),
-    independent: t('teacher.studentList.phase1Independent'),
-    reply: t('teacher.studentList.phase1Reply'),
-    share: t('teacher.studentList.phase1Share')
-  }))
-
-  const phase2Labels = computed(() => ({
-    courses30: t('teacher.studentList.phase2Courses30'),
-    prayerLong: t('teacher.studentList.phase2PrayerLong'),
-    morningWorship: t('teacher.studentList.phase2MorningWorship'),
-    readBible: t('teacher.studentList.phase2ReadBible'),
-    churchService: t('teacher.studentList.phase2ChurchService')
-  }))
-
-  const advancedLabels = computed(() => ({
-    wednesday: t('teacher.studentList.advWednesday'),
-    shareFaith: t('teacher.studentList.advShareFaith'),
-    copySermon: t('teacher.studentList.advCopySermon'),
-    morningProverb: t('teacher.studentList.advMorningProverb'),
-    custom: t('teacher.studentList.advCustom')
-  }))
+  /** The item's text, as on the paper form */
+  function itemLabel(category: ShiningCategory, item: ShiningItem): string {
+    return t(`shiningForm.items.${category}.${item}`)
+  }
 
   return {
     username,
@@ -66,9 +48,7 @@ export function useShiningProject(student?: MaybeRefOrGetter<string | undefined>
     characterThemes,
     comingOfAgeThemes,
     completedCount,
-    isPhase2Checked,
-    phase1Labels,
-    phase2Labels,
-    advancedLabels
+    isChecked,
+    itemLabel
   }
 }

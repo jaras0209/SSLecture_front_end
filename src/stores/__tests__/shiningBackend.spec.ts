@@ -53,21 +53,9 @@ describe('shining projects and themes with the backend', () => {
     birthday: '',
     church: '',
     schoolGrade: '',
-    faithPhase1: { worship: false, prayer: false, independent: false, reply: false, share: false },
-    faithPhase2: {
-      courses30: false,
-      prayerLong: false,
-      morningWorship: false,
-      readBible: false,
-      churchService: false
-    },
-    advancedChallenges: {
-      wednesday: false,
-      shareFaith: false,
-      copySermon: false,
-      morningProverb: false,
-      custom: false
-    },
+    faithPhase1: { worship: false, prayer: false },
+    faithPhase2: { courses30: false },
+    advancedChallenges: { witness: false },
     customChallenge: '',
     characterLectures: {},
     comingOfAgeTopics: {},
@@ -92,11 +80,7 @@ describe('shining projects and themes with the backend', () => {
           name: '王小明',
           ...(call.body as object),
           faithPhase1: {
-            worship: !!(call.body!.faithPhase1 as Record<string, boolean> | undefined)?.worship,
-            prayer: false,
-            independent: false,
-            reply: false,
-            share: false
+            worship: !!(call.body!.faithPhase1 as Record<string, boolean> | undefined)?.worship
           }
         })
       )
@@ -123,9 +107,6 @@ describe('shining projects and themes with the backend', () => {
     ).toBe(true)
     expect(calls.at(-1)!.body).toEqual({ faithPhase1: { worship: true } })
     expect(courses.getShiningProject('s1').faithPhase1.worship).toBe(true)
-
-    expect((await courses.updateShiningCustomChallengeOnServer('s1', '背經文')).success).toBe(true)
-    expect(calls.at(-1)!.body).toEqual({ customChallenge: '背經文' })
 
     expect(
       (

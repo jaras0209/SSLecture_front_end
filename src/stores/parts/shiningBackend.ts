@@ -67,7 +67,7 @@ export async function fetchShiningOverview(): Promise<Record<string, ShiningProj
 export async function patchShining(
   username: string,
   body: Partial<
-    Pick<ShiningProject, 'name' | 'birthday' | 'church' | 'schoolGrade' | 'customChallenge'> & {
+    Pick<ShiningProject, 'name' | 'birthday' | 'church' | 'schoolGrade'> & {
       faithPhase1: Record<string, boolean>
       faithPhase2: Record<string, boolean>
       advancedChallenges: Record<string, boolean>

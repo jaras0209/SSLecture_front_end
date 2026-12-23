@@ -940,9 +940,6 @@ describe('shining projects and themes with the backend', () => {
     const check = vi
       .spyOn(courses, 'updateShiningChecklistOnServer')
       .mockResolvedValue({ success: false, message: '權限不足' })
-    const custom = vi
-      .spyOn(courses, 'updateShiningCustomChallengeOnServer')
-      .mockResolvedValue({ success: false, message: '連線失敗' })
 
     await wrapper.find('#shining-name').setValue('小明')
     await wrapper.find('.shining-card-basic .btn-secondary').trigger('click')
@@ -957,13 +954,6 @@ describe('shining projects and themes with the backend', () => {
     await flushPromises()
     expect(check).toHaveBeenCalledWith('student', 'faithPhase1', 'worship', true)
     expect(toastTexts()).toContain('權限不足')
-
-    const input = wrapper.find('.form-input-clean-custom')
-    await input.setValue('每天背經文')
-    await input.trigger('blur')
-    await flushPromises()
-    expect(custom).toHaveBeenCalledWith('student', '每天背經文')
-    expect(toastTexts()).toContain('連線失敗')
     wrapper.unmount()
   })
 

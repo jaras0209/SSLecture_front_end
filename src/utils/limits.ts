@@ -40,7 +40,6 @@ export const MAX_LENGTH = {
   shiningName: 50,
   shiningChurch: 100,
   schoolGrade: 50,
-  customChallenge: 200,
 
   // Bookings
   scripture: 100, // one passage, e.g. 約翰福音 3:16-21

@@ -9,169 +9,107 @@
       </button>
     </div>
 
+    <!-- The only save button on the page is for the student's details: say the ticks need none -->
+    <p class="table-sub-lbl mb-4">{{ $t('student.shining.autoSaveHint') }}</p>
+
     <div class="shining-grid">
-      <!-- Row 1: Basic Info & Phase 1 Checklist -->
-      <div class="shining-row-cols">
-        <!-- Basic Info Form -->
-        <div class="glass-panel shining-card-basic">
-          <h4 aria-level="3" class="shining-card-title">
-            <AppIcon name="id-card" /> {{ $t('student.shining.basicInfoTitle') }}
-          </h4>
-          <div class="basic-info-fields mt-4">
-            <div class="form-group-inline">
-              <label for="shining-name" class="info-lbl">{{
-                $t('student.shining.fieldName')
-              }}</label>
-              <input
-                id="shining-name"
-                v-model="basicInfo.name"
-                :maxlength="MAX_LENGTH.shiningName"
-                type="text"
-                class="form-input-clean"
-                :placeholder="$t('student.shining.fieldNamePlaceholder')"
-              />
-            </div>
-            <div class="form-group-inline">
-              <label for="shining-birthday" class="info-lbl">{{
-                $t('student.shining.fieldBirthday')
-              }}</label>
-              <input
-                id="shining-birthday"
-                v-model="basicInfo.birthday"
-                type="date"
-                :min="EARLIEST_BIRTHDAY"
-                :max="today()"
-                class="form-input-clean"
-              />
-            </div>
-            <div class="form-group-inline">
-              <label for="shining-church" class="info-lbl">{{
-                $t('student.shining.fieldChurch')
-              }}</label>
-              <input
-                id="shining-church"
-                v-model="basicInfo.church"
-                :maxlength="MAX_LENGTH.shiningChurch"
-                type="text"
-                class="form-input-clean"
-                :placeholder="$t('student.shining.fieldChurchPlaceholder')"
-              />
-            </div>
-            <div class="form-group-inline">
-              <label for="shining-school" class="info-lbl">{{
-                $t('student.shining.fieldSchool')
-              }}</label>
-              <input
-                id="shining-school"
-                v-model="basicInfo.schoolGrade"
-                :maxlength="MAX_LENGTH.schoolGrade"
-                type="text"
-                class="form-input-clean"
-                :placeholder="$t('student.shining.fieldSchoolPlaceholder')"
-              />
-            </div>
-            <div class="text-right mt-2">
-              <button class="btn btn-secondary btn-sm" @click="saveBasicInfo">
-                {{ $t('student.shining.saveBasicBtn') }}
-              </button>
-              <span v-if="basicSaveMsg" class="save-alert-msg">{{ basicSaveMsg }}</span>
-            </div>
-            <p v-if="basicSaveError" class="alert-box error mt-2" role="alert">
-              {{ basicSaveError }}
-            </p>
-          </div>
-        </div>
-
-        <!-- Phase 1 Checklist -->
-        <div class="glass-panel checklist-card">
-          <h4 aria-level="3" class="shining-card-title">
-            <AppIcon name="star" /> {{ $t('student.shining.phase1Title') }}
-          </h4>
-          <!-- The only save button on the page is for the details above: say the ticks need none -->
-          <p class="table-sub-lbl">{{ $t('student.shining.autoSaveHint') }}</p>
-          <div class="checklist-items mt-4">
-            <label v-for="(label, key) in phase1Labels" :key="key" class="check-item-row">
-              <div class="check-box-wrapper">
-                <input
-                  type="checkbox"
-                  :checked="shiningProject.faithPhase1[key]"
-                  @change="toggleCheck('faithPhase1', key)"
-                />
-                <span class="styled-checkbox"></span>
+      <!-- The two stages, laid out as on the paper form (utils/shiningForm.ts) -->
+      <section
+        v-for="{ stage, rows } in SHINING_FORM"
+        :key="stage"
+        class="shining-stage"
+        :aria-labelledby="`shining-stage-${stage}`"
+      >
+        <h4
+          :id="`shining-stage-${stage}`"
+          aria-level="3"
+          :class="['shining-stage-title', `stage-${stage}`]"
+        >
+          {{ $t(`shiningForm.stage${stage}`) }}
+        </h4>
+        <div
+          v-for="(columns, r) in rows"
+          :key="r"
+          :class="['shining-row-cols', { three: columns.length === 3 }]"
+        >
+          <div v-for="(blocks, c) in columns" :key="c" class="shining-col">
+            <template v-for="block in blocks" :key="block === 'info' ? 'info' : block.id">
+              <!-- Basic Info Form -->
+              <div v-if="block === 'info'" class="glass-panel shining-card-basic">
+                <h4 aria-level="4" class="shining-card-title">
+                  <AppIcon name="id-card" /> {{ $t('student.shining.basicInfoTitle') }}
+                </h4>
+                <div class="basic-info-fields mt-4">
+                  <div class="form-group-inline">
+                    <label for="shining-name" class="info-lbl">{{
+                      $t('student.shining.fieldName')
+                    }}</label>
+                    <input
+                      id="shining-name"
+                      v-model="basicInfo.name"
+                      :maxlength="MAX_LENGTH.shiningName"
+                      type="text"
+                      class="form-input-clean"
+                      :placeholder="$t('student.shining.fieldNamePlaceholder')"
+                    />
+                  </div>
+                  <div class="form-group-inline">
+                    <label for="shining-birthday" class="info-lbl">{{
+                      $t('student.shining.fieldBirthday')
+                    }}</label>
+                    <input
+                      id="shining-birthday"
+                      v-model="basicInfo.birthday"
+                      type="date"
+                      :min="EARLIEST_BIRTHDAY"
+                      :max="today()"
+                      class="form-input-clean"
+                    />
+                  </div>
+                  <div class="form-group-inline">
+                    <label for="shining-church" class="info-lbl">{{
+                      $t('student.shining.fieldChurch')
+                    }}</label>
+                    <input
+                      id="shining-church"
+                      v-model="basicInfo.church"
+                      :maxlength="MAX_LENGTH.shiningChurch"
+                      type="text"
+                      class="form-input-clean"
+                      :placeholder="$t('student.shining.fieldChurchPlaceholder')"
+                    />
+                  </div>
+                  <div class="form-group-inline">
+                    <label for="shining-school" class="info-lbl">{{
+                      $t('student.shining.fieldSchool')
+                    }}</label>
+                    <input
+                      id="shining-school"
+                      v-model="basicInfo.schoolGrade"
+                      :maxlength="MAX_LENGTH.schoolGrade"
+                      type="text"
+                      class="form-input-clean"
+                      :placeholder="$t('student.shining.fieldSchoolPlaceholder')"
+                    />
+                  </div>
+                  <div class="text-right mt-2">
+                    <button class="btn btn-secondary btn-sm" @click="saveBasicInfo">
+                      {{ $t('student.shining.saveBasicBtn') }}
+                    </button>
+                    <span v-if="basicSaveMsg" class="save-alert-msg">{{ basicSaveMsg }}</span>
+                  </div>
+                  <p v-if="basicSaveError" class="alert-box error mt-2" role="alert">
+                    {{ basicSaveError }}
+                  </p>
+                </div>
               </div>
-              <span class="check-label-text">{{ label }}</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Row 2: Phase 2 & Advanced Challenges -->
-      <div class="shining-row-cols mt-4">
-        <!-- Phase 2 Checklist -->
-        <div class="glass-panel checklist-card">
-          <h4 aria-level="3" class="shining-card-title">
-            <AppIcon name="flame" /> {{ $t('student.shining.phase2Title') }}
-          </h4>
-          <div class="checklist-items mt-4">
-            <template v-for="(label, key) in phase2Labels" :key="key">
-              <label
-                class="check-item-row"
-                :class="{ 'special-progress-row': key === 'courses30' }"
-              >
-                <div class="check-box-wrapper">
-                  <input
-                    type="checkbox"
-                    :checked="isPhase2Checked(key)"
-                    :disabled="key === 'courses30' && allCoursesDone"
-                    @change="toggleCheck('faithPhase2', key)"
-                  />
-                  <span class="styled-checkbox"></span>
-                </div>
-                <div v-if="key === 'courses30'" class="check-label-text-progress">
-                  <span>{{ $t('student.shining.phase2Progress') }}</span>
-                  <span class="progress-sub">{{
-                    $t('student.shining.phase2ProgressSub', { count: completedCount })
-                  }}</span>
-                </div>
-                <span v-else class="check-label-text">{{ label }}</span>
-              </label>
+              <StudentShiningSection v-else :section="block" @toggle="toggleCheck" />
             </template>
           </div>
         </div>
+      </section>
 
-        <!-- Advanced Challenges Checklist -->
-        <div class="glass-panel checklist-card">
-          <h4 aria-level="3" class="shining-card-title">
-            <AppIcon name="trophy" /> {{ $t('student.shining.advancedTitle') }}
-          </h4>
-          <div class="checklist-items mt-4">
-            <label v-for="(label, key) in advancedLabels" :key="key" class="check-item-row">
-              <div class="check-box-wrapper">
-                <input
-                  type="checkbox"
-                  :checked="shiningProject.advancedChallenges[key]"
-                  @change="toggleCheck('advancedChallenges', key)"
-                />
-                <span class="styled-checkbox"></span>
-              </div>
-              <!-- Custom item template -->
-              <span v-if="key === 'custom'" class="custom-challenge-wrap">
-                <input
-                  v-model="customChallengeText"
-                  :maxlength="MAX_LENGTH.customChallenge"
-                  type="text"
-                  class="form-input-clean-custom"
-                  :placeholder="$t('student.shining.customChallengePlaceholder')"
-                  @blur="saveCustomChallengeText"
-                />
-              </span>
-              <span v-else class="check-label-text">{{ label }}</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Row 3: Special Lectures Tables -->
+      <!-- Special Lectures Tables -->
       <div class="shining-row-cols-tables mt-4">
         <!-- Character Lectures Table -->
         <div class="glass-panel table-card">
@@ -222,7 +160,7 @@
         </div>
 
         <!-- Coming of Age Lectures Table -->
-        <div class="glass-panel table-card mt-4">
+        <div class="glass-panel table-card">
           <div class="table-card-header">
             <h4 aria-level="3" class="shining-card-title">
               <AppIcon name="graduation" /> {{ $t('student.shining.comingOfAgeTitle') }}
@@ -277,10 +215,6 @@
         </h4>
         <div class="signature-box-preview-container mt-4">
           <div class="sig-box-preview">
-            <span class="sig-title-p">{{ $t('student.shining.sigTeacher') }}</span>
-            <div class="sig-circle-p">{{ $t('student.shining.sigSpace') }}</div>
-          </div>
-          <div class="sig-box-preview">
             <span class="sig-title-p">{{ $t('student.shining.sigPastor') }}</span>
             <div class="sig-circle-p">{{ $t('student.shining.sigSpace') }}</div>
           </div>
@@ -300,13 +234,14 @@ import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { today, EARLIEST_BIRTHDAY } from '@/utils/recordRules'
-import { ref, reactive, watch, computed } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useToast } from '@/composables/useToast'
-import type { ShiningChecklistKey } from '@/stores/courses'
+import { SHINING_FORM, type ShiningCategory, type ShiningItem } from '@/utils/shiningForm'
 import { useShiningProject } from '@/composables/useShiningProject'
+import StudentShiningSection from '@/components/student/StudentShiningSection.vue'
 import StudentShiningPrint from '@/components/student/StudentShiningPrint.vue'
 
 const { t } = useI18n()
@@ -316,16 +251,7 @@ const coursesStore = useCoursesStore()
 
 // ── Shining Project Data ──────────────────────────────────────────────────────
 
-const {
-  shiningProject,
-  characterThemes,
-  comingOfAgeThemes,
-  completedCount,
-  isPhase2Checked,
-  phase1Labels,
-  phase2Labels,
-  advancedLabels
-} = useShiningProject()
+const { shiningProject, characterThemes, comingOfAgeThemes } = useShiningProject()
 
 const basicInfo = reactive({
   name: '',
@@ -334,7 +260,6 @@ const basicInfo = reactive({
   schoolGrade: ''
 })
 
-const customChallengeText = ref('')
 const basicSaveMsg = ref('')
 const basicSaveError = ref('')
 
@@ -349,7 +274,6 @@ watch(
     basicInfo.birthday = proj.birthday || ''
     basicInfo.church = proj.church || ''
     basicInfo.schoolGrade = proj.schoolGrade || ''
-    customChallengeText.value = proj.customChallenge || ''
   },
   { immediate: true }
 )
@@ -371,10 +295,7 @@ async function saveBasicInfo() {
   }, 3000)
 }
 
-async function toggleCheck(
-  category: 'faithPhase1' | 'faithPhase2' | 'advancedChallenges',
-  key: ShiningChecklistKey
-) {
+async function toggleCheck(category: ShiningCategory, key: ShiningItem) {
   const username = authStore.currentUser?.username || ''
   const checklist = shiningProject.value[category] as Record<string, boolean>
   const currentValue = checklist[key]
@@ -390,24 +311,6 @@ async function toggleCheck(
   }
   coursesStore.updateShiningChecklist(username, category, key, !currentValue)
 }
-
-async function saveCustomChallengeText() {
-  const username = authStore.currentUser?.username || ''
-  if (usesBackend()) {
-    const result = await coursesStore.updateShiningCustomChallengeOnServer(
-      username,
-      customChallengeText.value
-    )
-    if (!result.success) toast(result.message, 'error')
-    return
-  }
-  coursesStore.updateShiningCustomChallenge(username, customChallengeText.value)
-}
-
-/** Every course is done, so "listened to all 30" is ticked by the progress and can't be unticked */
-const allCoursesDone = computed(() =>
-  coursesStore.hasCompletedAllCourses(authStore.currentUser?.username || '')
-)
 
 function triggerPrint() {
   window.print()
@@ -427,20 +330,46 @@ function triggerPrint() {
   gap: 1.5rem;
 }
 
+.shining-row-cols.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 @media (max-width: 768px) {
-  .shining-row-cols {
+  .shining-row-cols,
+  .shining-row-cols.three {
     grid-template-columns: 1fr;
   }
 }
 
-.shining-card-title {
-  font-size: 1.2rem;
-  border-bottom: 3px solid var(--warning);
-  padding-bottom: 0.5rem;
-  color: var(--text-primary);
+.shining-stage,
+.shining-col {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+/* The last card of each column reaches the bottom of the row */
+.shining-col > :last-child {
+  flex-grow: 1;
+}
+
+/* The ribbon naming the stage: green and blue, as on the paper form */
+.shining-stage-title {
+  align-self: center;
+  padding: 0.4rem 2.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 1.15rem;
+  letter-spacing: 0.15em;
+  color: white;
+}
+
+.shining-stage-title.stage-1 {
+  background: #15803d;
+}
+
+.shining-stage-title.stage-2 {
+  background: #1d4ed8;
 }
 
 .form-group-inline {
@@ -482,89 +411,6 @@ function triggerPrint() {
 
 .text-right {
   text-align: right;
-}
-
-.checklist-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.check-box-wrapper {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.styled-checkbox {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 20px;
-  width: 20px;
-  background-color: #f1f5f9;
-  border: 2px solid #cbd5e1;
-  border-radius: 50%; /* Circles matching images */
-  transition: all var(--transition-fast);
-}
-
-.check-box-wrapper input:checked + .styled-checkbox {
-  background-color: var(--warning);
-  border-color: var(--warning);
-}
-
-.check-box-wrapper input:checked + .styled-checkbox:after {
-  content: '✓';
-  position: absolute;
-  color: white;
-  font-weight: 700;
-  font-size: 0.75rem;
-  left: 4px;
-  top: -1px;
-}
-
-/* Ticked by the progress itself: nothing to click */
-.check-item-row:has(input:disabled) {
-  cursor: default;
-}
-
-.check-label-text {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.check-label-text-progress {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-}
-
-.check-label-text-progress .progress-sub {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.custom-challenge-wrap {
-  flex-grow: 1;
-}
-
-.form-input-clean-custom {
-  width: 100%;
-  border: none;
-  border-bottom: 2px dashed #e2e8f0;
-  padding: 0.25rem 0.5rem;
-  font-family: var(--font-family);
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  outline: none;
-  background: transparent;
-}
-
-.form-input-clean-custom:focus {
-  border-bottom-color: var(--warning);
 }
 
 /* Tables styling */
@@ -699,6 +545,17 @@ function triggerPrint() {
   :where(body:has(.student-dashboard)) .shining-toolbar {
     display: none !important;
   }
+}
+
+/* Shared with StudentShiningSection.vue */
+:where(body:has(.student-dashboard)) .shining-card-title {
+  font-size: 1.2rem;
+  border-bottom: 3px solid var(--warning);
+  padding-bottom: 0.5rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* Basic Info card */

@@ -1,7 +1,7 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.17.0  
-> **最後更新**：2026-12-10  
+> **文件版本**：v1.18.0  
+> **最後更新**：2026-12-23  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
 > **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 23 張表，字元集、定序與連線時區的設定也見第 6 節）。
 > 不適用 MariaDB 與 PostgreSQL（`CHECK`、運算式索引、`JSON` 的寫法不同）  
@@ -278,7 +278,7 @@
 | `birthday` | `DATE` | NULL, CHECK | 生日；介於 1900-01-01 與今天之間（見 5.17） |
 | `church_name` | `VARCHAR(100)` | NULL | 聚會教會（學員填報，可與 users.church_id 不同） |
 | `school_grade` | `VARCHAR(50)` | NULL | 學校年級（如「師大附中 高一」） |
-| `custom_challenge` | `VARCHAR(200)` | NULL | 自訂進階挑戰文字 |
+| `custom_challenge` | `VARCHAR(200)` | NULL | 舊版表單的自訂挑戰文字；新版不再填寫，保留舊資料 |
 | `created_at` | `DATETIME(3)` | NOT NULL, DEFAULT CURRENT_TIMESTAMP(3) | 建立時間 |
 | `updated_at` | `DATETIME(3)` | NOT NULL, DEFAULT CURRENT_TIMESTAMP(3) | 最後更新時間 |
 
@@ -287,7 +287,7 @@
 ### 2.9 `shining_faith_checklists` 信仰指標勾選
 
 > **對應前端**：`ShiningProject.faithPhase1`、`faithPhase2`、`advancedChallenges`  
-> 共 3 個類別 × 5 個項目 = 最多 15 筆（每個 checkbox 一筆）
+> 每個 checkbox 一筆，共 40 項（25 + 11 + 4）。類別比畫面上的區塊粗：進階挑戰自成一類，其餘依階段
 
 | 欄位名 | 資料型別 | 限制 | 說明 |
 |--------|----------|------|------|
@@ -302,23 +302,53 @@
 
 **所有 item_key 清單**：
 
-| category | item_key | 說明 |
-|----------|----------|------|
-| `faith_phase1` | `worship` | 每週持守主日禮拜 |
-| `faith_phase1` | `prayer` | 每天禱告 10-15 分鐘 |
-| `faith_phase1` | `independent` | 自主參與信仰 |
-| `faith_phase1` | `reply` | 主動聯絡教師回覆訊息 |
-| `faith_phase1` | `share` | 願意分享體會經歷 |
-| `faith_phase2` | `courses30` | 聽完 30 個論（系統自動判斷） |
-| `faith_phase2` | `prayer_long` | 每天禱告 20-30 分鐘 |
-| `faith_phase2` | `morning_worship` | 晨禱 |
-| `faith_phase2` | `read_bible` | 讀聖經 |
-| `faith_phase2` | `church_service` | 教會服事 |
-| `advanced_challenges` | `wednesday` | 週三聚會 |
-| `advanced_challenges` | `share_faith` | 傳福音/分享信仰 |
-| `advanced_challenges` | `copy_sermon` | 謄寫講道 |
-| `advanced_challenges` | `morning_proverb` | 晨間箴言 |
-| `advanced_challenges` | `custom` | 自訂挑戰（配合 custom_challenge 欄位） |
+| category | item_key | 區塊 | 項目 |
+|----------|----------|------|------|
+| `faith_phase1` | `worship` | 信仰指標 | 持守主日禮拜 |
+| `faith_phase1` | `prayer` | 信仰指標 | 每天都會睡前／起床禱告 |
+| `faith_phase1` | `independent` | 信仰指標 | 我不會依賴父母、會自主參與信仰 |
+| `faith_phase1` | `reply` | 信仰指標 | 我會主動聯絡教師並回覆訊息 |
+| `faith_phase1` | `share` | 信仰指標 | 我願意分享我的體會和經歷 |
+| `faith_phase1` | `readMatthew` | 讀經目標 | 馬太福音 |
+| `faith_phase1` | `readMark` | 讀經目標 | 馬可福音 |
+| `faith_phase1` | `readLuke` | 讀經目標 | 路加福音 |
+| `faith_phase1` | `readJohn` | 讀經目標 | 約翰福音 |
+| `faith_phase1` | `readActs` | 讀經目標 | 使徒行傳 |
+| `faith_phase1` | `readRomans` | 讀經目標 | 羅馬書 |
+| `faith_phase1` | `personAbraham` | 聖經人物 | 亞伯拉罕 |
+| `faith_phase1` | `personJacob` | 聖經人物 | 雅各 |
+| `faith_phase1` | `personJoseph` | 聖經人物 | 約瑟 |
+| `faith_phase1` | `personMoses` | 聖經人物 | 摩西 |
+| `faith_phase1` | `personDavid` | 聖經人物 | 大衛 |
+| `faith_phase1` | `personDaniel` | 聖經人物 | 但以理 |
+| `faith_phase1` | `personEsther` | 聖經人物 | 以斯帖 |
+| `faith_phase1` | `personJob` | 聖經人物 | 約伯 |
+| `faith_phase1` | `personPeter` | 聖經人物 | 彼得 |
+| `faith_phase1` | `personPaul` | 聖經人物 | 保羅 |
+| `faith_phase1` | `eduWorship` | 基本信仰 | 禮拜教育 |
+| `faith_phase1` | `eduOffering` | 基本信仰 | 奉獻教育 |
+| `faith_phase1` | `eduPrayer` | 基本信仰 | 禱告教育 |
+| `faith_phase1` | `eduAffection` | 基本信仰 | 情感教育 |
+| `faith_phase2` | `courses30` | 信仰指標 | 我已經聽完 30 個論 |
+| `faith_phase2` | `morningWorship` | 信仰指標 | 我每週至少參與 1 次清晨禮拜 |
+| `faith_phase2` | `churchService` | 信仰指標 | 我有參與教會服事或領受使命 |
+| `faith_phase2` | `wednesday` | 信仰指標 | 定期參與週三禮拜 |
+| `faith_phase2` | `copySermon` | 信仰指標 | 抄寫一篇主日話語 |
+| `faith_phase2` | `readOldTestament` | 讀經目標 | 舊約一遍 |
+| `faith_phase2` | `readNewTestament` | 讀經目標 | 新約一遍 |
+| `faith_phase2` | `bringFriend` | 傳道目標 | 帶一個年輕人參加教會活動 |
+| `faith_phase2` | `eduDeacon` | 信仰教育 | 執事分工教育 |
+| `faith_phase2` | `eduRelationships` | 信仰教育 | 同異性教育 |
+| `faith_phase2` | `eduWolmyeongdong` | 進階教育 | 聆聽月明洞教育 |
+| `advanced_challenges` | `bookVietnamWar` | 進階挑戰 | 越戰（精華版） |
+| `advanced_challenges` | `bookPath` | 進階挑戰 | 唯有我走過的路 |
+| `advanced_challenges` | `bookSaved` | 進階挑戰 | 拯救我脫離死亡的耶和華神 |
+| `advanced_challenges` | `witness` | 進階挑戰 | 跟新朋友見證信仰 |
+
+清單與前端 `src/utils/shiningForm.ts`、後端 `ShiningService.ITEMS` 相同。2026-12 改版前的項目由後端的 changeset
+`004-shining-form.sql` 搬到新位置：`wednesday`、`copySermon` 由 `advanced_challenges` 改列 `faith_phase2`，已勾選的 `readBible`
+（讀完新約和舊約）拆成 `readOldTestament`、`readNewTestament`。新版沒有的 `prayerLong`、`readBible`、`shareFaith`、
+`morningProverb`、`custom` 留在資料表，API 不再列出。
 
 ---
 
@@ -878,7 +908,7 @@ CREATE INDEX idx_audit_log_target  ON audit_log(target, created_at);
 前端原本是用 `faithPhase1: { worship: boolean, prayer: boolean, ... }` 的巢狀物件結構。
 
 **拆出理由**：
-- 避免 15 個布林欄位直接放在主表（擴展性差）
+- 避免 40 個布林欄位直接放在主表（擴展性差）
 - 未來若需要新增信仰指標項目，只需新增資料列，不需要 ALTER TABLE
 - 每個項目可記錄 `updated_at`，便於追蹤何時勾選
 
@@ -2157,6 +2187,11 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 ---
 
 ## 版本紀錄
+
+### v1.18.0（2026-12-23）閃耀計畫改版
+
+- 2.9 `shining_faith_checklists`：項目改為新版「SS閃耀計畫」兩個階段共 40 項；資料表結構不變，舊勾選由後端的
+  `004-shining-form.sql` 搬移
 
 ### v1.17.0（2026-12-10）管理操作紀錄
 

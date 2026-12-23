@@ -5,6 +5,8 @@
  * 原先定義於 src/stores/courses.ts，v1.6.0 起抽離至此。
  */
 
+import type { ShiningItem } from '@/utils/shiningForm'
+
 /** 課程資料 */
 export interface Course {
   id: string
@@ -75,27 +77,11 @@ export interface ShiningProject {
   birthday: string
   church: string
   schoolGrade: string
-  faithPhase1: {
-    worship: boolean
-    prayer: boolean
-    independent: boolean
-    reply: boolean
-    share: boolean
-  }
-  faithPhase2: {
-    courses30: boolean
-    prayerLong: boolean
-    morningWorship: boolean
-    readBible: boolean
-    churchService: boolean
-  }
-  advancedChallenges: {
-    wednesday: boolean
-    shareFaith: boolean
-    copySermon: boolean
-    morningProverb: boolean
-    custom: boolean
-  }
+  /** 項目見 utils/shiningForm.ts */
+  faithPhase1: Record<ShiningItem<'faithPhase1'>, boolean>
+  faithPhase2: Record<ShiningItem<'faithPhase2'>, boolean>
+  advancedChallenges: Record<ShiningItem<'advancedChallenges'>, boolean>
+  /** 舊版表單的自訂挑戰：新版沒有這一欄，留著只為了不遺失填過的內容 */
   customChallenge: string
   characterLectures: Record<string, { speaker: string; date: string }>
   comingOfAgeTopics: Record<string, { speaker: string; date: string }>
@@ -141,21 +127,3 @@ export interface CourseFeedback {
 
 /** 學員 → 課程 → 回覆（舊的在前） */
 export type CourseFeedbackDb = Record<string, Record<string, CourseFeedback[]>>
-
-/** 閃耀計畫勾選項目鍵值型別 */
-export type ShiningChecklistKey =
-  | 'worship'
-  | 'prayer'
-  | 'independent'
-  | 'reply'
-  | 'share'
-  | 'courses30'
-  | 'prayerLong'
-  | 'morningWorship'
-  | 'readBible'
-  | 'churchService'
-  | 'wednesday'
-  | 'shareFaith'
-  | 'copySermon'
-  | 'morningProverb'
-  | 'custom'

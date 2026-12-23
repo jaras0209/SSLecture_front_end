@@ -133,8 +133,9 @@ function makeSampleBackup() {
   const info = { name: '王小明', birthday: '2012-05-01', church: '愛與話語', schoolGrade: '國一' }
   expectSaved(courses.updateShiningBasicInfo('student', info), 'shining')
   courses.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
-  courses.updateShiningChecklist('student', 'advancedChallenges', 'custom', true)
-  courses.updateShiningCustomChallenge('student', '每天背一節經文')
+  courses.updateShiningChecklist('student', 'faithPhase2', 'readNewTestament', true)
+  // filled in on the older form: no longer asked, but kept
+  courses.shiningProjectDb.student.customChallenge = '每天背一節經文'
   expectSaved(
     courses.updateShiningLecture('student', 'character', '品格力 - 自律', '張牧師', '2026-08-20'),
     'shining lecture'

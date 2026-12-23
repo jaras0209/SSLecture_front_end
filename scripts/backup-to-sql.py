@@ -48,6 +48,16 @@ INSERT_ORDER = ['users', 'parent_children', 'student_assignments', 'page_restric
                 'booking_sessions', 'booking_attendees']
 
 
+def move_older_items(checklists):
+    """Backups from before the form changed (2026-12): as the backend's changeset 004 and the website do"""
+    phase2, advanced = checklists['faithPhase2'], checklists['advancedChallenges']
+    for item in ('wednesday', 'copySermon'):
+        if item in advanced:
+            phase2[item] = advanced.pop(item) or phase2.get(item, False)
+    if phase2.pop('readBible', False):
+        phase2.update(readOldTestament=True, readNewTestament=True)
+
+
 class Raw(str):
     """SQL written as is (a subquery), not quoted"""
 
@@ -323,8 +333,10 @@ def convert(backup, hash_password):
             'church_name': text(p.get('church')), 'school_grade': text(p.get('schoolGrade')),
             'custom_challenge': text(p.get('customChallenge')),
         })
+        checklists = {key: dict(p.get(key) or {}) for key in CHECKLISTS}
+        move_older_items(checklists)
         for key, category in CHECKLISTS.items():
-            for item, checked in (p.get(key) or {}).items():
+            for item, checked in checklists[key].items():
                 rows['shining_faith_checklists'].append({'id': str(uuid.uuid4()), 'shining_project_id': pid,
                                                          'category': category, 'item_key': item,
                                                          'is_checked': bool(checked)})

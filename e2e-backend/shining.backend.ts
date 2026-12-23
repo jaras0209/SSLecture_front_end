@@ -3,6 +3,7 @@
  * what a student fills in is kept by the server, and a lecture their teacher records under one of
  * the church's themes shows on their page. Skipped when the backend has no Shining API yet.
  */
+import { SHINING_ITEMS } from '../src/utils/shiningForm'
 import { DEMO_PASSWORD, STRONG_PASSWORD, expect, newUsername, signIn, test } from './fixtures'
 
 test.describe('the Shining Project with the backend', () => {
@@ -12,6 +13,41 @@ test.describe('the Shining Project with the backend', () => {
     adminToken = await api.token('admin', DEMO_PASSWORD)
     const { status } = await api.call('GET', '/themes', undefined, adminToken)
     test.skip(status !== 200, 'this backend has no /themes API yet')
+  })
+
+  test('the server knows every item on the form, and keeps what is ticked', async ({
+    page,
+    api
+  }) => {
+    const student = await api.student('ticks', 'male', adminToken)
+    await signIn(page, student, STRONG_PASSWORD)
+    await page.locator('#tab-shining').click()
+    const david = page.getByRole('checkbox', { name: '大衛' })
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith(`/shining/${student}`) && r.request().method() === 'PATCH'
+    )
+    await page.getByText('大衛', { exact: true }).first().click()
+    expect((await saved).status()).toBe(200)
+    await page.reload()
+    await page.locator('#tab-shining').click()
+    await expect(david).toBeChecked()
+
+    // The same list here and in the backend (ShiningService.ITEMS)
+    const all = Object.fromEntries(
+      Object.entries(SHINING_ITEMS).map(([category, items]) => [
+        category,
+        Object.fromEntries(items.map((item) => [item, true]))
+      ])
+    )
+    const token = await api.token(student, STRONG_PASSWORD)
+    const { status, json } = await api.call('PATCH', `/shining/${student}`, all, token)
+    expect(status, JSON.stringify(json)).toBe(200)
+    expect(json!.data).toMatchObject(all)
+    const names = (o: unknown) => Object.keys(o as object).sort()
+    for (const category of Object.keys(all)) {
+      const answered = (json!.data as Record<string, unknown>)[category]
+      expect(names(answered)).toEqual(names(all[category]))
+    }
   })
 
   test('a student fills it in and it is kept; a lecture their teacher records shows', async ({

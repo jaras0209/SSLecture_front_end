@@ -65,6 +65,7 @@ describe('TeacherStudentDrawer', () => {
     expect(rows[0].classes()).toContain('active')
     expect(rows[0].find('.app-icon').attributes('data-icon')).toBe('done')
     expect(rows[1].find('.app-icon').attributes('data-icon')).toBe('not-done')
+    expect(rows).toHaveLength(40) // the whole form, both stages
   })
 
   it('prefills and saves a lecture row', async () => {
@@ -110,13 +111,13 @@ describe('TeacherStudentDrawer', () => {
         schoolGrade: ''
       })
       courses.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
-      courses.assignStudentCaretaker('student', 'teacher', 'teacher')
+      courses.assignStudentCaretaker('student', 'pastor', 'pastor')
     })
     // the sheet is teleported to <body>
     const sheet = document.body.querySelector('.print-page-layout')!
     expect(sheet.querySelector('.print-info-line strong')?.textContent).toBe('小明')
     expect(sheet.querySelectorAll('.print-check-circle.checked')).toHaveLength(1)
-    expect(sheet.querySelector('.print-sig-space')?.textContent?.trim()).toBe('teacher')
+    expect(sheet.querySelector('.print-sig-space')?.textContent).toContain('pastor')
     expect(sheet.textContent).toContain(t('student.shining.printBannerLogo'))
   })
 
