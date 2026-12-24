@@ -56,29 +56,29 @@
       <!-- A parent sees only their children, so "all" and "mine" would be the same number -->
       <div v-if="isParent" class="stats-grid">
         <div class="stat-box">
-          <span class="stat-val">{{ studentsList.length }}</span>
+          <span class="stat-val">{{ count(studentsList.length) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.myChildren') }}</span>
         </div>
         <div class="stat-box">
-          <span class="stat-val">{{ childrenCompleted }}</span>
+          <span class="stat-val">{{ count(childrenCompleted) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.childCompleted') }}</span>
         </div>
         <div class="stat-box">
-          <span class="stat-val">{{ totalNotesSubmitted }}</span>
+          <span class="stat-val">{{ count(totalNotesSubmitted) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.childNotes') }}</span>
         </div>
       </div>
       <div v-else class="stats-grid">
         <div class="stat-box">
-          <span class="stat-val">{{ studentsList.length }}</span>
+          <span class="stat-val">{{ count(studentsList.length) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.totalStudents') }}</span>
         </div>
         <div class="stat-box">
-          <span class="stat-val">{{ myStudentsCount }}</span>
+          <span class="stat-val">{{ count(myStudentsCount) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.myStudents') }}</span>
         </div>
         <div class="stat-box">
-          <span class="stat-val">{{ totalNotesSubmitted }}</span>
+          <span class="stat-val">{{ count(totalNotesSubmitted) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.notesSubmitted') }}</span>
         </div>
       </div>
@@ -147,6 +147,16 @@
       </button>
     </div>
 
+    <!-- With the backend: what couldn't be loaded, as an empty list below may not be true -->
+    <LoadNotice
+      v-if="missingState !== 'ready'"
+      :state="missingState"
+      :loading-text="$t('teacher.roster.loadingParts', { parts: missingNames })"
+      :failed-text="$t('teacher.roster.missing', { parts: missingNames })"
+      class="glass-panel missing-notice no-print"
+      @reload="reloadRoster"
+    />
+
     <!-- Tab 1: Care & Progress Dashboard -->
     <div v-if="activeMainTab === 'care'" class="dashboard-body no-print">
       <!-- New parent bindings to check (with the backend) -->
@@ -203,7 +213,7 @@
     />
 
     <!-- Stats Report (Phase B component) -->
-    <CareLoadNotice
+    <LoadNotice
       v-if="
         activeMainTab === 'settings' &&
         authStore.currentUser?.role === 'teacher' &&
@@ -236,6 +246,7 @@
 <script setup lang="ts">
 import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useStudentList } from '@/composables/useStudentList'
 import { useAuthStore } from '@/stores/auth'
@@ -284,19 +295,16 @@ import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { usesBackend } from '@/utils/backendMode'
 import { useCareRoster } from '@/composables/useCareRoster'
-import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
+import LoadNotice from '@/components/shared/LoadNotice.vue'
 import { useToast } from '@/composables/useToast'
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { toast } = useToast()
 
-// With the backend (utils/backendMode.ts): the accounts and caretakers this person may see
-// come from the server; the lists say while they load, or that they couldn't
-const { state: rosterState, statsState, reload: reloadRoster } = useCareRoster()
-void reloadRoster()
 const bookingsStore = useBookingsStore()
-const { tDateTime } = useI18nHelper()
+const { t } = useI18n()
+const { tDateTime, tList } = useI18nHelper()
 const { studentsList } = useStudentList()
 
 const showProfileDialog = ref(false)
@@ -310,6 +318,23 @@ const selectedStudent = ref<StudentProgressSummary | null>(null)
 
 // Main tab inside dashboard: 'care', 'settings', 'pastor-overview', 'bookings' or 'lectures'
 const activeMainTab = ref<'care' | 'settings' | 'pastor-overview' | 'bookings' | 'lectures'>('care')
+
+// With the backend (utils/backendMode.ts): the accounts and caretakers this person may see
+// come from the server; the lists say while they load, or that they couldn't
+const {
+  roster: rosterState,
+  stats: statsState,
+  missing,
+  missingState,
+  reload: reloadRoster
+} = useCareRoster(
+  computed(() => activeMainTab.value === 'care' || activeMainTab.value === 'pastor-overview')
+)
+/** Not "0 notes" while the roster isn't here */
+const count = (n: number) => (rosterState.value === 'ready' ? n : '–')
+const missingNames = computed(() =>
+  tList(missing.value.map((part) => t(`teacher.roster.parts.${part}`)))
+)
 
 /** Lectures that are over with attendance left to record, for the tab badge */
 const { awaitingAttendance } = useMyLectures()

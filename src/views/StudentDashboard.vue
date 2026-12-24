@@ -139,7 +139,7 @@
       class="dashboard-body no-print"
     >
       <!-- With the backend: not "not recorded yet" before the server has answered -->
-      <CareLoadNotice
+      <LoadNotice
         v-if="sermonsState !== 'ready'"
         :state="sermonsState"
         :loading-text="$t('student.records.loading')"
@@ -149,7 +149,7 @@
       />
       <template v-else>
         <!-- Something around the records couldn't be loaded: say what, the rest still works -->
-        <CareLoadNotice
+        <LoadNotice
           v-if="missingState !== 'ready'"
           :state="missingState"
           :loading-text="$t('student.records.reloadingMissing')"
@@ -179,7 +179,7 @@
       aria-labelledby="tab-shining"
     >
       <!-- Not a blank form before the server has answered: saving it would clear what is there -->
-      <CareLoadNotice
+      <LoadNotice
         v-if="shiningState !== 'ready'"
         :state="shiningState"
         :loading-text="$t('student.records.shiningLoading')"
@@ -197,7 +197,7 @@
       role="tabpanel"
       aria-labelledby="tab-my-bookings"
     >
-      <CareLoadNotice
+      <LoadNotice
         :state="loadStates.bookings"
         :loading-text="$t('student.records.bookingsLoading')"
         :failed-text="$t('student.records.bookingsFailed')"
@@ -238,7 +238,7 @@ import type { Course } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
 import { useStudentRecords } from '@/composables/useStudentRecords'
 import { usesBackend } from '@/utils/backendMode'
-import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
+import LoadNotice from '@/components/shared/LoadNotice.vue'
 import StudentGettingStarted from '@/components/student/StudentGettingStarted.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'

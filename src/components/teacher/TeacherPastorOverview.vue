@@ -1,12 +1,13 @@
 <template>
   <div class="no-print">
-    <CareLoadNotice
+    <LoadNotice
       v-if="rosterState && rosterState !== 'ready'"
       :state="rosterState"
       class="glass-panel roster-notice"
       @reload="emit('reload-roster')"
     />
-    <div class="pastor-overview-grid">
+    <!-- Not before the roster is here: everyone would look unassigned -->
+    <div v-else class="pastor-overview-grid">
       <!-- Church Stats Header -->
       <section class="glass-panel pastor-stats-panel">
         <h3 aria-level="2">
@@ -369,14 +370,14 @@ import { canMentor, membersOf } from '@/utils/scope'
 import { matchesPerson } from '@/utils/findPeople'
 import { MAX_LENGTH } from '@/utils/limits'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
-import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
-import type { CareLoadState } from '@/composables/useCareRoster'
+import LoadNotice from '@/components/shared/LoadNotice.vue'
+import type { LoadState } from '@/composables/useLoadParts'
 import { usesBackend } from '@/utils/backendMode'
 import { useToast } from '@/composables/useToast'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 
 /** With the backend: whether the roster has come from the server (TeacherDashboard) */
-defineProps<{ rosterState?: CareLoadState }>()
+defineProps<{ rosterState?: LoadState }>()
 const emit = defineEmits<{ 'reload-roster': [] }>()
 
 const authStore = useAuthStore()

@@ -1,60 +1,61 @@
-import { ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
-import { useToast } from '@/composables/useToast'
-import { usesBackend } from '@/utils/backendMode'
+import { combined, useLoadParts } from '@/composables/useLoadParts'
 
-/** 'ready' also in the demo, where everything is already here */
-export type CareLoadState = 'loading' | 'ready' | 'failed'
+/** The roster needs these: without them it would show nobody, or everyone uncared for at 0% */
+const ROSTER = ['accounts', 'assignments', 'progress'] as const
+/** The page works without these, but has to say so: "no bookings" may not be true */
+const EXTRAS = ['courses', 'feedback', 'lecturers', 'bookings', 'shining'] as const
+export type CarePart = (typeof ROSTER)[number] | (typeof EXTRAS)[number]
 
 /**
  * With the backend: load the accounts, caretakers and listening records this person may see
- * (GET /users, GET /assignments, GET /progress) and the lecturers, for the teacher, pastor and
- * parent pages, and say how it went. In the demo the state is 'ready' at once.
+ * (GET /users, /assignments, /progress) and everything around them, for the teacher, pastor and
+ * parent pages, and say how it went. In the demo everything is 'ready' at once.
+ *
+ * @param rosterShown whether the tab on screen shows the roster (which then says itself how its
+ *   own data is doing)
  */
-export function useCareRoster() {
+export function useCareRoster(rosterShown: Ref<boolean>) {
   const authStore = useAuthStore()
   const coursesStore = useCoursesStore()
   const bookingsStore = useBookingsStore()
-  const { toast } = useToast()
-  const state = ref<CareLoadState>(usesBackend() ? 'loading' : 'ready')
-  /**
-   * The teacher's own yearly reports. Their form must wait for these: at zero before the server
-   * has answered, saving it would replace what was reported.
-   */
-  const statsState = ref<CareLoadState>(usesBackend() ? 'loading' : 'ready')
 
-  async function loadStats() {
-    // Once shown, the form (and what is typed in it) stays while the rest is loaded again
-    if (statsState.value !== 'ready') statsState.value = 'loading'
-    const result = await coursesStore.loadTeachingStats()
-    if (result.success) statsState.value = 'ready'
-    else if (statsState.value !== 'ready') statsState.value = 'failed'
-    return result
-  }
-
-  async function reload(): Promise<void> {
-    if (!usesBackend()) return
-    state.value = 'loading'
-    const results = await Promise.all([
-      authStore.loadVisibleAccounts(),
-      coursesStore.loadAssignments(),
-      coursesStore.loadCourses(),
-      coursesStore.loadProgressOverview(),
-      coursesStore.loadFeedbackOverview(),
-      coursesStore.loadLecturers(),
-      bookingsStore.loadBookings(),
-      coursesStore.loadShiningOverview(),
-      // a teacher's or pastor's own yearly report (others get an empty list)
-      authStore.currentUser?.role === 'teacher' || authStore.currentUser?.role === 'pastor'
-        ? loadStats()
+  const { parts, answered, reload } = useLoadParts({
+    accounts: () => authStore.loadVisibleAccounts(),
+    assignments: () => coursesStore.loadAssignments(),
+    progress: () => coursesStore.loadProgressOverview(),
+    courses: () => coursesStore.loadCourses(),
+    feedback: () => coursesStore.loadFeedbackOverview(),
+    lecturers: () => coursesStore.loadLecturers(),
+    bookings: () => bookingsStore.loadBookings(),
+    shining: () => coursesStore.loadShiningOverview(),
+    // the teacher's own yearly reports; nobody else has the form on this page
+    stats: () =>
+      authStore.currentUser?.role === 'teacher'
+        ? coursesStore.loadTeachingStats()
         : Promise.resolve({ success: true, message: '' })
-    ])
-    const failed = results.find((r) => !r.success)
-    state.value = failed ? 'failed' : 'ready'
-    if (failed) toast(failed.message, 'error')
-  }
+  })
 
-  return { state, statsState, reload }
+  const roster = computed(() => combined(ROSTER.map((p) => parts[p])))
+  /**
+   * The yearly report form must wait for what was reported: at zero before the server has
+   * answered, saving it would replace that.
+   */
+  const stats = computed(() => parts.stats)
+
+  /**
+   * What the tab on screen is shown without. Next to the roster the rest is only worth a word once
+   * it has failed; on the other tabs also while it first loads, instead of "none yet".
+   */
+  const missing = computed<CarePart[]>(() =>
+    rosterShown.value
+      ? EXTRAS.filter((p) => parts[p] !== 'ready' && answered[p])
+      : [...ROSTER, ...EXTRAS].filter((p) => parts[p] !== 'ready')
+  )
+  const missingState = computed(() => combined(missing.value.map((p) => parts[p])))
+
+  return { roster, stats, missing, missingState, reload }
 }

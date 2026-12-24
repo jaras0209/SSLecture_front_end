@@ -55,13 +55,46 @@
 
     <div class="dashboard-body">
       <AdminCreateUserPanel />
-      <AdminUserTable />
+      <LoadNotice
+        v-if="users !== 'ready'"
+        :state="users"
+        :loading-text="$t('admin.load.loading', { part: $t('admin.userList.title') })"
+        :failed-text="$t('admin.load.failed', { part: $t('admin.userList.title') })"
+        class="glass-panel section-notice"
+        @reload="reload"
+      />
+      <AdminUserTable v-else />
     </div>
 
-    <AdminChurchOverview />
-    <ChurchBookings />
-    <AdminTeachingStats />
-    <AdminInviteCodes />
+    <!-- Counts the accounts: the notice above speaks for it too -->
+    <AdminChurchOverview v-if="users === 'ready'" />
+    <LoadNotice
+      v-if="parts.bookings !== 'ready'"
+      :state="parts.bookings"
+      :loading-text="$t('admin.load.loading', { part: $t('teacher.churchBookings.title') })"
+      :failed-text="$t('admin.load.failed', { part: $t('teacher.churchBookings.title') })"
+      class="glass-panel section-notice"
+      @reload="reload"
+    />
+    <ChurchBookings v-else />
+    <LoadNotice
+      v-if="parts.stats !== 'ready'"
+      :state="parts.stats"
+      :loading-text="$t('admin.load.loading', { part: $t('admin.statsOverview.title') })"
+      :failed-text="$t('admin.load.failed', { part: $t('admin.statsOverview.title') })"
+      class="glass-panel section-notice"
+      @reload="reload"
+    />
+    <AdminTeachingStats v-else />
+    <LoadNotice
+      v-if="parts.inviteCodes !== 'ready'"
+      :state="parts.inviteCodes"
+      :loading-text="$t('admin.load.loading', { part: $t('admin.inviteCode.title') })"
+      :failed-text="$t('admin.load.failed', { part: $t('admin.inviteCode.title') })"
+      class="glass-panel section-notice"
+      @reload="reload"
+    />
+    <AdminInviteCodes v-else />
     <AdminDataBackup @restored="reloadWithRestoredData" @exported="checkBackup" />
     <!-- With the backend: who did what (changed roles, reset passwords, …) -->
     <AdminAuditLog />
@@ -85,9 +118,9 @@ import { backupOverdue, lastBackupAt } from '@/utils/backup'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { scrollMotion } from '@/utils/motion'
-import { usesBackend } from '@/utils/backendMode'
+import { combined, useLoadParts } from '@/composables/useLoadParts'
+import LoadNotice from '@/components/shared/LoadNotice.vue'
 import { useBookingsStore } from '@/stores/bookings'
-import { useToast } from '@/composables/useToast'
 
 const { t } = useI18n()
 const { tDateTime } = useI18nHelper()
@@ -97,21 +130,20 @@ const AdminAuditLog = defineAsyncComponent(() => import('@/components/admin/Admi
 const ProfileDialog = defineAsyncComponent(() => import('@/components/shared/ProfileDialog.vue'))
 
 const authStore = useAuthStore()
-const { toast } = useToast()
 
-// With the backend: show the server's accounts and invite codes (utils/backendMode.ts)
-if (usesBackend()) {
-  void Promise.all([
-    authStore.loadAccounts(),
-    authStore.loadInviteCodes(),
-    useBookingsStore().loadBookings(),
-    useCoursesStore().loadRestrictions(),
-    useCoursesStore().loadTeachingStats()
-  ]).then((results) => {
-    const failed = results.find((r) => !r.success)
-    if (failed) toast(failed.message, 'error')
-  })
-}
+// With the backend: the server's accounts, invite codes, … (utils/backendMode.ts). Each section
+// waits for its own: an empty list, or an unticked restriction, may not be true before that
+const coursesStore = useCoursesStore()
+const bookingsStore = useBookingsStore()
+const { parts, reload } = useLoadParts({
+  accounts: () => authStore.loadAccounts(),
+  restrictions: () => coursesStore.loadRestrictions(),
+  inviteCodes: () => authStore.loadInviteCodes(),
+  bookings: () => bookingsStore.loadBookings(),
+  stats: () => coursesStore.loadTeachingStats()
+})
+/** The user table also shows (and flips) who may not open which page */
+const users = computed(() => combined([parts.accounts, parts.restrictions]))
 
 const showProfileDialog = ref(false)
 
@@ -168,6 +200,17 @@ function reloadWithRestoredData() {
 </script>
 
 <style scoped>
+/* In the place of a section whose data isn't here */
+.section-notice {
+  align-self: start;
+  margin-top: 1rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+.dashboard-body > .section-notice {
+  margin-top: 0;
+}
+
 .backup-reminder {
   display: flex;
   align-items: center;

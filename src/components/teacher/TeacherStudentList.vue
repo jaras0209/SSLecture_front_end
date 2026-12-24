@@ -169,8 +169,8 @@
           </tr>
           <tr v-if="filteredStudents.length === 0">
             <td :colspan="isParent ? 4 : 5" class="text-center empty-row">
-              <CareLoadNotice
-                v-if="rosterState && rosterState !== 'ready'"
+              <LoadNotice
+                v-if="rosterState && !rosterReady"
                 :state="rosterState"
                 @reload="emit('reload-roster')"
               />
@@ -187,8 +187,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
-import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
-import type { CareLoadState } from '@/composables/useCareRoster'
+import LoadNotice from '@/components/shared/LoadNotice.vue'
+import type { LoadState } from '@/composables/useLoadParts'
 import { MAX_LENGTH } from '@/utils/limits'
 import { matchesPerson } from '@/utils/findPeople'
 import { ref, computed, watch } from 'vue'
@@ -210,7 +210,9 @@ export type { StudentProgressSummary } from '@/types/student'
 // ── Emits ─────────────────────────────────────────────────────────────────────
 
 /** With the backend: whether the roster has come from the server (TeacherDashboard) */
-defineProps<{ rosterState?: CareLoadState }>()
+const props = defineProps<{ rosterState?: LoadState }>()
+/** Not a half-loaded roster: everyone would look uncared for, or at 0% */
+const rosterReady = computed(() => (props.rosterState ?? 'ready') === 'ready')
 
 const emit = defineEmits<{
   'reload-roster': []
@@ -269,6 +271,7 @@ const myStudentsCount = computed(() => {
 })
 
 const filteredStudents = computed(() => {
+  if (!rosterReady.value) return []
   let list = studentsList.value
   const currentUserRole = authStore.currentUser?.role
   const currentUsername = authStore.currentUser?.username
@@ -298,6 +301,7 @@ const noneInMyCare = computed(
     authStore.currentUser?.role === 'teacher' &&
     currentTab.value === 'my-students' &&
     !searchQuery.value.trim() &&
+    rosterReady.value &&
     filteredStudents.value.length === 0 &&
     studentsList.value.length > 0
 )

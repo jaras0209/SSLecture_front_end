@@ -27,6 +27,7 @@ on:
       - src/composables/useStudentRecords.ts
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
+      - src/composables/useLoadParts.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue
@@ -70,6 +71,7 @@ on:
       - src/composables/useStudentRecords.ts
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
+      - src/composables/useLoadParts.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue

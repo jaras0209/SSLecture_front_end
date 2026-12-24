@@ -269,6 +269,40 @@ describe('admin pages with the backend', () => {
     wrapper.unmount()
   })
 
+  it('each section of the admin page waits for its own data, and can ask for it again', async () => {
+    let up = false
+    let accounts: ReturnType<typeof vi.fn> | undefined
+    const { wrapper } = mountPrepared(AdminDashboard, () => {
+      signInAdmin()
+      const auth = useAuthStore()
+      const flaky = () => (up ? done('') : refused('連線失敗'))
+      accounts = vi.spyOn(auth, 'loadAccounts').mockImplementation(() => done('')) as never
+      vi.spyOn(auth, 'loadInviteCodes').mockImplementation(flaky)
+      vi.spyOn(useCoursesStore(), 'loadRestrictions').mockImplementation(flaky)
+      vi.spyOn(useCoursesStore(), 'loadTeachingStats').mockReturnValue(done())
+      vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
+    })
+    const loading = (part: string) => t('admin.load.loading', { part: t(part) })
+    const failed = (part: string) => t('admin.load.failed', { part: t(part) })
+    expect(wrapper.text()).toContain(loading('admin.statsOverview.title'))
+    await flushPromises()
+    // Not a table whose "may open" boxes are all unticked: a click would flip the real setting
+    expect(wrapper.findComponent({ name: 'AdminUserTable' }).exists()).toBe(false)
+    expect(wrapper.text()).toContain(failed('admin.userList.title'))
+    expect(wrapper.text()).toContain(failed('admin.inviteCode.title'))
+    expect(wrapper.findAll('.section-notice')).toHaveLength(2)
+    expect(wrapper.findComponent({ name: 'AdminTeachingStats' }).exists()).toBe(true)
+    expect(toastTexts()).toEqual(['連線失敗'])
+
+    up = true
+    await wrapper.find('.section-notice button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.section-notice').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'AdminUserTable' }).exists()).toBe(true)
+    expect(accounts).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('changing a role goes to the server, which says what it cleaned up', async () => {
     const { wrapper } = mountPrepared(AdminUserTable, signInAdmin)
     const auth = useAuthStore()
@@ -454,6 +488,87 @@ describe('care pages with the backend', () => {
     expect(accounts).toHaveBeenCalledTimes(2)
     expect(list().text()).toContain(t('teacher.studentList.emptyList'))
     wrapper.unmount()
+  })
+
+  describe('each request of the teacher page on its own', () => {
+    type Answer = { success: boolean; message: string }
+    const COURSE_LOADS = [
+      'loadAssignments',
+      'loadCourses',
+      'loadProgressOverview',
+      'loadFeedbackOverview',
+      'loadLecturers',
+      'loadShiningOverview',
+      'loadTeachingStats'
+    ] as const
+
+    /** The page of someone who sees the demo student; `answers` by request, else success */
+    function mountTeacherPage(answers: Record<string, () => Promise<Answer>>, role = PASTOR) {
+      const loads: Record<string, ReturnType<typeof vi.fn>> = {}
+      const answer = (name: string) => () => (answers[name] ?? done)()
+      const result = mountPrepared(TeacherDashboard, () => {
+        loadServerAccounts()
+        const auth = useAuthStore()
+        auth.currentUser = { ...role, church: auth.usersDb.pastor.church }
+        loads.loadVisibleAccounts = vi
+          .spyOn(auth, 'loadVisibleAccounts')
+          .mockImplementation(answer('loadVisibleAccounts')) as never
+        for (const name of COURSE_LOADS) {
+          loads[name] = vi.spyOn(useCoursesStore(), name).mockImplementation(answer(name)) as never
+        }
+        loads.loadBookings = vi
+          .spyOn(useBookingsStore(), 'loadBookings')
+          .mockImplementation(answer('loadBookings')) as never
+      })
+      return { ...result, loads }
+    }
+    const part = (name: string) => t(`teacher.roster.parts.${name}`)
+
+    it('shows the roster and says what else is missing; a retry asks only for that', async () => {
+      let up = false
+      const { wrapper, loads } = mountTeacherPage({
+        loadBookings: () => (up ? done() : refused('連線失敗')),
+        loadLecturers: () => (up ? done() : refused('連線失敗'))
+      })
+      await vi.waitFor(() =>
+        expect(wrapper.find('.students-table .student-name').exists()).toBe(true)
+      )
+      expect(toastTexts()).toEqual(['連線失敗'])
+      const notice = () => wrapper.find('.missing-notice')
+      expect(notice().text()).toContain(
+        t('teacher.roster.missing', { parts: `${part('lecturers')}、${part('bookings')}` })
+      )
+
+      up = true
+      await notice().find('button').trigger('click')
+      // the roster stays on screen meanwhile
+      expect(wrapper.find('.students-table .student-name').exists()).toBe(true)
+      await flushPromises()
+      expect(notice().exists()).toBe(false)
+      expect(loads.loadBookings).toHaveBeenCalledTimes(2)
+      expect(loads.loadVisibleAccounts).toHaveBeenCalledTimes(1)
+    })
+
+    it.each(['loadProgressOverview', 'loadAssignments'])(
+      'does not show everyone uncared for at 0%% when %s fails',
+      async (failing) => {
+        const { wrapper } = mountTeacherPage({ [failing]: () => refused('連線失敗') })
+        await vi.waitFor(() => expect(wrapper.find('.students-table').exists()).toBe(true))
+        await flushPromises()
+        expect(wrapper.find('.students-table').text()).toContain(t('teacher.roster.loadFailed'))
+        expect(wrapper.find('.students-table .student-name').exists()).toBe(false)
+        expect(wrapper.findAll('.stat-val').map((v) => v.text())).toEqual(['–', '–', '–'])
+        // said once: by the roster here, by the page on the tabs without it
+        expect(wrapper.find('.missing-notice').exists()).toBe(false)
+        const tab = (name: string) =>
+          wrapper.findAll('.main-tab-btn').find((b) => b.text().includes(t(name)))!
+        await tab('teacher.tabs.pastorOverview').trigger('click')
+        await vi.waitFor(() => expect(wrapper.find('.roster-notice').exists()).toBe(true))
+        expect(wrapper.find('.pastor-overview-grid').exists()).toBe(false)
+        await tab('teacher.tabs.settings').trigger('click')
+        expect(wrapper.find('.missing-notice').exists()).toBe(true)
+      }
+    )
   })
 
   it("a teacher's yearly report waits for what was reported before", async () => {

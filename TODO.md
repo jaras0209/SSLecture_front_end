@@ -4,7 +4,7 @@
 > **最後更新**：2026-12-07（對照後端程式與測試逐項更新；後端已有容器映像，見〈部署（試辦）〉）
 > **目的**：追蹤前端 Mock 實作中，待後端 Spring Boot 就緒後需實作或替換的所有項目
 > **參考文件**（從哪裡讀起見 [`docs/README.md`](./docs/README.md) 文件導覽）：
-> - [`docs/backend_api_spec.md`](./docs/backend_api_spec.md)（v1.22.4：API、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、第 13 節 Store → API 對照）
+> - [`docs/backend_api_spec.md`](./docs/backend_api_spec.md)（v1.22.5：API、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、第 13 節 Store → API 對照）
 > - [`docs/backend_phase1_plan.md`](./docs/backend_phase1_plan.md)（v1.5.0：後端第一階段的工作順序與目前進度、第二階段的項目）
 > - [`docs/database_schema.md`](./docs/database_schema.md)（v1.18.2：MySQL 8.4 建表 SQL、種子資料、5.10–5.17 設計決策、第 9 節資料搬移）
 > - [`docs/oauth2_social_login_spec.md`](./docs/oauth2_social_login_spec.md)（v1.1.2：社群登入流程、8.5 社群帳號規則）

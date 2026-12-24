@@ -619,7 +619,19 @@
     "roster": {
       "loading": "Loading the roster from the server…",
       "loadFailed": "The roster couldn't be loaded.",
-      "reload": "Reload"
+      "reload": "Reload",
+      "loadingParts": "Loading {parts}…",
+      "missing": "Couldn't load: {parts}. What you see may be incomplete; please reload.",
+      "parts": {
+        "accounts": "the roster",
+        "assignments": "who cares for whom",
+        "progress": "the listening records",
+        "courses": "the latest course list",
+        "feedback": "the replies",
+        "lecturers": "the lecturers",
+        "bookings": "the bookings",
+        "shining": "the Shining Project"
+      }
     },
     "recentBindings": {
       "title": "Newly linked parents",
@@ -831,6 +843,10 @@
         "parentBind": "Child: {student}",
         "parentUnbind": "Child: {student}"
       }
+    },
+    "load": {
+      "loading": "Loading “{part}”…",
+      "failed": "“{part}” couldn't be loaded."
     }
   },
   "roleLabel": {

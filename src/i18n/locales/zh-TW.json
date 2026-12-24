@@ -619,7 +619,19 @@
     "roster": {
       "loading": "正在從伺服器載入名冊…",
       "loadFailed": "無法載入名冊。",
-      "reload": "重新載入"
+      "reload": "重新載入",
+      "loadingParts": "正在載入：{parts}…",
+      "missing": "這些資料沒有載入：{parts}。畫面上可能不完整，請重新載入。",
+      "parts": {
+        "accounts": "名冊",
+        "assignments": "關懷配對",
+        "progress": "聽課紀錄",
+        "courses": "最新的課程清單",
+        "feedback": "心得回覆",
+        "lecturers": "講師名單",
+        "bookings": "預約",
+        "shining": "閃耀計畫"
+      }
     },
     "recentBindings": {
       "title": "最近新綁定的家長",
@@ -831,6 +843,10 @@
         "parentBind": "孩子：{student}",
         "parentUnbind": "孩子：{student}"
       }
+    },
+    "load": {
+      "loading": "正在載入「{part}」…",
+      "failed": "無法載入「{part}」。"
     }
   },
   "roleLabel": {
