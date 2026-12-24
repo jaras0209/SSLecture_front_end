@@ -8,7 +8,6 @@ import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
 import { buildMockCourses, coverColorAt, defaultDescription } from '@/mocks/courses'
-import { createCourseThemes } from '@/stores/parts/courseThemes'
 import { createCourseLecturers } from '@/stores/parts/courseLecturers'
 import { createCourseFeedback } from '@/stores/parts/courseFeedback'
 import { createShiningProject, withShiningDefaults } from '@/stores/parts/shiningProject'
@@ -130,55 +129,12 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   // Shining Project database (persistent)
-  // With the backend the projects and themes come from the server, kept in memory only
+  // With the backend the projects come from the server, kept in memory only
   const shiningProjectDb = ref<ShiningProjectDb>(
     usesBackend()
       ? {}
       : safeGet<ShiningProjectDb>('superstart_shining_project_db', {}, { clearOnError: true })
   )
-
-  // Dynamic themes (persistent)
-  const characterThemesDb = ref<Record<string, string[]>>(
-    usesBackend()
-      ? {}
-      : { [DEFAULT_CHURCH]: ['品格力 - 自律', '品格力 - 感謝', '品格力 - 勇氣', '品格力 - 正直'] }
-  )
-  const _rawCharThemes = usesBackend()
-    ? null
-    : safeGet<unknown>('superstart_character_themes_db', null)
-  if (_rawCharThemes !== null) {
-    try {
-      if (Array.isArray(_rawCharThemes)) {
-        // Migrate old array format
-        characterThemesDb.value[DEFAULT_CHURCH] = _rawCharThemes as string[]
-      } else {
-        characterThemesDb.value = _rawCharThemes as Record<string, string[]>
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-
-  const comingOfAgeThemesDb = ref<Record<string, string[]>>(
-    usesBackend()
-      ? {}
-      : { [DEFAULT_CHURCH]: ['基督教歷史', '台灣攝理歷史', '情感教育', 'R的使命與精神'] }
-  )
-  const _rawAgeThemes = usesBackend()
-    ? null
-    : safeGet<unknown>('superstart_coming_of_age_themes_db', null)
-  if (_rawAgeThemes !== null) {
-    try {
-      if (Array.isArray(_rawAgeThemes)) {
-        // Migrate old array format
-        comingOfAgeThemesDb.value[DEFAULT_CHURCH] = _rawAgeThemes as string[]
-      } else {
-        comingOfAgeThemesDb.value = _rawAgeThemes as Record<string, string[]>
-      }
-    } catch {
-      /* ignore */
-    }
-  }
 
   // Lecturers list (persistent) — migrate existing entries to have church
   // With the backend the lecturers come from the server (loadLecturers), not the demo ones
@@ -345,10 +301,6 @@ export const useCoursesStore = defineStore('courses', () => {
 
   persistUnlessBackend(shiningProjectDb, 'superstart_shining_project_db')
 
-  persistUnlessBackend(characterThemesDb, 'superstart_character_themes_db')
-
-  persistUnlessBackend(comingOfAgeThemesDb, 'superstart_coming_of_age_themes_db')
-
   persistUnlessBackend(lecturers, 'superstart_lecturers_db')
 
   persistUnlessBackend(teachingStatsDb, 'superstart_teaching_stats_db')
@@ -358,11 +310,6 @@ export const useCoursesStore = defineStore('courses', () => {
   persistUnlessBackend(feedbackSeenDb, 'superstart_feedback_seen_db')
 
   // Groups of functions kept in their own files (src/stores/parts/); they share the state above
-  const themesPart = createCourseThemes({
-    characterThemesDb,
-    comingOfAgeThemesDb,
-    shiningProjectDb
-  })
   const lecturersPart = createCourseLecturers({ lecturers })
   const feedbackPart = createCourseFeedback({ feedbackDb, feedbackSeenDb })
   const shiningPart = createShiningProject({ shiningProjectDb, progressDb, courses })
@@ -922,7 +869,6 @@ export const useCoursesStore = defineStore('courses', () => {
   }
 
   return {
-    ...themesPart,
     ...lecturersPart,
     ...feedbackPart,
     ...shiningPart,
@@ -932,8 +878,6 @@ export const useCoursesStore = defineStore('courses', () => {
     restrictionsDb,
     studentTeacherDb,
     shiningProjectDb,
-    characterThemesDb,
-    comingOfAgeThemesDb,
     lecturers,
     teachingStatsDb,
     addListenSession,

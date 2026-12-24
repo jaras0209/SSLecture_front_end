@@ -5,7 +5,7 @@
 import type { Ref } from 'vue'
 import type { Course, ShiningProject, ShiningProjectDb, UserProgressDb } from '@/types/courses'
 import { SHINING_ITEMS, type ShiningCategory, type ShiningItem } from '@/utils/shiningForm'
-import { birthdayProblem, lectureEntryProblem } from '@/utils/recordRules'
+import { birthdayProblem } from '@/utils/recordRules'
 import { refused, SAVED, type SaveResult } from '@/stores/parts/results'
 import { ApiError } from '@/utils/api'
 import { fetchShining, fetchShiningOverview, patchShining } from '@/stores/parts/shiningBackend'
@@ -26,9 +26,6 @@ function unticked<C extends ShiningCategory>(category: C): Record<ShiningItem<C>
 
 /** A Shining Project with nothing filled in */
 export function createBlankShiningProject(): ShiningProject {
-  const charLectures: Record<string, { speaker: string; date: string }> = {}
-  const ageTopics: Record<string, { speaker: string; date: string }> = {}
-
   return {
     name: '',
     birthday: '',
@@ -38,8 +35,8 @@ export function createBlankShiningProject(): ShiningProject {
     faithPhase2: unticked('faithPhase2'),
     advancedChallenges: unticked('advancedChallenges'),
     customChallenge: '',
-    characterLectures: charLectures,
-    comingOfAgeTopics: ageTopics
+    characterLectures: {},
+    comingOfAgeTopics: {}
   }
 }
 
@@ -165,25 +162,6 @@ export function createShiningProject({
     checklist[key] = value
   }
 
-  function updateShiningLecture(
-    username: string,
-    type: 'character' | 'comingOfAge',
-    theme: string,
-    speaker: string,
-    date: string
-  ): SaveResult {
-    const problem = lectureEntryProblem({ speaker, date })
-    if (problem) return refused(problem)
-    speaker = speaker.trim()
-    const project = ensureShiningProject(username)
-    if (type === 'character') {
-      project.characterLectures[theme] = { speaker, date }
-    } else {
-      project.comingOfAgeTopics[theme] = { speaker, date }
-    }
-    return SAVED
-  }
-
   // ── With the backend (phase 2; utils/backendMode.ts) ──────────────────────
   // The same rules are checked here first (for the same messages); the server answers with the
   // whole project, which replaces the one kept here.
@@ -244,34 +222,16 @@ export function createShiningProject({
     return save(username, { [category]: { [key]: value } })
   }
 
-  function updateShiningLectureOnServer(
-    username: string,
-    type: 'character' | 'comingOfAge',
-    theme: string,
-    speaker: string,
-    date: string
-  ): Promise<SaveResult> {
-    const problem = lectureEntryProblem({ speaker, date })
-    if (problem) return Promise.resolve(refused(problem))
-    const entry = { [theme]: { speaker: speaker.trim(), date } }
-    return save(
-      username,
-      type === 'character' ? { characterLectures: entry } : { comingOfAgeTopics: entry }
-    )
-  }
-
   return {
     loadShining,
     loadShiningOverview,
     updateShiningBasicInfoOnServer,
     updateShiningChecklistOnServer,
-    updateShiningLectureOnServer,
     getShiningProject,
     getCompletedCourseCount,
     hasCompletedAllCourses,
     isShiningChecked,
     updateShiningBasicInfo,
-    updateShiningChecklist,
-    updateShiningLecture
+    updateShiningChecklist
   }
 }

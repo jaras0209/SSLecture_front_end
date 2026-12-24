@@ -1,7 +1,7 @@
 /**
  * @file src/utils/recordRules.ts
  * @description Rules for records of things that already happened: a lecture listened to, a
- * Shining Project lecture attended, a birthday. The same rules as the API
+ * birthday. The same rules as the API
  * (docs/backend_api_spec.md: 聽課紀錄 Validation 規則, PATCH /shining/:username), checked by the
  * stores before saving, so no page can save what the backend would refuse.
  *
@@ -30,9 +30,6 @@ export type RuleProblem =
   | 'birthdayInvalid'
   | 'birthdayFuture'
   | 'birthdayTooEarly'
-  | 'lectureDateInvalid'
-  | 'lectureDateFuture'
-  | 'speakerTooLong'
 
 /** Whether `value` is a real date (not 2026-02-30), given as YYYY-MM-DD at its start */
 function isRealDate(value: string): boolean {
@@ -73,17 +70,5 @@ export function birthdayProblem(birthday: string, now: Date = new Date()): RuleP
   if (!DATE.test(birthday) || !isRealDate(birthday)) return 'birthdayInvalid'
   if (birthday > today(now)) return 'birthdayFuture'
   if (birthday < EARLIEST_BIRTHDAY) return 'birthdayTooEarly'
-  return null
-}
-
-/** What is wrong with a Shining Project lecture entry (date '' = not given), or null */
-export function lectureEntryProblem(
-  entry: { speaker: string; date: string },
-  now: Date = new Date()
-): RuleProblem | null {
-  if (entry.speaker.trim().length > MAX_LENGTH.lecturerName) return 'speakerTooLong'
-  if (!entry.date) return null
-  if (!DATE.test(entry.date) || !isRealDate(entry.date)) return 'lectureDateInvalid'
-  if (entry.date > today(now)) return 'lectureDateFuture'
   return null
 }

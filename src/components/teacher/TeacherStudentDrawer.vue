@@ -139,117 +139,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Editable Lecture Logs -->
-        <div class="lectures-edit-section">
-          <!-- Character Tables -->
-          <div class="lecture-edit-group mb-4">
-            <h6 aria-level="4">
-              <AppIcon name="book" /> {{ $t('teacher.studentList.characterThemes') }}
-            </h6>
-            <div class="lecture-inputs-stack mt-2">
-              <div v-for="theme in characterThemes" :key="theme" class="lecture-edit-row">
-                <div class="row-theme-name">{{ theme }}</div>
-
-                <!-- Editable row for teachers/admins/pastors -->
-                <div v-if="authStore.currentUser?.role !== 'parent'" class="inputs-row">
-                  <input
-                    v-model="lectureForms[theme].speaker"
-                    :maxlength="MAX_LENGTH.lecturerName"
-                    type="text"
-                    class="form-input text-xs pt-1 pb-1"
-                    :aria-label="$t('a11y.lecturerFor', { theme })"
-                    :placeholder="$t('teacher.drawer.lecturerPlaceholder')"
-                  />
-                  <input
-                    v-model="lectureForms[theme].date"
-                    type="date"
-                    :max="today()"
-                    class="form-input text-xs pt-1 pb-1"
-                    :aria-label="$t('a11y.lectureDateFor', { theme })"
-                  />
-                  <button
-                    class="btn btn-secondary btn-sm pt-1 pb-1"
-                    @click="saveLectureRow(student.username, 'character', theme)"
-                  >
-                    {{ $t('teacher.drawer.saveLectureBtn') }}
-                  </button>
-                </div>
-
-                <!-- Readonly row for parents -->
-                <div v-else class="inputs-row-readonly text-sm">
-                  <span v-if="lectureForms[theme]?.speaker" class="mr-4"
-                    >{{ $t('teacher.drawer.lecturerLabel')
-                    }}<strong>{{ lectureForms[theme].speaker }}</strong></span
-                  >
-                  <span v-if="lectureForms[theme]?.date"
-                    >{{ $t('teacher.drawer.dateLabel')
-                    }}<strong>{{ lectureForms[theme].date }}</strong></span
-                  >
-                  <span
-                    v-if="!lectureForms[theme]?.speaker && !lectureForms[theme]?.date"
-                    class="text-muted text-xs italic"
-                    >{{ $t('teacher.drawer.notRegistered') }}</span
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Coming of Age Tables -->
-          <div class="lecture-edit-group mb-4">
-            <h6 aria-level="4">
-              <AppIcon name="graduation" /> {{ $t('teacher.studentList.comingOfAgeThemes') }}
-            </h6>
-            <div class="lecture-inputs-stack mt-2">
-              <div v-for="theme in comingOfAgeThemes" :key="theme" class="lecture-edit-row">
-                <div class="row-theme-name">{{ theme }}</div>
-
-                <!-- Editable row for teachers/admins/pastors -->
-                <div v-if="authStore.currentUser?.role !== 'parent'" class="inputs-row">
-                  <input
-                    v-model="lectureForms[theme].speaker"
-                    :maxlength="MAX_LENGTH.lecturerName"
-                    type="text"
-                    class="form-input text-xs pt-1 pb-1"
-                    :aria-label="$t('a11y.lecturerFor', { theme })"
-                    :placeholder="$t('teacher.drawer.lecturerPlaceholder')"
-                  />
-                  <input
-                    v-model="lectureForms[theme].date"
-                    type="date"
-                    :max="today()"
-                    class="form-input text-xs pt-1 pb-1"
-                    :aria-label="$t('a11y.lectureDateFor', { theme })"
-                  />
-                  <button
-                    class="btn btn-secondary btn-sm pt-1 pb-1"
-                    @click="saveLectureRow(student.username, 'comingOfAge', theme)"
-                  >
-                    {{ $t('teacher.drawer.saveLectureBtn') }}
-                  </button>
-                </div>
-
-                <!-- Readonly row for parents -->
-                <div v-else class="inputs-row-readonly text-sm">
-                  <span v-if="lectureForms[theme]?.speaker" class="mr-4"
-                    >{{ $t('teacher.drawer.lecturerLabel')
-                    }}<strong>{{ lectureForms[theme].speaker }}</strong></span
-                  >
-                  <span v-if="lectureForms[theme]?.date"
-                    >{{ $t('teacher.drawer.dateLabel')
-                    }}<strong>{{ lectureForms[theme].date }}</strong></span
-                  >
-                  <span
-                    v-if="!lectureForms[theme]?.speaker && !lectureForms[theme]?.date"
-                    class="text-muted text-xs italic"
-                    >{{ $t('teacher.drawer.notRegistered') }}</span
-                  >
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- Bookings (read-only), e.g. for a parent following their child -->
@@ -282,14 +171,9 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
-import { usesBackend } from '@/utils/backendMode'
-import { MAX_LENGTH } from '@/utils/limits'
-import { today } from '@/utils/recordRules'
 import { ref, watch, nextTick } from 'vue'
 import { revealIfOffscreen } from '@/utils/motion'
 import { useI18n } from 'vue-i18n'
-import { useToast } from '@/composables/useToast'
-const { toast } = useToast()
 const { t } = useI18n()
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
@@ -321,13 +205,10 @@ const { awaitingOf } = useAwaitingReply()
 // ── Drawer State ──────────────────────────────────────────────────────────────
 
 const activeDrawerTab = ref<'notes' | 'shining' | 'bookings'>('shining')
-const lectureForms = ref<Record<string, { speaker: string; date: string }>>({})
 
-// ── Themes (of the student's church) and checklist labels ─────────────────────
+// ── Checklist labels ──────────────────────────────────────────────────────────
 
-const { characterThemes, comingOfAgeThemes, isChecked, itemLabel } = useShiningProject(
-  () => props.student?.username
-)
+const { isChecked, itemLabel } = useShiningProject(() => props.student?.username)
 
 /** The tick (or empty circle) beside a faith indicator */
 const tick = (done: boolean) => ({
@@ -335,15 +216,12 @@ const tick = (done: boolean) => ({
   label: t(done ? 'teacher.drawer.completed' : 'teacher.drawer.notCompleted')
 })
 
-// ── Watch Student Changes → Re-init forms ────────────────────────────────────
+// ── Another student starts on the default tab ─────────────────────────────────
 
 watch(
   () => props.student,
   (newStudent) => {
-    if (newStudent) {
-      activeDrawerTab.value = 'shining'
-      initShiningForm(newStudent.username)
-    }
+    if (newStudent) activeDrawerTab.value = 'shining'
   },
   { immediate: true }
 )
@@ -352,35 +230,6 @@ watch(
 
 function getShining(username: string) {
   return coursesStore.getShiningProject(username)
-}
-
-function initShiningForm(username: string) {
-  const proj = coursesStore.getShiningProject(username)
-  const form: Record<string, { speaker: string; date: string }> = {}
-  const allThemes = [...characterThemes.value, ...comingOfAgeThemes.value]
-  allThemes.forEach((theme) => {
-    const charLecture = proj.characterLectures[theme]
-    const ageLecture = proj.comingOfAgeTopics[theme]
-    form[theme] = {
-      speaker: charLecture?.speaker || ageLecture?.speaker || '',
-      date: charLecture?.date || ageLecture?.date || ''
-    }
-  })
-  lectureForms.value = form
-}
-
-async function saveLectureRow(username: string, type: 'character' | 'comingOfAge', theme: string) {
-  const row = lectureForms.value[theme]
-  if (!row) return
-  // With the backend the server keeps it (utils/backendMode.ts)
-  const result = usesBackend()
-    ? await coursesStore.updateShiningLectureOnServer(username, type, theme, row.speaker, row.date)
-    : coursesStore.updateShiningLecture(username, type, theme, row.speaker, row.date)
-  if (!result.success) {
-    toast(result.message, 'error') // e.g. a date in the future; the row keeps what was typed
-    return
-  }
-  toast(`${theme} ${t('teacher.drawer.saveLectureBtn')}！`)
 }
 
 function triggerPrint(_username: string) {
@@ -524,43 +373,6 @@ watch(
   font-size: 0.8rem;
   color: var(--text-muted);
 }
-
-.lecture-inputs-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.lecture-edit-row {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius-sm);
-  padding: 0.65rem 0.85rem;
-}
-
-.row-theme-name {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.35rem;
-}
-
-.inputs-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.inputs-row-readonly {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  background: #f8fafc;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px dashed #e2e8f0;
-  color: var(--text-secondary);
-}
 </style>
 
 <style>
@@ -613,16 +425,6 @@ watch(
 :where(body:has(.teacher-dashboard)) .checklists-readonly-container h6 {
   font-size: 0.9rem;
   color: var(--text-primary);
-}
-
-:where(body:has(.teacher-dashboard)) .lectures-edit-section h6 {
-  font-size: 0.9rem;
-  color: var(--text-primary);
-}
-
-:where(body:has(.teacher-dashboard)) .inputs-row input {
-  padding: 0.35rem 0.5rem;
-  flex: 1;
 }
 </style>
 

@@ -117,7 +117,7 @@ describe('text fields have a length limit', () => {
           unlimited.push(`${file}:${lineOf(template, m.index)} <${m[1]}>`)
       }
     }
-    expect(found).toBeGreaterThanOrEqual(38)
+    expect(found).toBeGreaterThanOrEqual(37)
     expect(unlimited).toEqual([])
   })
 })

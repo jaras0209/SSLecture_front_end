@@ -129,26 +129,31 @@ function makeSampleBackup() {
   ).toBeTruthy()
   courses.markFeedbackSeen('student', 'bible-01')
 
-  // Shining project; a theme added and one renamed
+  // Shining project
   const info = { name: '王小明', birthday: '2012-05-01', church: '愛與話語', schoolGrade: '國一' }
   expectSaved(courses.updateShiningBasicInfo('student', info), 'shining')
   courses.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
   courses.updateShiningChecklist('student', 'faithPhase2', 'readNewTestament', true)
   // filled in on the older form: no longer asked, but kept
   courses.shiningProjectDb.student.customChallenge = '每天背一節經文'
-  expectSaved(
-    courses.updateShiningLecture('student', 'character', '品格力 - 自律', '張牧師', '2026-08-20'),
-    'shining lecture'
-  )
-  expectSaved(
-    courses.updateShiningLecture('student', 'comingOfAge', '基督教歷史', '陳傳道', ''),
-    'shining topic'
-  )
-  expectSaved(courses.addTheme('character', '品格力 - 誠實', '愛與話語'), 'theme')
-  expectSaved(
-    courses.updateTheme('character', '品格力 - 勇氣', '品格力 - 勇敢', '愛與話語'),
-    'theme rename'
-  )
+  // The 品格力 and 成年禮 lectures of the older form: likewise
+  Object.assign(courses.shiningProjectDb.student, {
+    characterLectures: { '品格力 - 自律': { speaker: '張牧師', date: '2026-08-20' } },
+    comingOfAgeTopics: { 基督教歷史: { speaker: '陳傳道', date: '' } }
+  })
+  const themes = {
+    superstart_character_themes_db: [
+      '品格力 - 自律',
+      '品格力 - 感謝',
+      '品格力 - 勇敢',
+      '品格力 - 正直',
+      '品格力 - 誠實'
+    ],
+    superstart_coming_of_age_themes_db: ['基督教歷史', '台灣攝理歷史', '情感教育', 'R的使命與精神']
+  }
+  for (const [key, names] of Object.entries(themes)) {
+    localStorage.setItem(key, JSON.stringify({ 愛與話語: names }))
+  }
 
   courses.saveTeachingStats('teacher', 2026, '愛與話語', {
     oneOnOne30: 3,

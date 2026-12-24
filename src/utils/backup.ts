@@ -11,7 +11,11 @@
 import { flushPersistence, saveAllPersisted } from '@/utils/persist'
 import { usesBackend } from '@/utils/backendMode'
 
-/** Every key that holds data, as the stores save it */
+/**
+ * Every key that holds data, as the stores save it. The two `…_themes_db` keys are from before
+ * 2026-12 (the 品格力 and 成年禮 lectures): no store writes them any more, but what a browser still
+ * has is kept in its backups.
+ */
 export const BACKUP_KEYS = [
   'superstart_users_db',
   'superstart_retired_usernames',

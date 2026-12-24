@@ -30,8 +30,7 @@ export function useStudentRecords() {
       coursesStore.loadFeedback(me),
       coursesStore.loadLecturers(),
       bookingsStore.loadBookings(),
-      coursesStore.loadShining(me),
-      coursesStore.loadThemes()
+      coursesStore.loadShining(me)
     ])
     const failed = results.find((r) => !r.success)
     state.value = failed ? 'failed' : 'ready'

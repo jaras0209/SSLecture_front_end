@@ -32,7 +32,6 @@ export function useCareRoster() {
       coursesStore.loadLecturers(),
       bookingsStore.loadBookings(),
       coursesStore.loadShiningOverview(),
-      coursesStore.loadThemes(),
       // a teacher's or pastor's own yearly report (others get an empty list)
       authStore.currentUser?.role === 'teacher' || authStore.currentUser?.role === 'pastor'
         ? coursesStore.loadTeachingStats()

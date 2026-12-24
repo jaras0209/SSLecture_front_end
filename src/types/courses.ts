@@ -83,6 +83,7 @@ export interface ShiningProject {
   advancedChallenges: Record<ShiningItem<'advancedChallenges'>, boolean>
   /** 舊版表單的自訂挑戰：新版沒有這一欄，留著只為了不遺失填過的內容 */
   customChallenge: string
+  /** 品格力、成年禮專題課的登記：2026-12 起不再使用，同樣留著舊資料 */
   characterLectures: Record<string, { speaker: string; date: string }>
   comingOfAgeTopics: Record<string, { speaker: string; date: string }>
 }

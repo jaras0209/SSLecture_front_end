@@ -12,15 +12,11 @@ export interface SaveResult {
   message: string
 }
 
-/** Why a theme name can't be used (a key under stores.courses) */
-export type ThemeProblem = 'themeRequired' | 'themeTooLong' | 'themeExists'
-
-export const refused = (problem: RuleProblem | ThemeProblem): SaveResult => ({
+export const refused = (problem: RuleProblem): SaveResult => ({
   success: false,
   message: t(`stores.courses.${problem}`, {
     max: MAX_LENGTH.lecturerName,
-    notesMax: MAX_LENGTH.sessionNotes,
-    themeMax: MAX_LENGTH.themeName
+    notesMax: MAX_LENGTH.sessionNotes
   })
 })
 export const SAVED: SaveResult = { success: true, message: '' }

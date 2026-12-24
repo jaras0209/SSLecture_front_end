@@ -5,7 +5,7 @@ import type { StudentProgressSummary } from '@/components/teacher/TeacherStudent
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
-import { setup, toastTexts, t } from '@/__tests__/helpers'
+import { setup, t } from '@/__tests__/helpers'
 
 const summary: StudentProgressSummary = {
   username: 'student',
@@ -66,39 +66,6 @@ describe('TeacherStudentDrawer', () => {
     expect(rows[0].find('.app-icon').attributes('data-icon')).toBe('done')
     expect(rows[1].find('.app-icon').attributes('data-icon')).toBe('not-done')
     expect(rows).toHaveLength(40) // the whole form, both stages
-  })
-
-  it('prefills and saves a lecture row', async () => {
-    const wrapper = mountDrawer('teacher', () =>
-      useCoursesStore().updateShiningLecture(
-        'student',
-        'character',
-        '品格力 - 自律',
-        '張牧師',
-        '2026-09-01'
-      )
-    )
-    const row = wrapper.findAll('.lecture-edit-row')[0]
-    const [speaker, date] = row.findAll('input')
-    expect((speaker.element as HTMLInputElement).value).toBe('張牧師')
-    expect((date.element as HTMLInputElement).value).toBe('2026-09-01')
-
-    await speaker.setValue('李長老')
-    await row.find('button').trigger('click')
-    expect(
-      useCoursesStore().getShiningProject('student').characterLectures['品格力 - 自律']
-    ).toMatchObject({
-      speaker: '李長老',
-      date: '2026-09-01'
-    })
-    expect(toastTexts().at(-1)).toContain('品格力 - 自律')
-  })
-
-  it('lets parents view lecture rows but not edit them', () => {
-    const wrapper = mountDrawer('parent')
-    expect(wrapper.findAll('.lecture-edit-row').length).toBeGreaterThan(0)
-    expect(wrapper.find('.lecture-edit-row input').exists()).toBe(false)
-    expect(wrapper.find('.inputs-row-readonly').exists()).toBe(true)
   })
 
   it("prints the student's own sheet, not the teacher's", () => {
