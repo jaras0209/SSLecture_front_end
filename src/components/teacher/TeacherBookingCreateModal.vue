@@ -134,9 +134,14 @@
           <button class="btn btn-outline" @click="close()">
             {{ $t('common.cancel') }}
           </button>
-          <button id="btn-submit-booking" class="btn btn-primary" @click="submit">
+          <BusyButton
+            id="btn-submit-booking"
+            :busy="isBusy()"
+            class="btn btn-primary"
+            @click="submit"
+          >
             {{ $t('teacher.booking.createSubmit') }}
-          </button>
+          </BusyButton>
         </div>
       </div>
     </div>
@@ -144,6 +149,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -225,7 +232,10 @@ function close() {
   emit('update:modelValue', false)
 }
 
-async function submit() {
+const { isBusy, once } = useBusy()
+const submit = () => once(propose)
+
+async function propose() {
   const f = form.value
   if (!f.courseId || !f.lecturerId || !f.proposedAt) {
     toast(t('teacher.booking.toastSelectCourse'), 'warning')

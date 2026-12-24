@@ -17,7 +17,9 @@
     "hidePwd": "隱藏密碼",
     "understood": "我瞭解了",
     "editProfileHint": "點擊編輯個人資料",
-    "charCount": "已輸入 {n}／{max} 字"
+    "charCount": "已輸入 {n}／{max} 字",
+    "saving": "儲存中…",
+    "processing": "處理中…"
   },
   "nav": {
     "studentLink": "學習與檢視",
@@ -262,7 +264,9 @@
       "noPast": "目前沒有過去的預約紀錄",
       "newReplies": "{n} 則新回覆",
       "newReply": "新",
-      "coursesWithNewReplies": "{n} 門課有新的輔導回覆"
+      "coursesWithNewReplies": "{n} 門課有新的輔導回覆",
+      "draftRestored": "這是上次寫到一半的內容，還沒有送出。",
+      "draftDiscard": "清除"
     },
     "shining": {
       "pageTitle": "SS 閃耀計畫自我檢視平台",

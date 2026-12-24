@@ -48,9 +48,15 @@
           </select>
         </div>
       </div>
-      <button id="btn-generate-invite" class="btn btn-primary" @click="generateInviteCode">
+      <BusyButton
+        id="btn-generate-invite"
+        :busy="isBusy()"
+        :busy-text="$t('common.processing')"
+        class="btn btn-primary"
+        @click="generateInviteCode"
+      >
         <AppIcon name="plus" /> {{ $t('admin.inviteCode.generateBtn') }}
-      </button>
+      </BusyButton>
 
       <!-- Generated Code Display -->
       <div v-if="lastGeneratedCode" class="generated-code-display">
@@ -117,6 +123,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { ref, reactive, computed } from 'vue'
@@ -141,7 +149,10 @@ const lastGeneratedCode = ref('')
 
 const allInviteCodes = computed(() => authStore.getInviteCodes())
 
-async function generateInviteCode() {
+const { isBusy, once } = useBusy()
+const generateInviteCode = () => once(makeInviteCode)
+
+async function makeInviteCode() {
   const me = authStore.currentUser
   if (!me) return
   const church = inviteForm.role !== 'admin' ? inviteForm.church : undefined

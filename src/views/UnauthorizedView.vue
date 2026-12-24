@@ -20,6 +20,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
+import { clearNoteDrafts } from '@/utils/noteDrafts'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -31,6 +32,7 @@ function goHome() {
 }
 
 function handleLogout() {
+  clearNoteDrafts()
   void authStore.signOut()
   router.push('/login')
 }

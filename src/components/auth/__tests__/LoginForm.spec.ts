@@ -35,7 +35,7 @@ describe('LoginForm', () => {
     await wrapper.find('form').trigger('submit')
     expect(useAuthStore().currentUser?.username).toBe('student')
     expect(push).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalledWith('/')
   })
 
@@ -62,7 +62,7 @@ describe('LoginForm', () => {
     await router.push('/login?redirect=/student/somewhere')
     const push = vi.spyOn(router, 'push')
     await wrapper.find('form').trigger('submit')
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalledWith('/student/somewhere')
   })
 
@@ -72,7 +72,7 @@ describe('LoginForm', () => {
     await router.push('/login?redirect=//evil.example')
     const push = vi.spyOn(router, 'push')
     await wrapper.find('form').trigger('submit')
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalledWith('/')
   })
 

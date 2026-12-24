@@ -226,6 +226,28 @@ test.describe('student', () => {
     await expect(page.locator('.course-card').first()).toContainText('已聽 1 次')
   })
 
+  test('keeps notes not sent yet across courses and a reload, until signing out', async ({
+    page,
+    openWith
+  }) => {
+    await openWith('student', { superstart_user: users.student })
+    const cards = page.locator('.course-card')
+    await cards.nth(0).click()
+    await page.fill('#notes-input', '寫到一半的心得')
+    await cards.nth(1).click()
+    await expect(page.locator('#notes-input')).toHaveValue('')
+
+    await page.locator('#tab-shining').click()
+    await page.reload()
+    await cards.nth(0).click()
+    await expect(page.locator('#notes-input')).toHaveValue('寫到一半的心得')
+    await expect(page.locator('.draft-note')).toContainText('還沒有送出')
+
+    await page.getByRole('button', { name: '登出' }).click()
+    await expect(page).toHaveURL(/login$/)
+    expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain('心得')
+  })
+
   test('deletes a listen recorded on the wrong course', async ({ page, openWith }) => {
     await openWith('student', { superstart_user: users.student })
     const card = page.locator('.course-card').first()

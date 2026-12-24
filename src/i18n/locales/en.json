@@ -17,7 +17,9 @@
     "hidePwd": "Hide Password",
     "understood": "Got it",
     "editProfileHint": "Click to edit profile",
-    "charCount": "{n} / {max} characters"
+    "charCount": "{n} / {max} characters",
+    "saving": "Saving…",
+    "processing": "Please wait…"
   },
   "nav": {
     "studentLink": "Learning & Review",
@@ -262,7 +264,9 @@
       "noPast": "No past booking records",
       "newReplies": "{n} new repl(ies)",
       "newReply": "New",
-      "coursesWithNewReplies": "{n} course(s) with new replies"
+      "coursesWithNewReplies": "{n} course(s) with new replies",
+      "draftRestored": "This is what you were writing; it hasn't been saved yet.",
+      "draftDiscard": "Clear it"
     },
     "shining": {
       "pageTitle": "SS Shining Project Self-Review Platform",

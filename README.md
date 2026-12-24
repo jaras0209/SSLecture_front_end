@@ -92,10 +92,10 @@ SSLecture/
 │   ├── components/         # 可複用元件
 │   │   ├── admin/          # 管理員：新增使用者、使用者列表、教會概況、年度教學統計、邀請碼、資料備份、操作紀錄
 │   │   ├── auth/           # 登入頁：登入／註冊表單、社群登入按鈕、填寫孩子帳號、忘記密碼
-│   │   ├── shared/         # 共用：圖示（AppIcon，頁面不用 emoji 當圖示）、Toast、語言切換、個人資料、修改密碼、密碼強度、性別、教會預約總覽、學員預約摘要
+│   │   ├── shared/         # 共用：圖示（AppIcon，頁面不用 emoji 當圖示）、送出中的按鈕（BusyButton）、Toast、語言切換、個人資料、修改密碼、密碼強度、性別、教會預約總覽、學員預約摘要
 │   │   ├── student/        # 學員：課程卡片與詳情、預約清單、心得、閃耀計畫與列印版
 │   │   └── teacher/        # 教師／牧者／家長：學員清單與進度、筆記、預約、我的授課、牧者總覽、年度申報、講師與主題設定
-│   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useToast…）
+│   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useBusy 避免重複送出、useToast…）
 │   ├── directives/         # v-dialog：對話框的焦點管理與 Esc 關閉
 │   ├── i18n/               # Vue I18n 設定與語系檔（locales/zh-TW.json、en.json）
 │   ├── mocks/              # 內建的 30 堂課程（示範模式；接上後端時改由 GET /courses 提供）、示範帳號（只在示範站）
@@ -104,7 +104,7 @@ SSLecture/
 │   │   └── parts/          # store 拆出的部分：講師、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定
 │   ├── types/              # TypeScript 型別
 │   ├── utils/              # 工具：api（呼叫後端）、scope（誰看得到誰）、session（登入期限）、backup（備份還原）、
-│   │                       #       persist／storage（localStorage）、appUpdate（網站更新後重新載入）、limits（各文字欄位的長度上限）、recordRules（聽課紀錄與日期的規則）、bookingRules（預約的時間規則）、csp、account、datetime、avatar、motion…
+│   │                       #       persist／storage（localStorage）、noteDrafts（還沒送出的聽課心得）、appUpdate（網站更新後重新載入）、limits（各文字欄位的長度上限）、recordRules（聽課紀錄與日期的規則）、bookingRules（預約的時間規則）、csp、account、datetime、avatar、motion…
 │   ├── views/              # 各頁面：登入、社群登入回調、首次登入補資料、改密碼、學員／教師／管理員主頁、404、無權限
 │   │   └── styles/         # 學員、教師主頁的樣式（*.css 只套用於該頁元件；*.page.css 在該頁顯示時套用）
 │   ├── App.vue             # 根元件（導覽列、語言切換、Toast、個人資料與密碼 Modal、自動登出提醒）

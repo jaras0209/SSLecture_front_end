@@ -61,6 +61,8 @@ test.describe('signing out', () => {
 
   test('2 hours idle signs out, and the login page says why', async ({ page }) => {
     await signIn(page, false)
+    await page.locator('.course-card').first().click()
+    await page.fill('#notes-input', '離開前寫到一半')
     // the last activity was 3 hours ago
     await page.evaluate(() => {
       const meta = JSON.parse(localStorage.getItem('superstart_session')!)
@@ -70,5 +72,12 @@ test.describe('signing out', () => {
     await page.reload()
     await expect(page).toHaveURL(/\/login/)
     await expect(page.locator('.signed-out-note')).toContainText('閒置超過 2 小時')
+
+    // Not signed out by hand: what they were writing is there when they come back
+    await page.fill('#login-username', 'student')
+    await page.fill('#login-password', '123456')
+    await page.click('form.auth-form button[type=submit]')
+    await page.locator('.course-card').first().click()
+    await expect(page.locator('#notes-input')).toHaveValue('離開前寫到一半')
   })
 })

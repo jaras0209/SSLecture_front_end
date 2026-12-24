@@ -186,13 +186,20 @@
     <!-- Parent: Student Binding (only when invite is parent role) -->
     <ChildPicker v-if="effectiveRole === 'parent'" v-model="registerForm.childUsernames" />
 
-    <button type="submit" class="btn btn-secondary w-full">
+    <BusyButton
+      :busy="isBusy()"
+      :busy-text="$t('common.processing')"
+      type="submit"
+      class="btn btn-secondary w-full"
+    >
       {{ $t('auth.register.submit') }}
-    </button>
+    </BusyButton>
   </form>
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref, reactive, computed } from 'vue'
@@ -340,12 +347,19 @@ async function registerWithBackend() {
   toast(result.message, 'success')
   const role = authStore.currentUser?.role ?? 'student'
   const back = afterLoginRoute(route.query.redirect, role, router)
-  setTimeout(() => {
-    router.push(back ?? '/')
-  }, 500)
+  await leave(back)
 }
 
-function handleRegister() {
+/** Leave the message up for a moment; until the page changes the button stays busy */
+async function leave(to?: Awaited<Parameters<typeof router.push>[0]>) {
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await router.push(to ?? '/')
+}
+
+const { isBusy, once } = useBusy()
+const handleRegister = () => once(register)
+
+function register() {
   if (!registerForm.username || !registerForm.password) {
     toast(t('auth.validation.fillAll'), 'error')
     return
@@ -376,9 +390,7 @@ function handleRegister() {
     }
     toast(result.message, 'success')
     const back = afterLoginRoute(route.query.redirect, role, router)
-    setTimeout(() => {
-      router.push(back ?? '/')
-    }, 500)
+    return leave(back)
   } else {
     toast(result.message, 'error')
   }

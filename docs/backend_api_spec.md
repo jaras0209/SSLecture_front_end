@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.22.3
+> **文件版本**：v1.22.4
 > **最後更新**：2026-12-24
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -2358,6 +2358,9 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
 `superstart_lang`（語言）、`superstart_last_backup_at`（上次備份時間）；`superstart_user` 改由 `GET /auth/me` 取得。
 
+學員還沒送出的聽課心得暫存在 `sessionStorage` 的 `superstart_note_drafts`（`src/utils/noteDrafts.ts`），不送到伺服器：
+只在同一個瀏覽器分頁內有效，送出、按下登出、換人登入或關閉分頁後就不在了；閒置而自動登出時保留，讓本人登入後接著寫。
+
 ### Store 函式 → API 對照表
 
 | 前端 Store 函式 | 對應 API 呼叫 |
@@ -2491,6 +2494,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.22.4（2026-12-24）心得草稿與重複送出
+
+- 第 13 節：說明學員還沒送出的心得暫存在瀏覽器分頁（API 不變）
+- 前端在伺服器回應前不會重複送出同一個表單；`POST` 端點本身不檢查重複，其他用戶端要自行避免
 
 ### v1.22.3（2026-12-24）各分頁分開載入
 

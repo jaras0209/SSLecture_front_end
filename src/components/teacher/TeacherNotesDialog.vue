@@ -186,9 +186,13 @@
                     :placeholder="$t('teacher.notes.replyPlaceholder')"
                     @keydown.enter.prevent="onSendFeedback(record.courseId)"
                   />
-                  <button class="btn btn-primary btn-sm" @click="onSendFeedback(record.courseId)">
+                  <BusyButton
+                    :busy="isBusy(record.courseId)"
+                    class="btn btn-primary btn-sm"
+                    @click="onSendFeedback(record.courseId)"
+                  >
                     {{ $t('teacher.notes.replyBtn') }}
-                  </button>
+                  </BusyButton>
                 </div>
               </div>
             </div>
@@ -200,6 +204,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
@@ -277,7 +283,10 @@ function feedbackOf(courseId: string) {
 }
 
 /** Save a reply to the student's notes; the student sees it on that course */
-async function onSendFeedback(courseId: string) {
+const { isBusy, once } = useBusy()
+const onSendFeedback = (courseId: string) => once(() => sendReply(courseId), courseId)
+
+async function sendReply(courseId: string) {
   const student = props.student?.username
   const author = authStore.currentUser?.username
   if (!student || !author || !props.canSendFeedback) return

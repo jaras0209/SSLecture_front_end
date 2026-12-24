@@ -138,9 +138,14 @@
           <button class="btn btn-outline" @click="close()">
             {{ $t('common.cancel') }}
           </button>
-          <button id="btn-submit-complete" class="btn btn-primary" @click="submit">
+          <BusyButton
+            id="btn-submit-complete"
+            :busy="isBusy()"
+            class="btn btn-primary"
+            @click="submit"
+          >
             {{ $t('teacher.booking.completeSubmit') }}
-          </button>
+          </BusyButton>
         </div>
       </div>
     </div>
@@ -148,6 +153,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -226,7 +233,10 @@ function close() {
   emit('update:modelValue', false)
 }
 
-async function submit() {
+const { isBusy, once } = useBusy()
+const submit = () => once(finish)
+
+async function finish() {
   if (!props.session) return
   // With the backend the server keeps it, in one call (utils/backendMode.ts)
   const result = usesBackend()

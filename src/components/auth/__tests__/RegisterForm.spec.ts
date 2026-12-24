@@ -81,7 +81,7 @@ describe('RegisterForm', () => {
     const auth = useAuthStore()
     expect(auth.usersDb.newbie).toMatchObject({ role: 'student' })
     expect(auth.currentUser?.username).toBe('newbie')
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalledWith('/')
   })
 
@@ -92,7 +92,7 @@ describe('RegisterForm', () => {
     const push = vi.spyOn(router, 'push')
     await fill(wrapper, 'newbie', STRONG)
     await wrapper.find('form').trigger('submit')
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalledWith('/student/courses')
   })
 

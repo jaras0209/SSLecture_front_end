@@ -209,9 +209,14 @@
             <button class="btn btn-outline" @click="showConfirmBookingModal = false">
               {{ $t('common.cancel') }}
             </button>
-            <button id="btn-submit-confirm" class="btn btn-primary" @click="submitConfirmBooking">
+            <BusyButton
+              id="btn-submit-confirm"
+              :busy="isBusy('confirm')"
+              class="btn btn-primary"
+              @click="submitConfirmBooking"
+            >
               {{ $t('teacher.booking.confirmSubmit') }}
-            </button>
+            </BusyButton>
           </div>
         </div>
       </div>
@@ -263,9 +268,15 @@
             <button class="btn btn-outline" @click="showCancelModal = false">
               {{ $t('teacher.booking.backBtn') }}
             </button>
-            <button id="btn-confirm-cancel" class="btn btn-danger" @click="confirmCancelBooking">
+            <BusyButton
+              id="btn-confirm-cancel"
+              :busy="isBusy('cancel')"
+              :busy-text="$t('common.processing')"
+              class="btn btn-danger"
+              @click="confirmCancelBooking"
+            >
               {{ $t('teacher.booking.confirmCancelBtn') }}
-            </button>
+            </BusyButton>
           </div>
         </div>
       </div>
@@ -274,6 +285,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { nowLocal } from '@/utils/bookingRules'
@@ -363,7 +376,10 @@ function openConfirmBooking(session: BookingSession) {
   showConfirmBookingModal.value = true
 }
 
-async function submitConfirmBooking() {
+const { isBusy, once } = useBusy()
+const submitConfirmBooking = () => once(sendConfirmation, 'confirm')
+
+async function sendConfirmation() {
   if (!confirmForm.value.confirmedAt) {
     toast(t('teacher.booking.toastEnterTime'), 'warning')
     return
@@ -404,7 +420,9 @@ function cancelBooking(session: BookingSession) {
   showCancelModal.value = true
 }
 
-async function confirmCancelBooking() {
+const confirmCancelBooking = () => once(sendCancellation, 'cancel')
+
+async function sendCancellation() {
   if (!cancelTargetSession.value) return
   const reason = cancelReasonText.value.trim()
   if (usesBackend()) {

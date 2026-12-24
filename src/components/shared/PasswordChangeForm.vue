@@ -77,12 +77,13 @@
       </p>
     </div>
 
-    <!-- The buttons: a type="submit" one submits the form -->
-    <slot />
+    <!-- The buttons: a type="submit" one submits the form (a BusyButton, busy while it is sent) -->
+    <slot :busy="isBusy()" />
   </form>
 </template>
 
 <script setup lang="ts">
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -153,7 +154,10 @@ function show(text: string, type: 'success' | 'error') {
   messageType.value = type
 }
 
-async function submit() {
+const { isBusy, once } = useBusy()
+const submit = () => once(change)
+
+async function change() {
   const username = authStore.currentUser?.username
   if (!username) return
   const why = problem()

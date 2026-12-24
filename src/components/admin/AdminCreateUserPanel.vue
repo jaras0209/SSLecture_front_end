@@ -67,9 +67,14 @@
         </select>
       </div>
 
-      <button type="submit" class="btn btn-secondary btn-block mt-4">
+      <BusyButton
+        :busy="isBusy()"
+        :busy-text="$t('common.processing')"
+        type="submit"
+        class="btn btn-secondary btn-block mt-4"
+      >
         {{ $t('admin.createUser.submit') }}
-      </button>
+      </BusyButton>
     </form>
 
     <div v-if="alertMsg" :class="['alert-box mt-4', alertType]">
@@ -79,6 +84,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -110,7 +117,10 @@ function showAlert(msg: string, type: 'success' | 'error' = 'success') {
   }, 4000)
 }
 
-async function createUser() {
+const { isBusy, once } = useBusy()
+const createUser = () => once(sendUser)
+
+async function sendUser() {
   if (!newUser.username || !newUser.password) {
     showAlert(t('auth.validation.fillAll'), 'error')
     return

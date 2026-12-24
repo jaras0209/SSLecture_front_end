@@ -135,9 +135,14 @@
           <button class="btn btn-outline btn-sm" @click="close">
             {{ $t('teacher.lecturer.cancelBtn') }}
           </button>
-          <button id="btn-save-lecturer" class="btn btn-secondary btn-sm" @click="saveLecturer">
+          <BusyButton
+            id="btn-save-lecturer"
+            :busy="isBusy()"
+            class="btn btn-secondary btn-sm"
+            @click="saveLecturer"
+          >
             {{ $t('teacher.lecturer.saveBtn') }}
-          </button>
+          </BusyButton>
         </div>
       </div>
     </div>
@@ -145,6 +150,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
 import { vDialog } from '@/directives/dialog'
@@ -251,7 +258,10 @@ function onLinkedUsernameChange(username: string) {
   }
 }
 
-async function saveLecturer() {
+const { isBusy, once } = useBusy()
+const saveLecturer = () => once(sendLecturer)
+
+async function sendLecturer() {
   const linkedUsername =
     lecturerForm.value.linkMode === 'link' ? lecturerForm.value.linkedUsername || '' : ''
 

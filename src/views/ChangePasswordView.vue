@@ -5,10 +5,10 @@
       <h1 class="change-pwd-title">{{ $t('changePassword.title') }}</h1>
       <p class="change-pwd-desc">{{ $t('changePassword.desc') }}</p>
 
-      <PasswordChangeForm id-prefix="cp" class="auth-form" @changed="goHome">
-        <button type="submit" class="btn btn-primary w-full">
+      <PasswordChangeForm v-slot="{ busy }" id-prefix="cp" class="auth-form" @changed="goHome">
+        <BusyButton :busy="busy" type="submit" class="btn btn-primary w-full">
           {{ $t('changePassword.submit') }}
-        </button>
+        </BusyButton>
         <button type="button" class="btn btn-outline w-full mt-2" @click="signOut">
           {{ $t('nav.logout') }}
         </button>
@@ -22,6 +22,7 @@
  * 強制修改密碼：管理員建立帳號或重設密碼後，使用者下次登入必須先換掉這組
  * 別人知道的密碼，才能使用系統（路由守衛會把其他頁面導到這裡）。
  */
+import BusyButton from '@/components/shared/BusyButton.vue'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'

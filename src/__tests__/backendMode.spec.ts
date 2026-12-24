@@ -75,7 +75,7 @@ describe('signing in and registering with the backend', () => {
     await flushPromises()
     expect(signIn).toHaveBeenCalledWith('student', '123456', false)
     expect(toastTexts()).toContain('登入成功！')
-    vi.advanceTimersByTime(500)
+    await vi.advanceTimersByTimeAsync(500)
     expect(push).toHaveBeenCalled()
   })
 
@@ -743,6 +743,58 @@ describe('listening records and lecturers with the backend', () => {
       await vi.waitFor(() => expect(wrapper.find('#shining-name').exists()).toBe(true))
       expect(wrapper.find<HTMLInputElement>('#shining-name').element.value).toBe('林美')
     })
+  })
+
+  it('records one listen however often the button is pressed, and leaves the next course alone', async () => {
+    const { wrapper } = mountPrepared(
+      StudentCourseDetail,
+      () => {
+        useAuthStore().currentUser = { ...STUDENT_A }
+        useCoursesStore().lecturers = [{ ...LECTURER }]
+      },
+      { props: { selectedCourse: null } }
+    )
+    const courses = useCoursesStore()
+    vi.spyOn(courses, 'markFeedbackSeenOnServer').mockReturnValue(done() as never)
+    let answer: (r: { success: boolean; message: string }) => void = () => {}
+    const add = vi
+      .spyOn(courses, 'addListenSessionOnServer')
+      .mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    const open = (id: string) =>
+      wrapper.setProps({ selectedCourse: courses.courses.find((c) => c.id === id)! })
+    const button = () => wrapper.find('.save-row button')
+    const notes = () => wrapper.find<HTMLTextAreaElement>('#notes-input')
+
+    await open('bible-01')
+    await wrapper.find('#lecturer-select').setValue('張牧師 牧師')
+    await notes().setValue('第一堂')
+    await button().trigger('click')
+    expect(button().text()).toBe(t('common.saving'))
+    expect(button().attributes('aria-disabled')).toBe('true')
+    await button().trigger('click')
+    expect(add).toHaveBeenCalledTimes(1)
+
+    // Gone on to the next course before the server answers
+    await open('bible-02')
+    await notes().setValue('第二堂')
+    answer({ success: true, message: '' })
+    await flushPromises()
+    expect(notes().element.value).toBe('第二堂')
+    expect(button().text()).toBe(t('student.course.recordSession'))
+    await open('bible-01')
+    expect(notes().element.value).toBe('')
+
+    // Refused after leaving: said in passing, and what was written is still there
+    await wrapper.find('#lecturer-select').setValue('張牧師 牧師')
+    await notes().setValue('再一次')
+    await button().trigger('click')
+    await open('bible-02')
+    answer({ success: false, message: '連線失敗' })
+    await flushPromises()
+    expect(toastTexts()).toContain('連線失敗')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    await open('bible-01')
+    expect(notes().element.value).toBe('再一次')
   })
 
   it('a student records and edits a listen on the server', async () => {

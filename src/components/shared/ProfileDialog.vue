@@ -157,12 +157,12 @@
             </button>
             <transition name="review-slide">
               <div v-if="showPwd" id="pd-pwd-form" class="pd-pwd-form">
-                <PasswordChangeForm id-prefix="pd-pwd" compact>
+                <PasswordChangeForm v-slot="{ busy }" id-prefix="pd-pwd" compact>
                   <div class="save-row">
                     <span></span>
-                    <button type="submit" class="btn btn-secondary btn-sm">
+                    <BusyButton :busy="busy" type="submit" class="btn btn-secondary btn-sm">
                       {{ $t('profile.updatePwdBtn') }}
-                    </button>
+                    </BusyButton>
                   </div>
                 </PasswordChangeForm>
               </div>
@@ -191,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
 import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'

@@ -82,6 +82,46 @@ test.describe('listening records with the backend', () => {
     await context.close()
   })
 
+  test('an impatient double tap on a slow connection records one listen', async ({ page, api }) => {
+    const student = await api.student('doubletap', 'male', adminToken)
+    const lecturer = newUsername('講師')
+    const teacherToken = await api.token('teacher', DEMO_PASSWORD)
+    const added = await api.call(
+      'POST',
+      '/lecturers',
+      { name: lecturer, title: 'pastor', church: '愛與話語', courseIds: ['bible-03'] },
+      teacherToken
+    )
+    expect(added.status, JSON.stringify(added.json)).toBe(200)
+    const lecturerId = (added.json!.data as { id: string }).id
+    api.afterwards(`lecturer ${lecturer}`, 'DELETE', `/lecturers/${lecturerId}`, teacherToken)
+
+    await signIn(page, student, STRONG_PASSWORD)
+    let sent = 0
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    await page.route(
+      (url) => url.pathname.endsWith('/bible-03/sessions'),
+      async (route) => {
+        if (route.request().method() === 'POST') sent++
+        await held
+        await route.continue()
+      }
+    )
+    const card = page.locator('[data-course-id="bible-03"]')
+    await card.click()
+    const option = page.locator('#lecturer-select option', { hasText: lecturer })
+    await page.selectOption('#lecturer-select', (await option.getAttribute('value'))!)
+    const save = page.locator('.save-row button')
+    await save.dblclick()
+    await expect(save).toHaveText('儲存中…')
+    await expect(save).toBeFocused()
+    await page.keyboard.press('Enter')
+    letGo()
+    await expect(card).toContainText('已聽 1 次')
+    expect(sent).toBe(1)
+  })
+
   test('a student can still record a lecture course when the course list fails to load', async ({
     page,
     api

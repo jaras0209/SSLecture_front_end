@@ -37,6 +37,7 @@ import {
   unbindOnServer,
   type InvitePreview
 } from '@/stores/parts/careBackend'
+import { keepNoteDraftsOf } from '@/utils/noteDrafts'
 import { usesBackend } from '@/utils/backendMode'
 import { ApiError, clearTokens, hasTokens } from '@/utils/api'
 
@@ -149,6 +150,7 @@ export const useAuthStore = defineStore('auth', () => {
   // Watchers to persist state
   let applyingRemoteUser = false
   watch(currentUser, (newUser) => {
+    if (newUser) keepNoteDraftsOf(newUser.username)
     if (applyingRemoteUser) return
     if (newUser) {
       safeSet('superstart_user', newUser)

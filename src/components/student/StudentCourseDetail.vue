@@ -164,9 +164,13 @@
                       {{ editError }}
                     </p>
                     <div class="edit-session-actions">
-                      <button class="btn btn-primary btn-xs" @click="saveEditSession(session.id)">
+                      <BusyButton
+                        :busy="isBusy('edit')"
+                        class="btn btn-primary btn-xs"
+                        @click="saveEditSession(session.id)"
+                      >
                         {{ $t('student.course.save') }}
-                      </button>
+                      </BusyButton>
                       <button class="btn btn-ghost btn-xs" @click="cancelEditSession">
                         {{ $t('student.course.cancel') }}
                       </button>
@@ -206,6 +210,13 @@
 
           <transition name="review-slide">
             <div v-if="showReviewPanel" class="review-form mt-3">
+              <p v-if="draftRestored" class="draft-note" role="status">
+                {{ $t('student.course.draftRestored') }}
+                <button type="button" class="draft-discard" @click="discardEntry">
+                  {{ $t('student.course.draftDiscard') }}
+                </button>
+              </p>
+
               <div class="form-group mb-3">
                 <label class="form-label" for="review-lecturer-select">{{
                   $t('student.course.editLecturer')
@@ -254,9 +265,13 @@
 
               <p v-if="listenError" class="alert-box error mt-3" role="alert">{{ listenError }}</p>
               <div class="save-row mt-3">
-                <button class="btn btn-secondary btn-sm" @click="saveNoteAndProgress">
+                <BusyButton
+                  :busy="isBusy('entry')"
+                  class="btn btn-secondary btn-sm"
+                  @click="saveNoteAndProgress"
+                >
                   {{ $t('student.course.save') }}
-                </button>
+                </BusyButton>
               </div>
             </div>
           </transition>
@@ -266,6 +281,13 @@
       <!-- ── FIRST TIME STATE ── -->
       <template v-else>
         <div class="notes-container mt-4">
+          <p v-if="draftRestored" class="draft-note" role="status">
+            {{ $t('student.course.draftRestored') }}
+            <button type="button" class="draft-discard" @click="discardEntry">
+              {{ $t('student.course.draftDiscard') }}
+            </button>
+          </p>
+
           <div class="form-group mb-3">
             <label class="form-label" for="lecturer-select">{{
               $t('student.course.editLecturer')
@@ -310,9 +332,13 @@
 
           <p v-if="listenError" class="alert-box error mt-3" role="alert">{{ listenError }}</p>
           <div class="save-row mt-4">
-            <button class="btn btn-secondary btn-sm" @click="saveNoteAndProgress">
+            <BusyButton
+              :busy="isBusy('entry')"
+              class="btn btn-secondary btn-sm"
+              @click="saveNoteAndProgress"
+            >
               {{ $t('student.course.recordSession') }}
-            </button>
+            </BusyButton>
           </div>
         </div>
       </template>
@@ -328,6 +354,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import { MAX_LENGTH } from '@/utils/limits'
 import { latestListenTime } from '@/utils/recordRules'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -340,6 +368,7 @@ import { usesBackend } from '@/utils/backendMode'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { Course, ListenSession } from '@/stores/courses'
+import { noteDraftsOf, saveEditDraft, saveEntryDraft } from '@/utils/noteDrafts'
 import { toLocalDateTimeInput } from '@/utils/datetime'
 import { DEFAULT_CHURCH } from '@/types/auth'
 
@@ -371,27 +400,82 @@ const showReviewPanel = ref(false)
 const editingSessionId = ref<string | null>(null)
 const editSessionDraft = reactive({ lecturer: '', listenedAt: '', notes: '' })
 
-// ── Reset form when course changes ────────────────────────────────────────────
-
-watch(
-  () => props.selectedCourse,
-  () => {
-    selectedLecturer.value = ''
-    notesText.value = ''
-    listenedAt.value = toLocalDateTimeInput()
-    showReviewPanel.value = false
-    editingSessionId.value = null
-    listenError.value = ''
-    editError.value = ''
-  }
-)
-
 // ── Computed ──────────────────────────────────────────────────────────────────
 
 const currentRecord = computed(() => {
   if (!props.selectedCourse) return null
   const username = authStore.currentUser?.username || ''
   return coursesStore.getStudentProgress(username, props.selectedCourse.id)
+})
+
+// ── What was typed but not sent yet (utils/noteDrafts.ts) ─────────────────────
+
+const { isBusy, once } = useBusy()
+
+const username = computed(() => authStore.currentUser?.username ?? '')
+const courseId = computed(() => props.selectedCourse?.id ?? '')
+/** Whether the page still shows what it showed when something was sent */
+const stillOn = (user: string, course: string) =>
+  username.value === user && courseId.value === course
+
+/** The new-record form was filled from a draft: say so, it looks as if it had been sent */
+const draftRestored = ref(false)
+
+function clearEntry() {
+  selectedLecturer.value = ''
+  notesText.value = ''
+  listenedAt.value = toLocalDateTimeInput()
+  draftRestored.value = false
+}
+
+function discardEntry() {
+  clearEntry()
+  listenError.value = ''
+}
+
+// Another course (or student): start afresh, or from what was left unsent there
+watch(
+  [username, courseId],
+  ([user, course]) => {
+    clearEntry()
+    showReviewPanel.value = false
+    editingSessionId.value = null
+    listenError.value = ''
+    editError.value = ''
+    if (!user || !course) return
+    const { entry, edits = {} } = noteDraftsOf(user, course)
+    if (entry) {
+      selectedLecturer.value = entry.lecturer
+      notesText.value = entry.notes
+      listenedAt.value = entry.listenedAt
+      showReviewPanel.value = true
+      draftRestored.value = true
+    }
+    const edited = currentRecord.value?.sessions.find((s) => edits[s.id])
+    if (edited) startEditSession(edited)
+  },
+  { immediate: true }
+)
+
+watch([selectedLecturer, listenedAt, notesText], ([lecturer, time, notes]) => {
+  if (!courseId.value) return
+  // the time alone is filled in by itself
+  const typed = lecturer || notes.trim()
+  saveEntryDraft(
+    username.value,
+    courseId.value,
+    typed ? { lecturer, listenedAt: time, notes } : null
+  )
+})
+
+watch(editSessionDraft, (draft) => {
+  const session = currentRecord.value?.sessions.find((s) => s.id === editingSessionId.value)
+  if (!session) return
+  const changed =
+    draft.lecturer !== session.lecturer ||
+    draft.listenedAt !== session.listenedAt ||
+    draft.notes !== session.notes
+  saveEditDraft(username.value, courseId.value, session.id, changed ? { ...draft } : null)
 })
 
 /**
@@ -452,7 +536,9 @@ const editDraftUnlisted = computed(
 
 // ── Actions ───────────────────────────────────────────────────────────────────
 
-async function saveNoteAndProgress() {
+const saveNoteAndProgress = () => once(recordListen, 'entry')
+
+async function recordListen() {
   if (!props.selectedCourse || !authStore.currentUser) return
 
   const entry = {
@@ -467,13 +553,19 @@ async function saveNoteAndProgress() {
     ? await coursesStore.addListenSessionOnServer(username, courseId, entry)
     : coursesStore.addListenSession(username, courseId, entry)
   // Not saved (no lecturer, no time, or a time in the future): say why, keep what was typed
-  listenError.value = result.success ? '' : result.message
-  if (!result.success) return
-
-  selectedLecturer.value = ''
-  notesText.value = ''
-  listenedAt.value = toLocalDateTimeInput()
-  showReviewPanel.value = false
+  const here = stillOn(username, courseId)
+  if (!result.success) {
+    if (here) listenError.value = result.message
+    else toast(result.message, 'error')
+    return
+  }
+  saveEntryDraft(username, courseId, null)
+  // Another course was opened meanwhile: leave what is typed there alone
+  if (here) {
+    listenError.value = ''
+    clearEntry()
+    showReviewPanel.value = false
+  }
   // the form disappears as the record is added, so say so where it stays visible
   toast(t('student.course.recorded'))
 }
@@ -481,12 +573,15 @@ async function saveNoteAndProgress() {
 function startEditSession(session: ListenSession) {
   editError.value = ''
   editingSessionId.value = session.id
-  editSessionDraft.lecturer = session.lecturer
-  editSessionDraft.listenedAt = session.listenedAt
-  editSessionDraft.notes = session.notes
+  const from = noteDraftsOf(username.value, courseId.value).edits?.[session.id] ?? session
+  editSessionDraft.lecturer = from.lecturer
+  editSessionDraft.listenedAt = from.listenedAt
+  editSessionDraft.notes = from.notes
 }
 
-async function saveEditSession(sessionId: string) {
+const saveEditSession = (sessionId: string) => once(() => updateSession(sessionId), 'edit')
+
+async function updateSession(sessionId: string) {
   if (!props.selectedCourse || !authStore.currentUser) return
   const patch = {
     lecturer: editSessionDraft.lecturer,
@@ -498,11 +593,19 @@ async function saveEditSession(sessionId: string) {
   const result = usesBackend()
     ? await coursesStore.updateListenSessionOnServer(username, courseId, sessionId, patch)
     : coursesStore.updateListenSession(username, courseId, sessionId, patch)
+  if (result.success) saveEditDraft(username, courseId, sessionId, null)
+  if (!stillOn(username, courseId) || editingSessionId.value !== sessionId) {
+    if (!result.success) toast(result.message, 'error')
+    return
+  }
   editError.value = result.success ? '' : result.message
   if (result.success) editingSessionId.value = null
 }
 
 function cancelEditSession() {
+  if (editingSessionId.value) {
+    saveEditDraft(username.value, courseId.value, editingSessionId.value, null)
+  }
   editingSessionId.value = null
   editError.value = ''
 }
@@ -524,6 +627,7 @@ async function deleteSession(session: ListenSession) {
     ? await coursesStore.deleteListenSessionOnServer(username, courseId, session.id)
     : coursesStore.deleteListenSession(username, courseId, session.id)
   if (!result.success) return toast(result.message, 'error')
+  saveEditDraft(username, courseId, session.id, null)
   toast(t('student.course.deleted'))
   // Its button is gone: keep the keyboard in the panel
   await nextTick()
@@ -717,6 +821,21 @@ function backToCourses() {
 .btn-review-toggle:hover {
   background: rgba(99, 102, 241, 0.15);
   border-color: var(--primary, #6366f1);
+}
+
+.draft-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.draft-discard {
+  border: none;
+  background: none;
+  padding: 0.25rem;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .review-form {

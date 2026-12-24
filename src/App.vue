@@ -131,14 +131,19 @@
             &times;
           </button>
         </div>
-        <PasswordChangeForm id-prefix="pwd" class="mt-4" @changed="onPasswordChanged">
+        <PasswordChangeForm
+          v-slot="{ busy }"
+          id-prefix="pwd"
+          class="mt-4"
+          @changed="onPasswordChanged"
+        >
           <div class="modal-actions mt-4 flex gap-2">
             <button type="button" class="btn btn-outline w-full" @click="closePasswordModal">
               {{ $t('passwordModal.cancelBtn') }}
             </button>
-            <button type="submit" class="btn btn-primary w-full">
+            <BusyButton :busy="busy" type="submit" class="btn btn-primary w-full">
               {{ $t('passwordModal.submitBtn') }}
-            </button>
+            </BusyButton>
           </div>
         </PasswordChangeForm>
       </div>
@@ -158,6 +163,7 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { vDialog } from '@/directives/dialog'
 import { ref, watch, computed } from 'vue'
@@ -176,6 +182,7 @@ import { useSessionTimeout } from '@/composables/useSessionTimeout'
 import { onSessionExpired } from '@/utils/api'
 import { usesBackend } from '@/utils/backendMode'
 import { noteSignOutReason } from '@/utils/session'
+import { clearNoteDrafts } from '@/utils/noteDrafts'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const router = useRouter()
@@ -234,6 +241,7 @@ watch(
 )
 
 function handleLogout() {
+  clearNoteDrafts()
   void authStore.signOut()
   router.push('/login')
 }

@@ -73,7 +73,13 @@
       </label>
       <p id="login-remember-hint" class="remember-hint">{{ $t('auth.login.rememberHint') }}</p>
     </div>
-    <button type="submit" class="btn btn-primary w-full">{{ $t('auth.login.submit') }}</button>
+    <BusyButton
+      :busy="isBusy()"
+      :busy-text="$t('common.processing')"
+      type="submit"
+      class="btn btn-primary w-full"
+      >{{ $t('auth.login.submit') }}</BusyButton
+    >
     <div class="forgot-pwd-row">
       <button type="button" class="forgot-pwd-link" @click="emit('forgot-password')">
         {{ $t('auth.login.forgotPassword') }}
@@ -83,6 +89,8 @@
 </template>
 
 <script setup lang="ts">
+import BusyButton from '@/components/shared/BusyButton.vue'
+import { useBusy } from '@/composables/useBusy'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { ref } from 'vue'
@@ -109,7 +117,10 @@ const { t } = useI18n()
 const showLoginPwd = ref(false)
 const remember = ref(false)
 
-async function handleLogin() {
+const { isBusy, once } = useBusy()
+const handleLogin = () => once(logIn)
+
+async function logIn() {
   if (!username.value || !password.value) {
     toast(t('auth.validation.fillAll'), 'error')
     return
@@ -123,9 +134,9 @@ async function handleLogin() {
     // Back to the page they were sent here from, if they may open it; else their home
     const role = authStore.currentUser?.role
     const back = role ? afterLoginRoute(route.query.redirect, role, router) : undefined
-    setTimeout(() => {
-      router.push(back ?? '/')
-    }, 500)
+    // Leave the message up for a moment; until the page changes the button stays busy
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await router.push(back ?? '/')
   } else {
     toast(result.message, 'error')
   }
