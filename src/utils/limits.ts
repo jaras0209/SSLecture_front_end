@@ -28,9 +28,8 @@ export const MAX_LENGTH = {
   realName: 50,
   avatarUrl: AVATAR_URL_MAX, // 2048
 
-  // Lecturers and themes
+  // Lecturers
   lecturerName: 50,
-  themeName: 50,
 
   // Listening and feedback
   sessionNotes: 2000, // a student's notes on a lecture

@@ -1,5 +1,5 @@
 /**
- * Shining projects and themes with the backend (docs/backend_api_spec.md section 7), against a
+ * Shining projects with the backend (docs/backend_api_spec.md section 7), against a
  * fake server.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -16,7 +16,7 @@ const ok = (data: unknown) => json(200, { success: true, data })
 const fail = (status: number, code: string) =>
   json(status, { success: false, error: { code, message: code } })
 
-describe('shining projects and themes with the backend', () => {
+describe('shining projects with the backend', () => {
   beforeEach(() => {
     localStorage.clear()
     calls.length = 0
@@ -63,12 +63,11 @@ describe('shining projects and themes with the backend', () => {
     ...extra
   })
 
-  it('starts without demo themes or projects, and keeps neither in storage', () => {
+  it('starts without projects, and keeps none in storage', () => {
     localStorage.setItem('superstart_shining_project_db', JSON.stringify({ old: {} }))
     setActivePinia(createPinia())
     const courses = useCoursesStore()
     expect(courses.shiningProjectDb).toEqual({})
-    expect(courses.getThemesByChurch('character', '愛與話語')).toEqual([])
     expect(localStorage.getItem('superstart_shining_project_db')).toBeNull()
   })
 
@@ -108,25 +107,6 @@ describe('shining projects and themes with the backend', () => {
     expect(calls.at(-1)!.body).toEqual({ faithPhase1: { worship: true } })
     expect(courses.getShiningProject('s1').faithPhase1.worship).toBe(true)
 
-    expect(
-      (
-        await courses.updateShiningLectureOnServer(
-          's1',
-          'comingOfAge',
-          '基督教歷史',
-          ' 陳傳道 ',
-          ''
-        )
-      ).success
-    ).toBe(true)
-    expect(calls.at(-1)!.body).toEqual({
-      comingOfAgeTopics: { 基督教歷史: { speaker: '陳傳道', date: '' } }
-    })
-    expect(
-      (await courses.updateShiningLectureOnServer('s1', 'character', '品格力', '張', '2999-01-01'))
-        .success
-    ).toBe(false)
-
     routes['PATCH /shining/s1'] = () => fail(403, 'FORBIDDEN')
     expect(
       await courses.updateShiningBasicInfoOnServer('s1', {
@@ -145,78 +125,5 @@ describe('shining projects and themes with the backend', () => {
     expect(courses.getShiningProject('s1').schoolGrade).toBe('國一')
     routes['GET /shining'] = () => fail(401, 'UNAUTHORIZED')
     expect((await courses.loadShiningOverview()).success).toBe(false)
-  })
-
-  it('loads, adds, renames and deletes themes on the server by their ids', async () => {
-    const theme = (id: string, name: string, type = 'character', church = '愛與話語') => ({
-      id,
-      church,
-      type,
-      name,
-      sortOrder: 1
-    })
-    routes['GET /themes'] = () =>
-      ok([
-        theme('t-1', '品格力 - 自律'),
-        theme('t-2', '品格力 - 勇氣'),
-        theme('t-3', '基督教歷史', 'comingOfAge')
-      ])
-    routes['POST /themes'] = (call) => ok(theme('t-4', call.body!.name as string))
-    routes['PUT /themes/t-2'] = (call) => ok(theme('t-2', call.body!.name as string))
-    routes['DELETE /themes/t-1'] = () => ok({ id: 't-1', studentsWithRecords: 0 })
-    const courses = useCoursesStore()
-    expect((await courses.loadThemes()).success).toBe(true)
-    expect(courses.getThemesByChurch('character', '愛與話語')).toEqual([
-      '品格力 - 自律',
-      '品格力 - 勇氣'
-    ])
-    expect(courses.getThemesByChurch('comingOfAge', '愛與話語')).toEqual(['基督教歷史'])
-
-    // already there: refused here
-    expect((await courses.addThemeOnServer('character', '品格力 - 自律', '愛與話語')).success).toBe(
-      false
-    )
-    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
-    expect(
-      (await courses.addThemeOnServer('character', ' 品格力 - 誠實 ', '愛與話語')).success
-    ).toBe(true)
-    expect(calls.at(-1)!.body).toEqual({
-      church: '愛與話語',
-      type: 'character',
-      name: '品格力 - 誠實'
-    })
-
-    // a student's record under the old name moves with it
-    courses.shiningProjectDb = {
-      student: {
-        ...courses.getShiningProject('student'),
-        characterLectures: { '品格力 - 勇氣': { speaker: '張牧師', date: '' } }
-      }
-    }
-    expect(
-      (await courses.updateThemeOnServer('character', '品格力 - 勇氣', '品格力 - 勇敢', '愛與話語'))
-        .success
-    ).toBe(true)
-    expect(courses.getThemesByChurch('character', '愛與話語')).toContain('品格力 - 勇敢')
-    // the renamed one keeps its id
-    routes['DELETE /themes/t-2'] = () => ok({ id: 't-2', studentsWithRecords: 1 })
-    expect(
-      (await courses.deleteThemeOnServer('character', '品格力 - 勇敢', '愛與話語')).success
-    ).toBe(true)
-    expect(calls.at(-1)).toMatchObject({ method: 'DELETE', path: '/themes/t-2' })
-
-    expect(
-      (await courses.deleteThemeOnServer('character', '品格力 - 自律', '愛與話語')).success
-    ).toBe(true)
-    expect(courses.getThemesByChurch('character', '愛與話語')).toEqual(['品格力 - 誠實'])
-    expect((await courses.deleteThemeOnServer('character', '沒有這個', '愛與話語')).success).toBe(
-      false
-    )
-    routes['PUT /themes/t-4'] = () => fail(409, 'THEME_EXISTS')
-    expect(
-      (await courses.updateThemeOnServer('character', '品格力 - 誠實', '品格力 - 新', '愛與話語'))
-        .success
-    ).toBe(false)
-    expect(courses.getThemesByChurch('character', '愛與話語')).toEqual(['品格力 - 誠實'])
   })
 })

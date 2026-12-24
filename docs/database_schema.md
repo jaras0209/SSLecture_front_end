@@ -1,6 +1,6 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.18.1  
+> **文件版本**：v1.18.2  
 > **最後更新**：2026-12-24  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
 > **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 23 張表，字元集、定序與連線時區的設定也見第 6 節）。
@@ -354,7 +354,8 @@
 
 ### 2.10 `shining_lectures` 專題課登記
 
-> **對應前端**：`ShiningProject.characterLectures`、`ShiningProject.comingOfAgeTopics`  
+> **網站 2026-12 起不再使用**：新版表單沒有「品格力」與「成年禮」專題課；表與已登記的資料保留  
+> **對應前端**：`ShiningProject.characterLectures`、`ShiningProject.comingOfAgeTopics`（只讀入、不顯示）  
 > 學員每個專題主題只有一筆紀錄（講師 + 日期）
 
 | 欄位名 | 資料型別 | 限制 | 說明 |
@@ -374,7 +375,8 @@
 
 ### 2.11 `themes` 動態專題大綱
 
-> **對應前端**：`courses.ts` → `characterThemesDb`、`comingOfAgeThemesDb`  
+> **網站 2026-12 起不再使用**（同 2.10）；表與資料保留  
+> **對應前端**：無（以前是 `courses.ts` → `characterThemesDb`、`comingOfAgeThemesDb`）  
 > 由各教會的教師/牧者動態管理，各教會獨立維護
 
 | 欄位名 | 資料型別 | 限制 | 說明 |
@@ -2191,10 +2193,15 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 
 ## 版本紀錄
 
-### v1.18.1（2026-12-24）匯入時換算專題講座的課程 ID
+### v1.18.2（2026-12-24）匯入時換算專題講座的課程 ID
 
 - 第 9 節：示範站的 `lecture-16`～`lecture-30` 匯入時換成 7.1 的 `lecture-01`～`lecture-15`。之前只要備份裡有
   專題講座的聽課紀錄，匯入工具就會以「課程不存在」拒絕；預約則只留下課程名稱
+
+### v1.18.1（2026-12-24）網站不再使用專題課
+
+- [2.10](#210-shining_lectures-專題課登記)、[2.11](#211-themes-動態專題大綱)：新版表單沒有「品格力」與「成年禮」專題課，
+  網站不再使用這兩張表；結構與資料不變，不需要資料庫更新
 
 ### v1.18.0（2026-12-23）閃耀計畫改版
 

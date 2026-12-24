@@ -434,7 +434,6 @@ describe('care pages with the backend', () => {
         vi.spyOn(useCoursesStore(), 'loadFeedbackOverview').mockReturnValue(done())
         vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadShiningOverview').mockReturnValue(done())
-        vi.spyOn(useCoursesStore(), 'loadThemes').mockReturnValue(done())
         vi.spyOn(useCoursesStore(), 'loadTeachingStats').mockReturnValue(done())
       },
       { attachTo: document.body }
@@ -547,8 +546,7 @@ describe('listening records and lecturers with the backend', () => {
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
         vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
         vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done()),
-        vi.spyOn(courses, 'loadShining').mockReturnValue(done()),
-        vi.spyOn(courses, 'loadThemes').mockReturnValue(done())
+        vi.spyOn(courses, 'loadShining').mockReturnValue(done())
       ] as unknown as ReturnType<typeof vi.fn>[]
     })
     await flushPromises()
@@ -927,7 +925,7 @@ describe('bookings with the backend', () => {
   })
 })
 
-describe('shining projects and themes with the backend', () => {
+describe('shining projects with the backend', () => {
   it('a student saves their project on the server', async () => {
     const { wrapper } = mountPrepared(
       StudentShiningDashboard,
@@ -957,59 +955,6 @@ describe('shining projects and themes with the backend', () => {
     await wrapper.findAll('.checklist-card')[0].find('input[type="checkbox"]').trigger('change')
     await flushPromises()
     expect(check).toHaveBeenCalledWith('student', 'faithPhase1', 'worship', true)
-    expect(toastTexts()).toContain('權限不足')
-    wrapper.unmount()
-  })
-
-  it('a teacher adds, renames and deletes themes on the server', async () => {
-    const { wrapper } = mountPrepared(
-      TeacherSettingsPanel,
-      () => {
-        loadServerAccounts()
-        useAuthStore().currentUser = {
-          username: 'teacher',
-          role: 'teacher',
-          loginMethod: 'credentials',
-          church: '愛與話語'
-        }
-        useCoursesStore().characterThemesDb = { 愛與話語: ['品格力 - 自律'] }
-      },
-      { props: { isAdmin: false, church: '愛與話語' }, attachTo: document.body }
-    )
-    const courses = useCoursesStore()
-    const add = vi
-      .spyOn(courses, 'addThemeOnServer')
-      .mockResolvedValue({ success: false, message: '同一教會已有同名的專題主題' })
-    const block = wrapper.findAll('.theme-manage-block')[0]
-    await block.find('.add-theme-row input').setValue('品格力 - 誠實')
-    await block.find('.add-theme-row button').trigger('click')
-    await flushPromises()
-    expect(add).toHaveBeenCalledWith('character', '品格力 - 誠實', '愛與話語')
-    expect(wrapper.text()).toContain('同一教會已有同名的專題主題')
-
-    const rename = vi
-      .spyOn(courses, 'updateThemeOnServer')
-      .mockResolvedValue({ success: true, message: '' })
-    const renameButton = wrapper
-      .findAll('button')
-      .find((b) => b.text() === t('teacher.settings.rename'))!
-    await renameButton.trigger('click')
-    await wrapper.find('#rename-theme-input').setValue('品格力 - 自制')
-    await wrapper.find('[role="dialog"] form').trigger('submit')
-    await flushPromises()
-    expect(rename).toHaveBeenCalledWith('character', '品格力 - 自律', '品格力 - 自制', '愛與話語')
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
-
-    const remove = vi
-      .spyOn(courses, 'deleteThemeOnServer')
-      .mockResolvedValue({ success: false, message: '權限不足' })
-    const deleteButton = wrapper
-      .findAll('.theme-item button')
-      .find((b) => b.text() === t('teacher.settings.delete'))!
-    await deleteButton.trigger('click')
-    resolveConfirm(true)
-    await flushPromises()
-    expect(remove).toHaveBeenCalledWith('character', '品格力 - 自律', '愛與話語')
     expect(toastTexts()).toContain('權限不足')
     wrapper.unmount()
   })

@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.22.0
-> **最後更新**：2026-12-23
+> **文件版本**：v1.22.1
+> **最後更新**：2026-12-24
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -1228,6 +1228,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 
 ## 7. 閃耀計畫 Shining Project
 
+> `characterLectures` 與 `comingOfAgeTopics`（「品格力」「成年禮」專題課）自 2026-12 起不再顯示，前端也不再傳送；
+> 後端照舊接受與回傳，已登記的內容保留。
+
 ### `GET /shining`
 **說明**：登入者看得到的所有學員的閃耀計畫，一次查出（教師、牧者、家長頁面；前端 `loadShiningOverview()`）
 
@@ -1322,6 +1325,10 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 ---
 
 ### 專題主題 Themes
+
+> **網站 2026-12 起不再使用**：新版「SS閃耀計畫」表單沒有「品格力」與「成年禮」專題課，學員頁、列印版、
+> 教師的登記欄位與設定頁的主題管理都已移除。後端保留這些端點與已登記的資料，
+> 前端不再呼叫（`addTheme()` 等函式已移除，以下提到的前端函式僅供對照）。
 
 各教會的「品格力」與「成年禮」專題講座主題（資料庫 `themes`，前端 `addTheme()` / `updateTheme()` / `deleteTheme()`），
 閃耀計畫的講座登記表依此列出。
@@ -2340,7 +2347,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `superstart_feedback_seen_db` | `GET /progress/:username/feedback/unread`、`POST .../feedback/seen` |
 | `superstart_retired_usernames` | 不需要 API：已停用的帳號列仍在，名稱的唯一限制照常生效 |
 
-接上後端時，上表**所有**資料都由伺服器取得（第二階段起，預約、閃耀計畫、專題主題、教學統計、頁面限制也是），
+接上後端時，上表**所有**資料都由伺服器取得（第二階段起，預約、閃耀計畫、教學統計、頁面限制也是），
 **只放在記憶體、不寫入 localStorage**（教會的共用電腦上不留下其他人的資料），登出或換人登入時清除；
 以前留在瀏覽器的這些在開啟網站時刪除（`src/utils/persist.ts` 的 `persistUnlessBackend()`）。
 管理員的「資料備份」因此只說明資料由後端的資料庫備份，不再提供匯出與還原，也不再提醒備份
@@ -2405,8 +2412,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 | `authStore.generateInviteCode()` / `revokeInviteCode()` | `POST /admin/invite-codes` / `DELETE /admin/invite-codes/:code` |
 | `authStore.consumeInviteCode()` | 由 `POST /auth/register`、`PUT /auth/complete-profile` 在後端處理 |
 | `authStore.unbindChildEverywhere()`、`coursesStore.releaseStudent()` / `releaseCaretaker()` / `unlinkLecturerAccount()` | 由 `DELETE` / `PUT /admin/users/:username` 在後端處理（同 `releaseRole()`） |
-| `coursesStore.updateShiningChecklist()` / `updateShiningCustomChallenge()` / `updateShiningLecture()` | `PATCH /shining/:username`（只傳變更的欄位） |
-| `coursesStore.addTheme()` / `updateTheme()` / `deleteTheme()`（改名會一併移動學員的紀錄，見〈專題主題 Themes〉） | 接上後端時改用 `loadThemes()`、`addThemeOnServer()` / `updateThemeOnServer()` / `deleteThemeOnServer()`：`GET` / `POST` / `PUT` / `DELETE /themes`（已完成） |
+| `coursesStore.updateShiningBasicInfo()` / `updateShiningChecklist()` | `PATCH /shining/:username`（只傳變更的欄位） |
 | `bookingsStore.updateSessionProp()` | 依欄位對應 `PATCH /bookings/sessions/:id/status` 或 `/prep` |
 
 ### 搬移既有資料
@@ -2471,7 +2477,7 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
    家長以邀請碼註冊時，先以 `previewInviteCode()` 列出可選的孩子，註冊時一併綁定。
    社群登入（`exchangeOAuthCode()`、`completeProfile()`）尚未改接
 4. **逐步替換各 Store**：依上方兩張對照表，把讀寫 `localStorage` 的地方改為呼叫 `apiGet` / `apiPost` 等。
-   部分函式放在 `src/stores/parts/`（講師、專題主題、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定），
+   部分函式放在 `src/stores/parts/`（講師、心得回覆、閃耀計畫、教學統計、邀請碼、性別與家長綁定），
    由 `courses` / `auth` store 組合後對外提供，名稱不變。預約的 `createSession()`、`completeSession()` 等只是直接寫入
    （載入資料與測試用），畫面一律使用會先檢查規則的 `proposeSession()` / `confirmSession()` / `finishSession()` /
    `recordAttendance()`，改接 API 時替換這幾個即可；
@@ -2483,6 +2489,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.22.1（2026-12-24）網站不再使用專題課
+
+- 新版表單沒有「品格力」與「成年禮」專題課，網站移除相關畫面。`/themes`、`characterLectures`、`comingOfAgeTopics`
+  在後端不變、資料保留，只是前端不再使用（見[專題主題](#專題主題-themes)與第 7 節）
 
 ### v1.22.0（2026-12-23）配對附上姓名
 

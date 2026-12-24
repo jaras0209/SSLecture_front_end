@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import {
   listenSessionProblem,
   birthdayProblem,
-  lectureEntryProblem,
   latestListenTime,
   today,
   EARLIEST_BIRTHDAY
@@ -63,19 +62,5 @@ describe('birthday', () => {
     expect(birthdayProblem('2026-11-19', now)).toBe('birthdayFuture')
     expect(birthdayProblem('1899-12-31', now)).toBe('birthdayTooEarly')
     expect(birthdayProblem('2012-13-01', now)).toBe('birthdayInvalid')
-  })
-})
-
-describe('Shining Project lectures', () => {
-  it('may leave the date out, but not put it after today', () => {
-    expect(lectureEntryProblem({ speaker: '王講師', date: '' }, now)).toBeNull()
-    expect(lectureEntryProblem({ speaker: '王講師', date: '2026-11-18' }, now)).toBeNull()
-    expect(lectureEntryProblem({ speaker: '王講師', date: '2026-11-19' }, now)).toBe(
-      'lectureDateFuture'
-    )
-    expect(lectureEntryProblem({ speaker: '王講師', date: '2026-02-30' }, now)).toBe(
-      'lectureDateInvalid'
-    )
-    expect(lectureEntryProblem({ speaker: '講'.repeat(51), date: '' }, now)).toBe('speakerTooLong')
   })
 })

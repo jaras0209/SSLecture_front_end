@@ -47,21 +47,15 @@ describe('StudentShiningPrint', () => {
     const { sheet } = mountSheet(() => {
       useCoursesStore().updateShiningChecklist('student', 'faithPhase1', 'prayer', true)
     })
-    const [stage1, stage2, lectures] = sheet.findAll('.print-sheet') // a page each
+    const pages = sheet.findAll('.print-sheet')
+    expect(pages).toHaveLength(2) // a page for each stage
+    const [stage1, stage2] = pages
     expect(stage1.findAll('.print-check-line')).toHaveLength(25)
     expect(stage2.findAll('.print-check-line')).toHaveLength(15)
-    expect(lectures.findAll('.print-check-line')).toHaveLength(0)
     const marked = sheet
       .findAll('.print-check-line')
       .filter((l) => l.find('.print-check-circle.checked').exists())
     expect(marked.map((l) => l.text())).toEqual([`${t('shiningForm.items.faithPhase1.prayer')}✓`])
-  })
-
-  it("lists this church's lecture themes", () => {
-    const { sheet } = mountSheet()
-    const themes = useCoursesStore().getThemesByChurch('character', CHURCH)
-    const rows = sheet.findAll('.print-table')[0].findAll('tbody tr')
-    expect(rows.map((r) => r.find('td').text())).toEqual(themes.map((th) => `✦ ${th}`))
   })
 
   it('leaves room on each stage for the pastor and SS Central to sign', () => {
@@ -72,6 +66,9 @@ describe('StudentShiningPrint', () => {
     const signers = sheet
       .findAll('.print-sheet')
       .map((page) => page.findAll('.print-sig-space').map((s) => s.text()))
-    expect(signers).toEqual([['牧者陳牧師', 'SS中央'], ['牧者陳牧師', 'SS中央'], []])
+    expect(signers).toEqual([
+      ['牧者陳牧師', 'SS中央'],
+      ['牧者陳牧師', 'SS中央']
+    ])
   })
 })

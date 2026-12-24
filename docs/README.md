@@ -11,7 +11,7 @@
 | 文件 | 內容 | 給誰看 | 版本 |
 | :--- | :--- | :--- | :--- |
 | [`backend_api_spec.md`](./backend_api_spec.md) | 所有 API 的請求與回應、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、資料模型、前端串接步驟 | 後端、串接 API 的前端 | v1.20.2 |
-| [`database_schema.md`](./database_schema.md) | 23 張資料表、索引、設計決策、MySQL 建表 SQL 與連線設定、種子資料、ERD、從前端備份搬移資料 | 後端、資料庫管理 | v1.18.1 |
+| [`database_schema.md`](./database_schema.md) | 23 張資料表、索引、設計決策、MySQL 建表 SQL 與連線設定、種子資料、ERD、從前端備份搬移資料 | 後端、資料庫管理 | v1.18.2 |
 | [`oauth2_social_login_spec.md`](./oauth2_social_login_spec.md) | Google / LINE 登入流程、Spring Security 設定、前端整合、帳號綁定、安全性、第三方平台設定 | 實作社群登入的後端 | v1.1.2 |
 | [`backend_phase1_plan.md`](./backend_phase1_plan.md) | 後端第一階段的工作順序（帳號密碼登入、管理員、關懷配對、聽課紀錄、心得回覆、試辦）、第二階段的項目、已決定與還沒決定的事 | 專案負責人、後端 | v1.5.0 |
 | [`../TODO.md`](../TODO.md) | 後端上線前要完成的項目（安全性、資料表、各 store 改接 API、資料搬移、部署） | 專案負責人、後端 | — |
@@ -39,9 +39,9 @@
 | 登入期限、記住我、帳號變更後登出 | API〈[記住我與閒置登出](./backend_api_spec.md#記住我與閒置登出)〉、資料庫 [5.15](./database_schema.md#515-登入期限與失效) | `src/utils/session.ts` |
 | 帳號與密碼規則 | API〈[密碼規則](./backend_api_spec.md#密碼規則)〉、[`POST /auth/register`](./backend_api_spec.md#post-authregister) | `src/utils/account.ts`、`src/composables/usePasswordStrength.ts` |
 | 嘗試次數限制 | API〈[嘗試次數限制](./backend_api_spec.md#嘗試次數限制)〉、資料庫 [2.22](./database_schema.md#222-auth_attempts-嘗試次數) | `src/utils/api.ts`（顯示 `429` 的等待時間） |
-| 聽課時間、生日、專題課日期不可是未來 | API〈[`PATCH /shining/:username`](./backend_api_spec.md#patch-shiningusername)〉、資料庫 [5.17](./database_schema.md#517-已發生事件的日期) | `src/utils/recordRules.ts` |
+| 聽課時間、生日不可是未來 | API〈[`PATCH /shining/:username`](./backend_api_spec.md#patch-shiningusername)〉、資料庫 [5.17](./database_schema.md#517-已發生事件的日期) | `src/utils/recordRules.ts` |
 | 預約與確認的時間、何時可記錄出席與完成 | API〈[聽課預約](./backend_api_spec.md#10-聽課預約-booking-system)〉的時間規則、資料庫 [5.17](./database_schema.md#517-已發生事件的日期) | `src/utils/bookingRules.ts` |
-| 專題主題改名、刪除時學員的紀錄 | API〈[專題主題 Themes](./backend_api_spec.md#專題主題-themes)〉、資料庫 [5.3](./database_schema.md#53-shining_lectures-的-theme_name-為何不用外鍵) | `src/stores/parts/courseThemes.ts` |
+| 專題主題改名、刪除時學員的紀錄（網站 2026-12 起不再使用，後端保留） | API〈[專題主題 Themes](./backend_api_spec.md#專題主題-themes)〉、資料庫 [5.3](./database_schema.md#53-shining_lectures-的-theme_name-為何不用外鍵) | — |
 | 講師不重複、一個帳號一筆講師 | API〈[`POST /lecturers`](./backend_api_spec.md#post-lecturers)〉、資料庫 [2.4](./database_schema.md#24-lecturers-講師) | `src/stores/parts/courseLecturers.ts` |
 | 文字欄位長度上限 | API〈[欄位長度上限](./backend_api_spec.md#欄位長度上限)〉、資料庫 [5.16](./database_schema.md#516-文字欄位長度) | `src/utils/limits.ts` |
 | 錯誤碼與訊息 | API [第 12 節](./backend_api_spec.md#12-錯誤碼一覽) | `src/utils/api.ts`、語系檔的 `api.codes` |

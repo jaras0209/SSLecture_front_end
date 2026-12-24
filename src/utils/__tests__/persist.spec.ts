@@ -82,16 +82,16 @@ describe('persistToStorage()', () => {
     const { useCoursesStore } = await import('@/stores/courses')
     const store = useCoursesStore()
 
-    store.addTheme('character', '主題一', '愛與話語')
+    store.updateShiningChecklist('student', 'faithPhase1', 'worship', true)
     await nextTick()
-    store.addTheme('character', '主題二', '愛與話語')
+    store.updateShiningChecklist('student', 'faithPhase1', 'prayer', true)
     await nextTick()
-    expect(writesTo('superstart_character_themes_db')).toBe(0)
+    expect(writesTo('superstart_shining_project_db')).toBe(0)
 
     vi.advanceTimersByTime(PERSIST_DELAY_MS)
-    expect(writesTo('superstart_character_themes_db')).toBe(1)
-    const saved = JSON.parse(localStorage.getItem('superstart_character_themes_db') || '{}')
-    expect(saved['愛與話語']).toEqual(expect.arrayContaining(['主題一', '主題二']))
+    expect(writesTo('superstart_shining_project_db')).toBe(1)
+    const saved = JSON.parse(localStorage.getItem('superstart_shining_project_db') || '{}')
+    expect(saved.student.faithPhase1).toMatchObject({ worship: true, prayer: true })
   })
 })
 
@@ -167,8 +167,10 @@ describe('persistToStorage() — changes from another tab', () => {
     setActivePinia(createPinia())
     const { useCoursesStore } = await import('@/stores/courses')
     const store = useCoursesStore()
-    otherTabWrites('superstart_character_themes_db', { 愛與話語: ['別的分頁新增的主題'] })
+    otherTabWrites('superstart_lecturers_db', [
+      { id: 'l-new', name: '別的分頁新增的講師', title: '牧師', courseIds: [], church: '愛與話語' }
+    ])
     await nextTick()
-    expect(store.getThemesByChurch('character', '愛與話語')).toEqual(['別的分頁新增的主題'])
+    expect(store.lecturers.map((l) => l.name)).toEqual(['別的分頁新增的講師'])
   })
 })

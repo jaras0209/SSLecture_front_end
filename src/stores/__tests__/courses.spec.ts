@@ -105,47 +105,6 @@ describe('useCoursesStore', () => {
     })
   })
 
-  // ── characterThemesDb migration ───────────────────────────────────────────
-
-  describe('characterThemesDb — old-array migration', () => {
-    it('migrates old array format to { 愛與話語: [...] }', async () => {
-      // OLD format was just an array, not an object
-      seedLocalStorage('superstart_character_themes_db', ['品格力 - 自律', '品格力 - 勇氣'])
-
-      const { useCoursesStore } = await import('@/stores/courses')
-      const store = useCoursesStore()
-
-      expect(store.characterThemesDb['愛與話語']).toEqual(['品格力 - 自律', '品格力 - 勇氣'])
-    })
-
-    it('keeps new-format object unchanged', async () => {
-      seedLocalStorage('superstart_character_themes_db', {
-        愛與話語: ['品格力 - 正直'],
-        主大明: ['誠實']
-      })
-
-      const { useCoursesStore } = await import('@/stores/courses')
-      const store = useCoursesStore()
-
-      expect(store.characterThemesDb['主大明']).toEqual(['誠實'])
-    })
-  })
-
-  // ── comingOfAgeThemesDb migration ─────────────────────────────────────────
-
-  describe('comingOfAgeThemesDb — old-array migration', () => {
-    it('migrates old array format', async () => {
-      seedLocalStorage('superstart_coming_of_age_themes_db', ['台灣攝理歷史', '情感教育'])
-
-      const { useCoursesStore } = await import('@/stores/courses')
-      const store = useCoursesStore()
-
-      expect(store.comingOfAgeThemesDb['愛與話語']).toEqual(['台灣攝理歷史', '情感教育'])
-    })
-  })
-
-  // ── lecturers defaults ─────────────────────────────────────────────────────
-
   describe('lecturers', () => {
     it('loads default lecturers when localStorage is empty', async () => {
       const { useCoursesStore } = await import('@/stores/courses')
@@ -619,51 +578,6 @@ describe('useCoursesStore', () => {
     })
   })
 
-  describe('themes', () => {
-    it("moves the church's students' records when a theme is renamed, and no one else's", async () => {
-      const { useCoursesStore } = await import('@/stores/courses')
-      const { useAuthStore } = await import('@/stores/auth')
-      const store = useCoursesStore()
-      const auth = useAuthStore()
-      auth.usersDb.away = { passwordHash: 'x', role: 'student', church: '主勝利' }
-      store.addTheme('character', '自律', '主勝利')
-      const [theme] = store.getThemesByChurch('character', '愛與話語')
-      store.updateShiningLecture('student', 'character', theme!, '王講師', '2026-01-01')
-      store.updateShiningLecture('away', 'character', theme!, '李講師', '2026-01-02')
-
-      expect(store.studentsWithThemeRecords('character', theme!, '愛與話語')).toEqual(['student'])
-      expect(store.updateTheme('character', theme!, ' 自律與節制 ', '愛與話語').success).toBe(true)
-      expect(store.getShiningProject('student').characterLectures).toEqual({
-        自律與節制: { speaker: '王講師', date: '2026-01-01' }
-      })
-      // another church has its own themes: its student's record is left alone
-      expect(Object.keys(store.getShiningProject('away').characterLectures)).toEqual([theme])
-    })
-
-    it('refuses a blank, too long or taken name, and a theme that is gone', async () => {
-      const { useCoursesStore } = await import('@/stores/courses')
-      const store = useCoursesStore()
-      const church = '主勝利'
-      expect(store.addTheme('character', ' 誠實 ', church).success).toBe(true)
-      expect(store.getThemesByChurch('character', church)).toEqual(['誠實'])
-      expect(store.addTheme('character', '誠實', church).message).toBe(
-        t('stores.courses.themeExists')
-      )
-      expect(store.addTheme('character', '   ', church).message).toBe(
-        t('stores.courses.themeRequired')
-      )
-      expect(store.addTheme('character', '講'.repeat(51), church).message).toBe(
-        t('stores.courses.themeTooLong', { themeMax: 50 })
-      )
-      // the same name on the other list, or keeping its own name, is fine
-      expect(store.addTheme('comingOfAge', '誠實', church).success).toBe(true)
-      expect(store.updateTheme('character', '誠實', '誠實', church).success).toBe(true)
-      expect(store.updateTheme('character', '不存在', '新名', church).message).toBe(
-        t('stores.courses.themeNotFound')
-      )
-    })
-  })
-
   describe('records of things that already happened', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] })
@@ -749,18 +663,6 @@ describe('useCoursesStore', () => {
       expect(
         store.updateShiningBasicInfo('student', { ...info, birthday: '2012-05-04' }).success
       ).toBe(true)
-
-      expect(
-        store.updateShiningLecture('student', 'character', '自律', '王講師', '2026-11-19').message
-      ).toBe(t('stores.courses.lectureDateFuture'))
-      expect(store.getShiningProject('student').characterLectures['自律']).toBeUndefined()
-      expect(
-        store.updateShiningLecture('student', 'character', '自律', ' 王講師 ', '2026-11-18').success
-      ).toBe(true)
-      expect(store.getShiningProject('student').characterLectures['自律']).toEqual({
-        speaker: '王講師',
-        date: '2026-11-18'
-      })
     })
   })
 

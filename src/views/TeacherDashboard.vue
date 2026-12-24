@@ -325,7 +325,7 @@ const editingLecturer = ref<Lecturer | null>(null)
 const showNotesDialog = ref(false)
 const notesDialogStudent = ref<StudentProgressSummary | null>(null)
 
-// The church an admin manages in the Settings tab (its themes and lecturers); the lecturer
+// The church an admin manages in the Settings tab (its lecturers); the lecturer
 // dialog saves to the same church
 const adminSettingsChurch = ref<string>(DEFAULT_CHURCH)
 const currentContextChurch = computed(() => {
@@ -435,7 +435,7 @@ function viewStudentDetails(student: StudentProgressSummary) {
 }
 
 // Note: getShining, isStudentManaged, getCaretakerStatusText, getCaretakerBadgeClass,
-// initShiningForm, saveLectureRow, triggerPrint, phase labels, and theme computeds
+// triggerPrint and phase labels
 // have been moved to TeacherStudentList.vue and TeacherStudentDrawer.vue
 </script>
 
