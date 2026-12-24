@@ -95,3 +95,29 @@ describe.each(docs)('%s', (file) => {
     expect(missing).toEqual([])
   })
 })
+
+describe('document versions', () => {
+  const versioned = docs.filter((f) => /文件版本\*\*：v/.test(readFileSync(join(root, f), 'utf8')))
+  const versionOf = (file: string) =>
+    /文件版本\*\*：(v[\d.]+)/.exec(readFileSync(join(root, file), 'utf8'))![1]
+  /** The one line of `file` that lists `doc` with its version */
+  const listed = (file: string, doc: string, pattern: RegExp) =>
+    prose(file)
+      .filter(({ line }) => line.includes(`${doc.replace('docs/', '')})`))
+      .flatMap(({ line }) => pattern.exec(line)?.[1] ?? [])
+
+  it('finds the documents that have a version', () => {
+    expect(versioned).toContain('docs/backend_api_spec.md')
+    expect(versioned.length).toBeGreaterThanOrEqual(4)
+  })
+
+  it.each(versioned)('%s: the history, docs/README.md and TODO.md agree with it', (doc) => {
+    const version = versionOf(doc)
+    const latest = prose(doc).find(({ line }) => /^### v\d/.test(line))?.line
+    expect({
+      history: /^### (v[\d.]+)/.exec(latest ?? '')?.[1],
+      guide: listed('docs/README.md', doc, /\| (v[\d.]+) \|\s*$/),
+      todo: listed('TODO.md', doc, /^> - .*（(v[\d.]+)：/)
+    }).toEqual({ history: version, guide: [version], todo: [version] })
+  })
+})
