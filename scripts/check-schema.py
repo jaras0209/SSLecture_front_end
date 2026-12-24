@@ -231,9 +231,11 @@ def check_import(doc, bcrypt):
         converter.CHURCH_VARS.clear()
         return converter.convert(data, hash_password)
 
-    sql, problems, _notes, counts = convert(backup)
+    sql, problems, notes, counts = convert(backup)
     if problems:
         return [f'import: the sample backup has problems: {problems}']
+    if skipped := [n for n in notes if '課程' in n]:
+        failures.append(f'import: every course in the sample backup must be found: {skipped}')
     base = f'DROP DATABASE IF EXISTS {DB};\n' + sql_blocks(section(doc, '## 6. ', '### 7.2 '))
     if (built := mysql(base)).returncode != 0:
         return [f'import: building section 6 and 7.1 failed: {built.stderr.strip()}']
@@ -262,6 +264,17 @@ def check_import(doc, bcrypt):
         "SELECT login_method, password_hash IS NULL FROM users WHERE username = 'oauth_google_1'": [['google', '1']],
         "SELECT COUNT(*) FROM themes WHERE name = '品格力 - 勇氣' AND NOT is_active": [['1']],
         "SELECT u.username FROM lecturers l JOIN users u ON u.id = l.linked_user_id WHERE l.name = '林老師'": [['lin.teacher']],
+        # The demo's lecture-17 is the database's lecture-02 (聖子論), wherever a course is saved
+        "SELECT course_id FROM listen_sessions WHERE notes = '想再聽一次'": [['lecture-02']],
+        "SELECT course_id FROM course_feedback WHERE message LIKE '說得好%'": [['lecture-02']],
+        "SELECT r.course_id FROM course_feedback_reads r JOIN users u ON u.id = r.student_id "
+        "WHERE u.username = 'mei'": [['lecture-02']],
+        "SELECT b.course_id, c.title = b.course_title FROM booking_sessions b JOIN courses c ON c.id = b.course_id "
+        "WHERE b.is_group_session": [['lecture-02', '1']],
+        "SELECT lc.course_id FROM lecturer_courses lc JOIN lecturers l ON l.id = lc.lecturer_id "
+        "WHERE l.name = '林老師' ORDER BY 1": [['bible-01'], ['lecture-02']],
+        "SELECT MIN(lc.course_id), MAX(lc.course_id), COUNT(*) FROM lecturer_courses lc "
+        "JOIN lecturers l ON l.id = lc.lecturer_id WHERE l.name = '林輔導'": [['lecture-06', 'lecture-15', '10']],
         "SELECT COUNT(*) FROM booking_attendees a JOIN booking_sessions s ON s.id = a.session_id "
         "WHERE s.status = 'completed' AND a.attendance_status = 'attended'": [['1']],
     }
@@ -276,6 +289,15 @@ def check_import(doc, bcrypt):
     again = mysql(sql, DB)
     if 'import_requires_empty_users' not in again.stderr:
         failures.append(f'import: a second import must be refused ({again.stderr.strip() or "it succeeded"})')
+
+    # Backups from before 2026-12-24: the default lecturers have the database's course IDs, which stay
+    # (once each, if the demo's ID for the same course was added by hand)
+    older = copy.deepcopy(backup)
+    lecturer = next(l for l in older['data']['superstart_lecturers_db'] if l['id'] == 'l3')
+    lecturer['courseIds'] = [f'lecture-{n:02d}' for n in range(6, 16)] + ['lecture-21']
+    _sql, problems, notes, older_counts = convert(older)
+    if problems or any('課程' in n for n in notes) or older_counts != counts:
+        failures.append(f'import: an older backup must import the same: {problems}, {notes}, {older_counts}')
 
     # Backups that break the database's rules are refused before any SQL is written
     def broken(change, expected):
@@ -307,6 +329,11 @@ def check_import(doc, bcrypt):
     def missing_student(d):
         d['superstart_feedback_db']['ghost'] = d['superstart_feedback_db']['student']
 
+    def unknown_course(d):
+        records = d['superstart_progress_db']['student']
+        records['lecture-31'] = records.pop('bible-01')
+
+    broken(unknown_course, '課程 lecture-31 不存在')
     broken(future_listen, '未來的時間')
     broken(duplicate_lecturer, '同名同稱謂')
     broken(long_notes, 'listen_sessions.notes')

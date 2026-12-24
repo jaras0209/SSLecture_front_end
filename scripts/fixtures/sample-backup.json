@@ -152,8 +152,8 @@
         }
       },
       "mei": {
-        "lecture-02": {
-          "courseId": "lecture-02",
+        "lecture-17": {
+          "courseId": "lecture-17",
           "completed": true,
           "notes": "想再聽一次",
           "lastUpdated": "2026-09-01T02:00:00.000Z",
@@ -181,7 +181,7 @@
         ]
       },
       "mei": {
-        "lecture-02": [
+        "lecture-17": [
           {
             "id": "fb_f3b7668d7772c0e24b3dd3f2e9d5b513",
             "author": "pastor",
@@ -194,6 +194,9 @@
     "superstart_feedback_seen_db": {
       "student": {
         "bible-01": "2026-09-01T02:00:00.000Z"
+      },
+      "mei": {
+        "lecture-17": "2026-09-01T02:00:00.000Z"
       }
     },
     "superstart_shining_project_db": {
@@ -309,11 +312,11 @@
           "bible-13",
           "bible-14",
           "bible-15",
-          "lecture-01",
-          "lecture-02",
-          "lecture-03",
-          "lecture-04",
-          "lecture-05"
+          "lecture-16",
+          "lecture-17",
+          "lecture-18",
+          "lecture-19",
+          "lecture-20"
         ],
         "church": "愛與話語"
       },
@@ -322,16 +325,16 @@
         "name": "林輔導",
         "title": "counselor",
         "courseIds": [
-          "lecture-06",
-          "lecture-07",
-          "lecture-08",
-          "lecture-09",
-          "lecture-10",
-          "lecture-11",
-          "lecture-12",
-          "lecture-13",
-          "lecture-14",
-          "lecture-15"
+          "lecture-21",
+          "lecture-22",
+          "lecture-23",
+          "lecture-24",
+          "lecture-25",
+          "lecture-26",
+          "lecture-27",
+          "lecture-28",
+          "lecture-29",
+          "lecture-30"
         ],
         "church": "愛與話語"
       },
@@ -341,7 +344,7 @@
         "title": "lecturer",
         "courseIds": [
           "bible-01",
-          "lecture-02"
+          "lecture-17"
         ],
         "church": "愛與話語",
         "linkedUsername": "lin.teacher"
@@ -351,7 +354,7 @@
         "name": "Grace Wu",
         "title": "guest",
         "courseIds": [
-          "lecture-03"
+          "lecture-18"
         ],
         "church": "主大明"
       }
@@ -396,7 +399,7 @@
       },
       "sess_44b3ded46925f7ed65f116b300ae8dc3": {
         "id": "sess_44b3ded46925f7ed65f116b300ae8dc3",
-        "courseId": "lecture-02",
+        "courseId": "lecture-17",
         "courseTitle": "聖子論",
         "lecturerId": "l1",
         "lecturerName": "張牧師",

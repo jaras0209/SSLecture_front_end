@@ -37,6 +37,12 @@ describe('TeacherSettingsPanel', () => {
     vi.unstubAllGlobals()
   })
 
+  it("shows the default lecturers' courses by title, never by id", () => {
+    const { wrapper, courses } = mountPanel()
+    const shown = wrapper.findAll('.course-badges .badge').map((b) => b.text())
+    expect(shown).toEqual(courses.courses.map((c) => c.title))
+  })
+
   it("adds a church's themes from the button or Enter, ignoring blanks", async () => {
     const { wrapper, courses } = mountPanel(false, EMPTY)
     const input = block(wrapper, 0).find('input')

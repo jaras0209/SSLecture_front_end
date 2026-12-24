@@ -106,13 +106,13 @@ function makeSampleBackup() {
     courses.addLecturer(
       '林老師',
       'lecturer',
-      ['bible-01', 'lecture-02'],
+      ['bible-01', 'lecture-17'],
       '愛與話語',
       'lin.teacher'
     ),
     'lecturer'
   )
-  expectSaved(courses.addLecturer('Grace Wu', 'guest', ['lecture-03'], '主大明'), 'lecturer 2')
+  expectSaved(courses.addLecturer('Grace Wu', 'guest', ['lecture-18'], '主大明'), 'lecturer 2')
 
   // Listen records (in the past in every time zone) and feedback
   const listen = (student: string, course: string, lecturer: string, at: string, notes: string) =>
@@ -122,12 +122,13 @@ function makeSampleBackup() {
     )
   listen('student', 'bible-01', '張牧師', '2026-08-28T19:30', '第一次聽，很受感動')
   listen('student', 'bible-01', '張牧師', '2026-08-29T09:00', '')
-  listen('mei', 'lecture-02', '林老師', '2026-08-15T20:00', '想再聽一次')
+  listen('mei', 'lecture-17', '林老師', '2026-08-15T20:00', '想再聽一次')
   expect(courses.addFeedback('student', 'bible-01', 'teacher', '很好，下次分享給小組')).toBeTruthy()
   expect(
-    courses.addFeedback('mei', 'lecture-02', 'pastor', `說得好！可以再想想 "為什麼" 和 '怎麼做'`)
+    courses.addFeedback('mei', 'lecture-17', 'pastor', `說得好！可以再想想 "為什麼" 和 '怎麼做'`)
   ).toBeTruthy()
   courses.markFeedbackSeen('student', 'bible-01')
+  courses.markFeedbackSeen('mei', 'lecture-17')
 
   // Shining project; a theme added and one renamed
   const info = { name: '王小明', birthday: '2012-05-01', church: '愛與話語', schoolGrade: '國一' }
@@ -177,7 +178,7 @@ function makeSampleBackup() {
   expectSaved(
     bookings.proposeSession({
       ...booking,
-      courseId: 'lecture-02',
+      courseId: 'lecture-17',
       courseTitle: '聖子論',
       teacherUsername: 'lin.teacher',
       proposedAt: '2026-12-20T19:30',

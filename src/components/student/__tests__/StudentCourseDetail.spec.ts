@@ -85,6 +85,13 @@ describe('StudentCourseDetail', () => {
     expect(options(wrapper, 'lecturer-select')[1]).toEqual(['張牧師 Pastor', '張牧師 (Pastor)'])
   })
 
+  it('offers the default lecturer of a lecture course', async () => {
+    const { wrapper } = mountDetail()
+    await open(wrapper, useCoursesStore().courses.at(-1)!)
+    const names = options(wrapper, 'lecturer-select').map(([, label]) => label)
+    expect(names.slice(1)).toEqual(['林輔導 (輔導)'])
+  })
+
   it('offers every lecturer of the church when none teaches the course', async () => {
     const { wrapper, course } = mountDetail(() => {
       const courses = useCoursesStore()

@@ -13,6 +13,8 @@ The mapping follows docs/database_schema.md section 9:
   change theirs at the first sign-in (`must_change_password`). Accounts made by social sign-in
   have no password.
 - Front-end IDs become new UUIDs; links between records follow them.
+- The demo's lecture courses are lecture-16 to lecture-30; in the database they are lecture-01 to
+  lecture-15 (7.1). Course IDs are converted wherever they appear.
 - Times chosen by people (listen time, booking times) are Taiwan time; system time stamps are
   UTC. Everything is stored in UTC.
 - Before writing SQL, the data is checked against the database's rules (text lengths, dates
@@ -40,6 +42,9 @@ LECTURER_ROLES = {'teacher', 'pastor'}
 TITLE_CODES = {'lecturer', 'pastor', 'preacher', 'elder', 'pastor_wife', 'counselor', 'guest'}
 LEGACY_TITLES = {'講師': 'lecturer', '牧師': 'pastor', '傳道人': 'preacher', '傳道': 'preacher', '長老': 'elder',
                  '師母': 'pastor_wife', '輔導': 'counselor', '特約講師': 'guest'}
+# The demo numbers its lecture courses by their position in the whole list of 30 (src/mocks/courses.ts),
+# 7.1 from 1. Older backups also have 7.1's IDs, on the default lecturers only: those stay as they are.
+DEMO_COURSE_IDS = {f'lecture-{n + 15:02d}': f'lecture-{n:02d}' for n in range(1, 16)}
 CHECKLISTS = {'faithPhase1': 'faith_phase1', 'faithPhase2': 'faith_phase2',
               'advancedChallenges': 'advanced_challenges'}
 INSERT_ORDER = ['users', 'parent_children', 'student_assignments', 'page_restrictions', 'invite_codes',
@@ -56,6 +61,11 @@ def move_older_items(checklists):
             phase2[item] = advanced.pop(item) or phase2.get(item, False)
     if phase2.pop('readBible', False):
         phase2.update(readOldTestament=True, readNewTestament=True)
+
+
+def database_course_id(course_id):
+    """A course ID from the backup as 7.1 has it (an unknown one is left for the checks to report)"""
+    return DEMO_COURSE_IDS.get(course_id, course_id)
 
 
 class Raw(str):
@@ -266,7 +276,7 @@ def convert(backup, hash_password):
         lid = new_id('lecturer', lec.get('id'))
         rows['lecturers'].append({'id': lid, 'name': name, 'title': title,
                                   'church_id': church(lec.get('church'), where), 'linked_user_id': link_id})
-        for course in dict.fromkeys(lec.get('courseIds') or []):
+        for course in dict.fromkeys(database_course_id(c) for c in lec.get('courseIds') or []):
             if course in known_courses:
                 rows['lecturer_courses'].append({'lecturer_id': lid, 'course_id': course})
             else:
@@ -274,15 +284,16 @@ def convert(backup, hash_password):
 
     # ── Listen sessions, feedback ──
     def course(course_id, where):
-        if course_id not in known_courses:
+        db_id = database_course_id(course_id)
+        if db_id not in known_courses:
             problems.append(f'{where}：課程 {course_id} 不存在')
-        return course_id
+        return db_id
 
     for student, records in data.get('superstart_progress_db', {}).items():
         for course_id, record in records.items():
             where = f'學員 {student} 的聽課紀錄（{course_id}）'
             sid = user(student, where)
-            course(course_id, where)
+            db_course = course(course_id, where)
             for s in record.get('sessions') or []:
                 listened, created = wall(s.get('listenedAt')), stamp(s.get('createdAt'))
                 if not listened:
@@ -290,7 +301,7 @@ def convert(backup, hash_password):
                 elif created and datetime.fromisoformat(listened) > datetime.fromisoformat(created) + timedelta(hours=1):
                     problems.append(f'{where}：聽課時間 {s.get("listenedAt")} 晚於登記時間（未來的時間，見 5.17）')
                 rows['listen_sessions'].append({
-                    'id': new_id('listen', s.get('id')), 'student_id': sid, 'course_id': course_id,
+                    'id': new_id('listen', s.get('id')), 'student_id': sid, 'course_id': db_course,
                     'lecturer_name': (s.get('lecturer') or '').strip(), 'listened_at': listened,
                     'notes': text(s.get('notes')), 'created_at': created,
                 })
@@ -298,12 +309,12 @@ def convert(backup, hash_password):
         for course_id, items in courses.items():
             where = f'學員 {student} 的心得回覆（{course_id}）'
             sid = user(student, where)
-            course(course_id, where)
+            db_course = course(course_id, where)
             for f in items:
                 if not (f.get('message') or '').strip():
                     problems.append(f'{where}：回覆是空白的')
                 rows['course_feedback'].append({
-                    'id': str(uuid.uuid4()), 'student_id': sid, 'course_id': course_id,
+                    'id': str(uuid.uuid4()), 'student_id': sid, 'course_id': db_course,
                     'author_id': user(f.get('author'), where), 'message': f.get('message'),
                     'created_at': stamp(f.get('createdAt')),
                 })
@@ -380,7 +391,7 @@ def convert(backup, hash_password):
             problems.append(f'{where}：提議的時間不晚於建立時間（見 5.17）')
         if b.get('status') == 'completed' and (not confirmed or confirmed > updated):
             problems.append(f'{where}：已完成，但時間沒有確認或課還沒開始（見 5.17）')
-        course_id = b.get('courseId')
+        course_id = database_course_id(b.get('courseId'))
         if course_id and course_id not in known_courses:
             notes.append(f'{where}：課程 {course_id} 不存在，只保留課程名稱')
             course_id = None
