@@ -3,6 +3,7 @@
  * lecturers, against a fake server.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { setActivePinia, createPinia } from 'pinia'
 import { useCoursesStore } from '@/stores/courses'
 import { setLocale, translate as t } from '@/i18n'
@@ -412,5 +413,40 @@ describe('listening records and lecturers with the backend', () => {
     routes['GET /courses'] = () => fail(500, 'INTERNAL_ERROR')
     expect((await courses.loadCourses()).success).toBe(false)
     expect(courses.courses.map((c) => c.id)).toEqual(['bible-01', 'lecture-31'])
+  })
+
+  it("shows the built-in courses under the database's ids until the list loads, or if it can't", async () => {
+    // section 7.1's rows: ('bible-01', '聖經時觀', 'bible', 180, 1)
+    const seed = [
+      ...readFileSync('docs/database_schema.md', 'utf8').matchAll(
+        /^ {2}\('((?:bible|lecture)-\d+)',\s*'([^']+)',\s*'(\w+)',\s*(\d+),/gm
+      )
+    ].map(([, id, title, category, duration]) => ({
+      id,
+      title,
+      category,
+      duration: Number(duration)
+    }))
+    expect(seed).toHaveLength(30)
+    const courses = useCoursesStore()
+    expect(courses.courses).toMatchObject(seed)
+
+    routes['GET /courses'] = () => fail(500, 'INTERNAL_ERROR')
+    routes['GET /progress/s1?includeSessions=true'] = () =>
+      ok(
+        progress('s1', [
+          {
+            courseId: 'lecture-01',
+            completed: true,
+            lastUpdated: '2026-11-01T00:00:00Z',
+            sessions: [session('a', '2026-10-31T19:30')]
+          }
+        ])
+      )
+    expect((await courses.loadCourses()).success).toBe(false)
+    await courses.loadProgress('s1')
+    // what the server has recorded still shows on its course
+    const lecture = courses.courses.find((c) => c.title === '三位一體')!
+    expect(courses.getStudentProgress('s1', lecture.id).completed).toBe(true)
   })
 })

@@ -72,8 +72,9 @@ export type { SaveResult } from '@/stores/parts/results'
 
 export const useCoursesStore = defineStore('courses', () => {
   // Course catalog: the built-in list (src/mocks/courses.ts, the same as the database's seed);
-  // with the backend, replaced by the server's when a page loads (loadCourses())
-  const courses = ref<Course[]>(buildMockCourses())
+  // with the backend, it has the database's ids and is replaced by the server's list when a page
+  // loads (loadCourses())
+  const courses = ref<Course[]>(buildMockCourses(usesBackend() ? 'database' : 'demo'))
 
   // Progress database (persistent)
   const progressDb = ref<UserProgressDb>(

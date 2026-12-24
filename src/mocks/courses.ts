@@ -5,9 +5,11 @@
  *
  * With the backend the catalog comes from GET /courses (coursesStore.loadCourses()): this list has
  * the same courses as the database's seed (docs/database_schema.md 7.1) and is shown until the
- * server's list arrives. The ids of the 15 lecture courses differ: lecture-16 to lecture-30 here,
- * lecture-01 to lecture-15 in the database (scripts/backup-to-sql.py converts them). The server keeps no cover colour or description for the seeded courses, so the
- * cards keep these (coverColorAt(), defaultDescription()).
+ * server's list arrives, or when it can't be loaded. The 15 lecture courses are lecture-16 to
+ * lecture-30 in the demo and lecture-01 to lecture-15 in the database: with the backend, build the
+ * list with the database's ids, as the student's records and the lecturers use those
+ * (scripts/backup-to-sql.py converts the demo's). The server keeps no cover colour or description
+ * for the seeded courses, so the cards keep these (coverColorAt(), defaultDescription()).
  */
 import type { Course } from '@/types/courses'
 
@@ -81,13 +83,15 @@ export function demoCourseId(id: string): string {
 }
 
 /**
- * Build the seeded course list. IDs are `${category}-${NN}` using the
- * 1-based position in RAW_COURSES — keep the order stable, because saved
- * progress in localStorage is keyed by these IDs.
+ * Build the seeded course list. The demo's IDs are `${category}-${NN}` using the 1-based position
+ * in RAW_COURSES; the database's ('database') count from 1 in each category. Keep the order
+ * stable, because saved progress in localStorage is keyed by the demo's IDs.
  */
-export function buildMockCourses(): Course[] {
+export function buildMockCourses(ids: 'demo' | 'database' = 'demo'): Course[] {
   return RAW_COURSES.map((item, index) => {
-    const id = `${item.category}-${(index + 1).toString().padStart(2, '0')}`
+    const first =
+      ids === 'database' ? RAW_COURSES.findIndex((c) => c.category === item.category) : 0
+    const id = `${item.category}-${(index - first + 1).toString().padStart(2, '0')}`
     return {
       id,
       title: item.title,

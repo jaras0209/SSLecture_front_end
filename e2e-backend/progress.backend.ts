@@ -82,6 +82,51 @@ test.describe('listening records with the backend', () => {
     await context.close()
   })
 
+  test("a teacher's lecturer form keeps the right courses when the course list fails to load", async ({
+    page,
+    api
+  }) => {
+    // The page then uses the built-in list, which must have the server's ids
+    const lecturer = newUsername('講師')
+    const teacherToken = await api.token('teacher', DEMO_PASSWORD)
+    const added = await api.call(
+      'POST',
+      '/lecturers',
+      { name: lecturer, title: 'pastor', church: '愛與話語', courseIds: ['lecture-01'] },
+      teacherToken
+    )
+    expect(added.status, JSON.stringify(added.json)).toBe(200)
+    const lecturerId = (added.json!.data as { id: string }).id
+    api.afterwards(`lecturer ${lecturer}`, 'DELETE', `/lecturers/${lecturerId}`, teacherToken)
+
+    const refused = page.waitForEvent('requestfailed', (r) =>
+      new URL(r.url()).pathname.endsWith('/courses')
+    )
+    await page.route(
+      (url) => url.pathname.endsWith('/courses'),
+      (route) => route.abort()
+    )
+    await signIn(page, 'teacher', DEMO_PASSWORD)
+    await refused
+    await page.getByRole('button', { name: /講師管理/ }).click()
+    const card = page.locator('.lecturer-card', { hasText: lecturer })
+    await expect(card.locator('.badge-student')).toHaveText('三位一體')
+
+    // Saved with one more lecture course, the server knows both
+    await card.locator('.btn-outline').click()
+    const form = page.locator('[role="dialog"]')
+    await expect(form.getByLabel('三位一體')).toBeChecked()
+    await form.getByLabel('一載二載半載').check()
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().endsWith(`/lecturers/${lecturerId}`)
+    )
+    await form.locator('#btn-save-lecturer').click()
+    const response = await saved
+    expect(response.status(), await response.text()).toBe(200)
+    expect((await response.json()).data.courseIds.sort()).toEqual(['lecture-01', 'lecture-15'])
+    await expect(card.locator('.badge-student')).toHaveText(['三位一體', '一載二載半載'])
+  })
+
   test("a teacher's reply shows as new until the student opens the course", async ({
     page,
     api
