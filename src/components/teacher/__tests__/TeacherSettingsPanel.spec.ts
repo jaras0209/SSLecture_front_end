@@ -29,6 +29,12 @@ describe('TeacherSettingsPanel', () => {
     vi.unstubAllGlobals()
   })
 
+  it("shows the default lecturers' courses by title, never by id", () => {
+    const { wrapper, courses } = mountPanel()
+    const shown = wrapper.findAll('.course-badges .badge').map((b) => b.text())
+    expect(shown).toEqual(courses.courses.map((c) => c.title))
+  })
+
   it('deletes a lecturer only once confirmed', async () => {
     const { wrapper, courses } = mountPanel()
     courses.addLecturer('王講師', '牧師', [], CHURCH)

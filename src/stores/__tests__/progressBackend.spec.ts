@@ -204,6 +204,15 @@ describe('listening records and lecturers with the backend', () => {
     expect(courses.getStudentProgress('s1', 'bible-01').completed).toBe(false)
   })
 
+  it("keeps the server's course ids on lecturers: lecture-01 is a course there", async () => {
+    const courseIds = ['lecture-01', 'lecture-15']
+    const saved = { id: 'l-1', name: '陳傳道', title: 'preacher', church: '愛與話語', courseIds }
+    routes['GET /lecturers'] = () => ok({ items: [{ ...saved, linkedUsername: null }] })
+    const courses = useCoursesStore()
+    expect((await courses.loadLecturers()).success).toBe(true)
+    expect(courses.lecturers[0].courseIds).toEqual(courseIds)
+  })
+
   it('loads, adds, changes and deletes lecturers on the server', async () => {
     const lec = (id: string, name: string, extra: object = {}) => ({
       id,

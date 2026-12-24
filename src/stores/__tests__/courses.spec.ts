@@ -133,6 +133,76 @@ describe('useCoursesStore', () => {
 
       expect(store.lecturers[0].church).toBe('愛與話語')
     })
+
+    it('gives every course one default lecturer, by the ids the courses have', async () => {
+      const { useCoursesStore } = await import('@/stores/courses')
+      const store = useCoursesStore()
+      expect(store.lecturers.flatMap((l) => l.courseIds)).toEqual(store.courses.map((c) => c.id))
+      // saved progress is keyed by these ids: they must not change
+      expect(store.courses.map((c) => c.id).slice(14, 16)).toEqual(['bible-15', 'lecture-16'])
+      expect(store.courses.at(-1)?.id).toBe('lecture-30')
+    })
+
+    it("moves saved lecturers' lecture-01..15 to lecture-16..30, and saves that", async () => {
+      seedLocalStorage('superstart_lecturers_db', [
+        {
+          id: 'l2',
+          name: '陳傳道',
+          title: 'preacher',
+          // lecture-16 was added by hand: the same course as the old lecture-01
+          courseIds: ['bible-15', 'lecture-01', 'lecture-05', 'lecture-16', 'lecture-30'],
+          church: '愛與話語'
+        },
+        {
+          id: 'l3',
+          name: '林輔導',
+          title: 'counselor',
+          courseIds: ['lecture-06', 'lecture-15'],
+          church: '愛與話語'
+        }
+      ])
+      const moved = [
+        ['bible-15', 'lecture-16', 'lecture-20', 'lecture-30'],
+        ['lecture-21', 'lecture-30']
+      ]
+
+      const { useCoursesStore } = await import('@/stores/courses')
+      expect(useCoursesStore().lecturers.map((l) => l.courseIds)).toEqual(moved)
+      const saved = () =>
+        JSON.parse(localStorage.getItem('superstart_lecturers_db')!) as { courseIds: string[] }[]
+      expect(saved().map((l) => l.courseIds)).toEqual(moved)
+
+      // The next load finds nothing left to move
+      setActivePinia(createPinia())
+      expect(useCoursesStore().lecturers.map((l) => l.courseIds)).toEqual(moved)
+      expect(saved().map((l) => l.courseIds)).toEqual(moved)
+    })
+
+    it('leaves saved progress on the lecture courses as it is', async () => {
+      const progress = {
+        student: {
+          'lecture-16': {
+            courseId: 'lecture-16',
+            completed: true,
+            notes: '',
+            lastUpdated: '2026-10-01T02:00:00.000Z',
+            sessions: []
+          }
+        }
+      }
+      seedLocalStorage('superstart_progress_db', progress)
+      seedLocalStorage('superstart_lecturers_db', [
+        {
+          id: 'l2',
+          name: '陳傳道',
+          title: 'preacher',
+          courseIds: ['lecture-01'],
+          church: '愛與話語'
+        }
+      ])
+      const { useCoursesStore } = await import('@/stores/courses')
+      expect(useCoursesStore().progressDb).toEqual(progress)
+    })
   })
 
   // ── progressDb ────────────────────────────────────────────────────────────

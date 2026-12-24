@@ -3,9 +3,10 @@
  * @description The course catalog the demo uses, and the card looks the server's courses fall
  * back to.
  *
- * With the backend the catalog comes from GET /courses (coursesStore.loadCourses()): this list is
- * the same as the database's seed (docs/database_schema.md 7.1) and is shown until the server's
- * list arrives. The server keeps no cover colour or description for the seeded courses, so the
+ * With the backend the catalog comes from GET /courses (coursesStore.loadCourses()): this list has
+ * the same courses as the database's seed (docs/database_schema.md 7.1) and is shown until the
+ * server's list arrives. The ids of the 15 lecture courses differ: lecture-16 to lecture-30 here,
+ * lecture-01 to lecture-15 in the database (scripts/backup-to-sql.py converts them). The server keeps no cover colour or description for the seeded courses, so the
  * cards keep these (coverColorAt(), defaultDescription()).
  */
 import type { Course } from '@/types/courses'
@@ -65,6 +66,18 @@ export function coverColorAt(index: number): string {
 /** The text a course card shows when the course has no description of its own */
 export function defaultDescription(title: string): string {
   return `精選聖經專題，帶您深入探討「${title}」的屬靈含義、歷史背景與信仰實踐。`
+}
+
+/**
+ * The demo's id for a course id saved with a lecturer. The default lecturers used to be saved with
+ * the database's ids for the lecture courses (lecture-01 to lecture-15), which no course here has.
+ * Every other id, the demo's own lecture-16 to lecture-30 included, stays as it is, so this can
+ * run on every load.
+ */
+export function demoCourseId(id: string): string {
+  const match = /^lecture-(\d{2})$/.exec(id)
+  const position = match ? Number(match[1]) : 0
+  return position >= 1 && position <= 15 ? `lecture-${position + 15}` : id
 }
 
 /**

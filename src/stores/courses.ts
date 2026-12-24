@@ -7,7 +7,7 @@ import { persistUnlessBackend } from '@/utils/persist'
 import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
-import { buildMockCourses, coverColorAt, defaultDescription } from '@/mocks/courses'
+import { buildMockCourses, coverColorAt, defaultDescription, demoCourseId } from '@/mocks/courses'
 import { createCourseLecturers } from '@/stores/parts/courseLecturers'
 import { createCourseFeedback } from '@/stores/parts/courseFeedback'
 import { createShiningProject, withShiningDefaults } from '@/stores/parts/shiningProject'
@@ -181,11 +181,11 @@ export const useCoursesStore = defineStore('courses', () => {
           'bible-13',
           'bible-14',
           'bible-15',
-          'lecture-01',
-          'lecture-02',
-          'lecture-03',
-          'lecture-04',
-          'lecture-05'
+          'lecture-16',
+          'lecture-17',
+          'lecture-18',
+          'lecture-19',
+          'lecture-20'
         ],
         church: DEFAULT_CHURCH
       },
@@ -194,16 +194,16 @@ export const useCoursesStore = defineStore('courses', () => {
         name: '林輔導',
         title: 'counselor',
         courseIds: [
-          'lecture-06',
-          'lecture-07',
-          'lecture-08',
-          'lecture-09',
-          'lecture-10',
-          'lecture-11',
-          'lecture-12',
-          'lecture-13',
-          'lecture-14',
-          'lecture-15'
+          'lecture-21',
+          'lecture-22',
+          'lecture-23',
+          'lecture-24',
+          'lecture-25',
+          'lecture-26',
+          'lecture-27',
+          'lecture-28',
+          'lecture-29',
+          'lecture-30'
         ],
         church: DEFAULT_CHURCH
       }
@@ -244,7 +244,8 @@ export const useCoursesStore = defineStore('courses', () => {
     const before = {
       progress: JSON.stringify(progressDb.value),
       shining: JSON.stringify(shiningProjectDb.value),
-      stats: JSON.stringify(teachingStatsDb.value)
+      stats: JSON.stringify(teachingStatsDb.value),
+      lecturerCourses: JSON.stringify(lecturers.value.map((l) => l.courseIds))
     }
 
     for (const userRecords of Object.values(progressDb.value)) {
@@ -265,6 +266,12 @@ export const useCoursesStore = defineStore('courses', () => {
       if (stats.submittedAt) stats.submittedAt = normalizeLegacyDateTime(stats.submittedAt)
     }
 
+    // The default lecturers used to be saved with ids no lecture course here has. With the
+    // backend the list is still empty: the server's ids are never changed
+    for (const lecturer of lecturers.value) {
+      lecturer.courseIds = [...new Set((lecturer.courseIds ?? []).map(demoCourseId))]
+    }
+
     if (JSON.stringify(progressDb.value) !== before.progress) {
       safeSet('superstart_progress_db', progressDb.value)
     }
@@ -273,6 +280,9 @@ export const useCoursesStore = defineStore('courses', () => {
     }
     if (JSON.stringify(teachingStatsDb.value) !== before.stats) {
       safeSet('superstart_teaching_stats_db', teachingStatsDb.value)
+    }
+    if (JSON.stringify(lecturers.value.map((l) => l.courseIds)) !== before.lecturerCourses) {
+      safeSet('superstart_lecturers_db', lecturers.value)
     }
   }
 
