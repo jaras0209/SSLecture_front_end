@@ -203,8 +203,21 @@
     />
 
     <!-- Stats Report (Phase B component) -->
-    <TeacherStatsReport
+    <CareLoadNotice
       v-if="
+        activeMainTab === 'settings' &&
+        authStore.currentUser?.role === 'teacher' &&
+        statsState !== 'ready'
+      "
+      :state="statsState"
+      :loading-text="$t('teacher.stats.loading')"
+      :failed-text="$t('teacher.stats.loadFailed')"
+      class="glass-panel p-6 mt-4"
+      style="text-align: center"
+      @reload="reloadRoster"
+    />
+    <TeacherStatsReport
+      v-else-if="
         activeMainTab === 'settings' &&
         (authStore.currentUser?.role === 'teacher' || authStore.currentUser?.role === 'admin')
       "
@@ -271,6 +284,7 @@ import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { usesBackend } from '@/utils/backendMode'
 import { useCareRoster } from '@/composables/useCareRoster'
+import CareLoadNotice from '@/components/teacher/CareLoadNotice.vue'
 import { useToast } from '@/composables/useToast'
 
 const authStore = useAuthStore()
@@ -279,7 +293,7 @@ const { toast } = useToast()
 
 // With the backend (utils/backendMode.ts): the accounts and caretakers this person may see
 // come from the server; the lists say while they load, or that they couldn't
-const { state: rosterState, reload: reloadRoster } = useCareRoster()
+const { state: rosterState, statsState, reload: reloadRoster } = useCareRoster()
 void reloadRoster()
 const bookingsStore = useBookingsStore()
 const { tDateTime } = useI18nHelper()

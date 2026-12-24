@@ -456,6 +456,53 @@ describe('care pages with the backend', () => {
     wrapper.unmount()
   })
 
+  it("a teacher's yearly report waits for what was reported before", async () => {
+    let answer: (r: { success: boolean; message: string }) => void = () => {}
+    const { wrapper } = mountPrepared(TeacherDashboard, () => {
+      const auth = useAuthStore()
+      auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
+      vi.spyOn(auth, 'loadVisibleAccounts').mockReturnValue(done())
+      const courses = useCoursesStore()
+      for (const name of [
+        'loadAssignments',
+        'loadCourses',
+        'loadProgressOverview',
+        'loadFeedbackOverview',
+        'loadLecturers',
+        'loadShiningOverview'
+      ] as const) {
+        vi.spyOn(courses, name).mockReturnValue(done())
+      }
+      vi.spyOn(useBookingsStore(), 'loadBookings').mockReturnValue(done())
+      vi.spyOn(courses, 'loadTeachingStats').mockImplementation(
+        () => new Promise((resolve) => (answer = resolve))
+      )
+    })
+    await wrapper
+      .findAll('.main-tab-btn')
+      .find((b) => b.text().includes(t('teacher.tabs.settings')))!
+      .trigger('click')
+    // Not a form full of zeros, which would replace the report when saved
+    expect(wrapper.text()).toContain(t('teacher.stats.loading'))
+    expect(wrapper.find('#stat-one-on-one-30').exists()).toBe(false)
+    answer({ success: false, message: '連線失敗' })
+    await flushPromises()
+    const failed = wrapper
+      .findAll('[role="alert"]')
+      .find((n) => n.text().includes(t('teacher.stats.loadFailed')))!
+
+    await failed.find('button').trigger('click')
+    const year = new Date().getFullYear()
+    const courses = useCoursesStore()
+    courses.teachingStatsDb = {
+      [`teacher_${year}`]: { ...courses.getTeachingStats('teacher', year), oneOnOne30: 7 }
+    }
+    answer({ success: true, message: '' })
+    const field = () => wrapper.find<HTMLInputElement>('#stat-one-on-one-30')
+    await vi.waitFor(() => expect(field().exists()).toBe(true))
+    expect(field().element.value).toBe('7')
+  })
+
   it('a teacher takes a student into and out of care on the server', async () => {
     const { wrapper } = mountPrepared(TeacherDashboard, () => {
       const auth = useAuthStore()
@@ -532,6 +579,7 @@ describe('listening records and lecturers with the backend', () => {
 
   it('the student page loads its records, says while it loads and when it cannot', async () => {
     let finish: (r: { success: boolean; message: string }) => void = () => {}
+    let finishAssignments = finish
     let loads: ReturnType<typeof vi.fn>[] = []
     const { wrapper } = mountPrepared(StudentDashboard, () => {
       useAuthStore().currentUser = { ...STUDENT_A }
@@ -541,7 +589,9 @@ describe('listening records and lecturers with the backend', () => {
           .spyOn(courses, 'loadProgress')
           .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
           .mockReturnValue(done()),
-        vi.spyOn(courses, 'loadAssignments').mockReturnValue(done()),
+        vi
+          .spyOn(courses, 'loadAssignments')
+          .mockReturnValue(new Promise((resolve) => (finishAssignments = resolve))),
         vi.spyOn(courses, 'loadCourses').mockReturnValue(done()),
         vi.spyOn(courses, 'loadFeedback').mockReturnValue(done()),
         vi.spyOn(courses, 'loadLecturers').mockReturnValue(done()),
@@ -559,6 +609,7 @@ describe('listening records and lecturers with the backend', () => {
     expect(wrapper.find('.no-teacher-hint').exists()).toBe(false)
 
     finish({ success: false, message: '連線失敗' })
+    finishAssignments({ success: true, message: '' })
     await flushPromises()
     expect(toastTexts()).toContain('連線失敗')
     expect(wrapper.text()).toContain(t('student.records.loadFailed'))
@@ -568,6 +619,130 @@ describe('listening records and lecturers with the backend', () => {
     await vi.waitFor(() => expect(wrapper.find('.course-card').exists()).toBe(true))
     expect(wrapper.find('.records-notice').exists()).toBe(false)
     expect(wrapper.find('.no-teacher-hint').exists()).toBe(true)
+  })
+
+  describe('each part of the student page on its own', () => {
+    type Answer = { success: boolean; message: string }
+    /** The student page, its requests answered by `answers` (success when not named) */
+    function mountStudentPage(answers: Record<string, () => Promise<Answer>> = {}) {
+      const loads: Record<string, ReturnType<typeof vi.fn>> = {}
+      const result = mountPrepared(StudentDashboard, () => {
+        useAuthStore().currentUser = { ...STUDENT_A }
+        const courses = useCoursesStore()
+        for (const name of [
+          'loadProgress',
+          'loadAssignments',
+          'loadCourses',
+          'loadFeedback',
+          'loadLecturers',
+          'loadShining'
+        ] as const) {
+          loads[name] = vi
+            .spyOn(courses, name)
+            .mockImplementation(() => (answers[name] ?? done)()) as never
+        }
+        loads.loadBookings = vi
+          .spyOn(useBookingsStore(), 'loadBookings')
+          .mockImplementation(() => (answers.loadBookings ?? done)()) as never
+      })
+      return { ...result, loads }
+    }
+    const saved = (name: string) => ({
+      ...useCoursesStore().getShiningProject('nobody'),
+      name,
+      schoolGrade: '國一'
+    })
+
+    it('never shows a blank Shining form over what the server has', async () => {
+      let answer: (a: Answer) => void = () => {}
+      const { wrapper, loads } = mountStudentPage({
+        loadShining: () => new Promise((resolve) => (answer = resolve))
+      })
+      await wrapper.find('#tab-shining').trigger('click')
+      await flushPromises()
+      expect(wrapper.text()).toContain(t('student.records.shiningLoading'))
+      expect(wrapper.find('#shining-name').exists()).toBe(false)
+
+      answer({ success: false, message: '連線失敗' })
+      await flushPromises()
+      expect(wrapper.find('[role="alert"]').text()).toContain(t('student.records.shiningFailed'))
+      expect(wrapper.find('#shining-name').exists()).toBe(false)
+
+      await wrapper.find('.records-notice button').trigger('click')
+      useCoursesStore().shiningProjectDb = { student: saved('王小明') }
+      answer({ success: true, message: '' })
+      await vi.waitFor(() => expect(wrapper.find('#shining-name').exists()).toBe(true))
+      expect(wrapper.find<HTMLInputElement>('#shining-name').element.value).toBe('王小明')
+      // only what had failed was asked for again
+      expect(loads.loadShining).toHaveBeenCalledTimes(2)
+      expect(loads.loadProgress).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the course page when something around it fails, and what was typed on a retry', async () => {
+      let up = false
+      const flaky = () => (up ? done() : refused('連線失敗'))
+      const { wrapper, loads } = mountStudentPage({
+        loadLecturers: flaky,
+        loadAssignments: flaky,
+        loadBookings: flaky
+      })
+      await vi.waitFor(() => expect(wrapper.find('.course-card').exists()).toBe(true))
+      const notice = wrapper.find('.records-notice')
+      expect(notice.text()).toContain(
+        t('student.records.missing', {
+          parts: `${t('student.records.parts.lecturers')}、${t('student.records.parts.assignments')}`
+        })
+      )
+      // whether anyone cares for this student isn't known
+      expect(wrapper.find('.no-teacher-hint').exists()).toBe(false)
+
+      await wrapper.find('.course-card').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('#notes-input').exists()).toBe(true))
+      await wrapper.find('#notes-input').setValue('寫到一半')
+      up = true
+      await notice.find('button').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.records-notice').exists()).toBe(false)
+      expect(wrapper.find<HTMLTextAreaElement>('#notes-input').element.value).toBe('寫到一半')
+      expect(loads.loadLecturers).toHaveBeenCalledTimes(2)
+      expect(loads.loadCourses).toHaveBeenCalledTimes(1)
+    })
+
+    it('says when the bookings could not be loaded, not that there are none', async () => {
+      let up = false
+      const { wrapper } = mountStudentPage({
+        loadBookings: () => (up ? done() : refused('連線失敗'))
+      })
+      await flushPromises()
+      // the course page doesn't mention it
+      expect(wrapper.find('.records-notice').exists()).toBe(false)
+      await wrapper.find('#tab-my-bookings').trigger('click')
+      const panel = () => wrapper.find('#tabpanel-bookings')
+      expect(panel().text()).toContain(t('student.records.bookingsFailed'))
+      up = true
+      await panel().find('button').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('.empty-booking-hint').exists()).toBe(true))
+    })
+
+    it('loads again when another student signs in from another tab', async () => {
+      const waiting: ((a: Answer) => void)[] = []
+      const { wrapper, loads } = mountStudentPage({
+        loadShining: () => new Promise((resolve) => waiting.push(resolve))
+      })
+      await wrapper.find('#tab-shining').trigger('click')
+      useAuthStore().currentUser = { ...STUDENT_A, username: 'mei' }
+      await flushPromises()
+      expect(loads.loadShining.mock.calls).toEqual([['student'], ['mei']])
+
+      // the answer meant for the first student doesn't open the second one's form
+      waiting[0]({ success: true, message: '' })
+      await flushPromises()
+      expect(wrapper.text()).toContain(t('student.records.shiningLoading'))
+      useCoursesStore().shiningProjectDb = { mei: saved('林美') }
+      waiting[1]({ success: true, message: '' })
+      await vi.waitFor(() => expect(wrapper.find('#shining-name').exists()).toBe(true))
+      expect(wrapper.find<HTMLInputElement>('#shining-name').element.value).toBe('林美')
+    })
   })
 
   it('a student records and edits a listen on the server', async () => {

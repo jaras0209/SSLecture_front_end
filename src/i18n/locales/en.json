@@ -290,7 +290,19 @@
     },
     "records": {
       "loading": "Loading your listening records from the server…",
-      "loadFailed": "Your listening records couldn't be loaded."
+      "loadFailed": "Your listening records couldn't be loaded.",
+      "missing": "Couldn't load: {parts}. Please reload them; the rest of the page isn't affected.",
+      "reloadingMissing": "Loading again…",
+      "parts": {
+        "courses": "the latest course list",
+        "lecturers": "the lecturers",
+        "feedback": "your teachers' replies",
+        "assignments": "who cares for you"
+      },
+      "shiningLoading": "Loading your Shining Project from the server…",
+      "shiningFailed": "Your Shining Project couldn't be loaded.",
+      "bookingsLoading": "Loading your bookings from the server…",
+      "bookingsFailed": "Your bookings couldn't be loaded."
     },
     "backToCourses": "Back to the course list",
     "guide": {
@@ -509,7 +521,9 @@
       "grandTotal": "{year} Annual Total",
       "saveBtn": "Save {year} Report",
       "savedMsg": "Saved!",
-      "lastUpdated": "Last updated:"
+      "lastUpdated": "Last updated:",
+      "loading": "Loading your annual report from the server…",
+      "loadFailed": "Your annual report couldn't be loaded."
     },
     "pastor": {
       "churchOverviewTitle": "{church} — Church Overview",

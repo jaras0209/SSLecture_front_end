@@ -187,3 +187,10 @@
   margin-left: 4px;
   vertical-align: middle;
 }
+
+/* Loading, or couldn't be loaded: across both columns */
+.records-notice {
+  grid-column: 1 / -1;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}

@@ -82,6 +82,51 @@ test.describe('listening records with the backend', () => {
     await context.close()
   })
 
+  test('a student can still record a lecture course when the course list fails to load', async ({
+    page,
+    api
+  }) => {
+    // The page then shows the built-in list, which must have the server's ids
+    const lecturer = newUsername('講師')
+    const teacherToken = await api.token('teacher', DEMO_PASSWORD)
+    const added = await api.call(
+      'POST',
+      '/lecturers',
+      { name: lecturer, title: 'pastor', church: '愛與話語', courseIds: ['lecture-02'] },
+      teacherToken
+    )
+    expect(added.status, JSON.stringify(added.json)).toBe(200)
+    const lecturerId = (added.json!.data as { id: string }).id
+    api.afterwards(`lecturer ${lecturer}`, 'DELETE', `/lecturers/${lecturerId}`, teacherToken)
+    const student = await api.student('offlist', 'male', adminToken)
+    const listen = await api.call(
+      'POST',
+      `/progress/${student}/lecture-01/sessions`,
+      { lecturer: '張牧師', listenedAt: '2026-01-02T10:00', notes: '' },
+      await api.token(student, STRONG_PASSWORD)
+    )
+    expect(listen.status, JSON.stringify(listen.json)).toBe(200)
+
+    const isCourses = (url: URL) => url.pathname.endsWith('/courses')
+    await page.route(isCourses, (route) => route.abort())
+    await signIn(page, student, STRONG_PASSWORD)
+    const notice = page.locator('.records-notice')
+    await expect(notice).toContainText('沒有載入：最新的課程清單')
+    const heard = page.locator('.course-card', { hasText: '三位一體' })
+    await expect(heard).toContainText('已聽 1 次')
+    const card = page.locator('.course-card', { hasText: '聖子論' })
+    await card.click()
+    const option = page.locator('#lecturer-select option', { hasText: lecturer })
+    await page.selectOption('#lecturer-select', (await option.getAttribute('value'))!)
+    await page.getByRole('button', { name: /記錄/ }).first().click()
+    await expect(card).toContainText('已聽 1 次')
+
+    await page.unroute(isCourses)
+    await notice.getByRole('button').click()
+    await expect(notice).toHaveCount(0)
+    await expect(card).toContainText('已聽 1 次')
+  })
+
   test("a teacher's lecturer form keeps the right courses when the course list fails to load", async ({
     page,
     api

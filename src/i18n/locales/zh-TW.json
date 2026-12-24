@@ -290,7 +290,19 @@
     },
     "records": {
       "loading": "正在從伺服器載入您的聽課紀錄…",
-      "loadFailed": "無法載入您的聽課紀錄。"
+      "loadFailed": "無法載入您的聽課紀錄。",
+      "missing": "這些資料沒有載入：{parts}。請重新載入，其他內容不受影響。",
+      "reloadingMissing": "正在重新載入…",
+      "parts": {
+        "courses": "最新的課程清單",
+        "lecturers": "講師名單",
+        "feedback": "老師的回覆",
+        "assignments": "關懷者資料"
+      },
+      "shiningLoading": "正在從伺服器載入您的閃耀計畫…",
+      "shiningFailed": "無法載入您的閃耀計畫。",
+      "bookingsLoading": "正在從伺服器載入您的預約…",
+      "bookingsFailed": "無法載入您的預約。"
     },
     "backToCourses": "回到課程列表",
     "guide": {
@@ -509,7 +521,9 @@
       "grandTotal": "{year} 年度合計教學人次",
       "saveBtn": "儲存 {year} 年度申報",
       "savedMsg": "已儲存！",
-      "lastUpdated": "最後更新："
+      "lastUpdated": "最後更新：",
+      "loading": "正在從伺服器載入您的年度申報…",
+      "loadFailed": "無法載入您的年度申報。"
     },
     "pastor": {
       "churchOverviewTitle": "{church} — 教會總覽",

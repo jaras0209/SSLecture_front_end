@@ -19,6 +19,20 @@ export function useCareRoster() {
   const bookingsStore = useBookingsStore()
   const { toast } = useToast()
   const state = ref<CareLoadState>(usesBackend() ? 'loading' : 'ready')
+  /**
+   * The teacher's own yearly reports. Their form must wait for these: at zero before the server
+   * has answered, saving it would replace what was reported.
+   */
+  const statsState = ref<CareLoadState>(usesBackend() ? 'loading' : 'ready')
+
+  async function loadStats() {
+    // Once shown, the form (and what is typed in it) stays while the rest is loaded again
+    if (statsState.value !== 'ready') statsState.value = 'loading'
+    const result = await coursesStore.loadTeachingStats()
+    if (result.success) statsState.value = 'ready'
+    else if (statsState.value !== 'ready') statsState.value = 'failed'
+    return result
+  }
 
   async function reload(): Promise<void> {
     if (!usesBackend()) return
@@ -34,7 +48,7 @@ export function useCareRoster() {
       coursesStore.loadShiningOverview(),
       // a teacher's or pastor's own yearly report (others get an empty list)
       authStore.currentUser?.role === 'teacher' || authStore.currentUser?.role === 'pastor'
-        ? coursesStore.loadTeachingStats()
+        ? loadStats()
         : Promise.resolve({ success: true, message: '' })
     ])
     const failed = results.find((r) => !r.success)
@@ -42,5 +56,5 @@ export function useCareRoster() {
     if (failed) toast(failed.message, 'error')
   }
 
-  return { state, reload }
+  return { state, statsState, reload }
 }

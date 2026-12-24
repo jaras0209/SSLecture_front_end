@@ -91,4 +91,36 @@ test.describe('the Shining Project with the backend', () => {
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }))
     expect(stored).not.toContain('王小明')
   })
+
+  test('the form waits for what the server has, so saving never clears it', async ({
+    page,
+    api
+  }) => {
+    const student = await api.student('slowshine', 'male', adminToken)
+    const token = await api.token(student, STRONG_PASSWORD)
+    const kept = { name: '王小明', birthday: '2012-05-01', schoolGrade: '國一' }
+    const filled = await api.call('PATCH', `/shining/${student}`, kept, token)
+    expect(filled.status, JSON.stringify(filled.json)).toBe(200)
+
+    // The connection drops, then comes back
+    const isShining = (url: URL) => url.pathname.endsWith(`/shining/${student}`)
+    await page.route(isShining, (route) => route.abort())
+    await signIn(page, student, STRONG_PASSWORD)
+    await page.locator('#tab-shining').click()
+    await expect(page.locator('#tabpanel-shining')).toContainText('無法載入您的閃耀計畫')
+    await expect(page.locator('#shining-name')).toHaveCount(0)
+
+    await page.unroute(isShining)
+    await page.locator('#tabpanel-shining').getByRole('button', { name: '重新載入' }).click()
+    await expect(page.locator('#shining-name')).toHaveValue('王小明')
+    await page.locator('.shining-card-basic .btn-secondary').click()
+    await expect(page.locator('.save-alert-msg')).toBeVisible()
+    const { json } = await api.call<Record<string, unknown>>(
+      'GET',
+      `/shining/${student}`,
+      undefined,
+      token
+    )
+    expect(json!.data).toMatchObject(kept)
+  })
 })

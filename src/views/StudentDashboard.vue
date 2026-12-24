@@ -52,9 +52,7 @@
               >{{ $t('student.header.parent') }}<strong>{{ assignedParent }}</strong></span
             >
             <span
-              v-if="
-                recordsState === 'ready' && !assignedTeacher && !assignedPastor && !assignedParent
-              "
+              v-if="caretakersKnown && !assignedTeacher && !assignedPastor && !assignedParent"
               class="no-teacher-hint"
               >{{ $t('student.header.noCaretaker') }}</span
             >
@@ -142,16 +140,27 @@
     >
       <!-- With the backend: not "not recorded yet" before the server has answered -->
       <CareLoadNotice
-        v-if="recordsState !== 'ready'"
-        :state="recordsState"
+        v-if="sermonsState !== 'ready'"
+        :state="sermonsState"
         :loading-text="$t('student.records.loading')"
         :failed-text="$t('student.records.loadFailed')"
         class="glass-panel records-notice"
         @reload="reloadRecords"
       />
       <template v-else>
+        <!-- Something around the records couldn't be loaded: say what, the rest still works -->
+        <CareLoadNotice
+          v-if="missingState !== 'ready'"
+          :state="missingState"
+          :loading-text="$t('student.records.reloadingMissing')"
+          :failed-text="$t('student.records.missing', { parts: missingNames })"
+          class="glass-panel records-notice"
+          @reload="reloadRecords"
+        />
         <StudentGettingStarted
-          :has-caretaker="!!(assignedTeacher || assignedPastor || assignedParent)"
+          :has-caretaker="
+            !caretakersKnown || !!(assignedTeacher || assignedPastor || assignedParent)
+          "
         />
         <StudentCourseGrid
           :selected-course-id="selectedCourse?.id"
@@ -169,12 +178,35 @@
       role="tabpanel"
       aria-labelledby="tab-shining"
     >
-      <StudentShiningDashboard />
+      <!-- Not a blank form before the server has answered: saving it would clear what is there -->
+      <CareLoadNotice
+        v-if="shiningState !== 'ready'"
+        :state="shiningState"
+        :loading-text="$t('student.records.shiningLoading')"
+        :failed-text="$t('student.records.shiningFailed')"
+        class="glass-panel records-notice"
+        @reload="reloadRecords"
+      />
+      <StudentShiningDashboard v-else />
     </div>
 
     <!-- TAB 3: 我的預約 -->
+    <div
+      v-if="activeDashboardTab === 'bookings' && loadStates.bookings !== 'ready'"
+      id="tabpanel-bookings"
+      role="tabpanel"
+      aria-labelledby="tab-my-bookings"
+    >
+      <CareLoadNotice
+        :state="loadStates.bookings"
+        :loading-text="$t('student.records.bookingsLoading')"
+        :failed-text="$t('student.records.bookingsFailed')"
+        class="glass-panel records-notice"
+        @reload="reloadRecords"
+      />
+    </div>
     <StudentBookingList
-      v-if="activeDashboardTab === 'bookings'"
+      v-else-if="activeDashboardTab === 'bookings'"
       id="tabpanel-bookings"
       role="tabpanel"
       aria-labelledby="tab-my-bookings"
@@ -235,10 +267,21 @@ const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const bookingsStore = useBookingsStore()
 
-// With the backend (utils/backendMode.ts): this student's listening records, the replies to them
-// and the lecturers to choose from come from the server; the page says while they load
-const { state: recordsState, reload: reloadRecords } = useStudentRecords()
-void reloadRecords()
+// With the backend (utils/backendMode.ts): this student's records come from the server; each tab
+// says while its own data loads, or when it can't be loaded
+const {
+  parts: loadStates,
+  sermons: sermonsState,
+  missing,
+  missingState,
+  shining: shiningState,
+  reload: reloadRecords
+} = useStudentRecords()
+/** Until then "nobody cares for you yet" would be a guess */
+const caretakersKnown = computed(() => loadStates.assignments === 'ready')
+const missingNames = computed(() =>
+  tList(missing.value.map((part) => t(`student.records.parts.${part}`)))
+)
 
 // ─── Student Booking (for tab badge only - detail handled in StudentBookingList) ────
 
@@ -342,11 +385,5 @@ const overallProgressPercent = computed(() => {
 </script>
 
 <!-- Styles for this page only; and global ones that apply while it is shown (see the file) -->
-<style scoped src="./styles/StudentDashboard.css">
-.records-notice {
-  grid-column: 1 / -1;
-  padding: 1.5rem 1rem;
-  text-align: center;
-}
-</style>
+<style scoped src="./styles/StudentDashboard.css"></style>
 <style src="./styles/StudentDashboard.page.css"></style>
