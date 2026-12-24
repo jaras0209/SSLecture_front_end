@@ -46,7 +46,7 @@ SSLecture 是一個基於 **Vue 3 + TypeScript + Vite** 技術棧開發的現代
 *   **樣式設計**：Vanilla CSS（響應式排版，適配行動端、桌面端與 `@media print` 列印模式）
 *   **CI／部署**：GitHub Actions（`.github/workflows/`）。分支推送時跑 CI；`main` 更新時再跑一次全部檢查，建置後由另一個工作部署到 GitHub Pages。
     資料庫文件的建表 SQL 或匯入工具改動時，另以 MySQL 8.4 實際建表、測試各項限制與備份匯入（`scripts/check-schema.py`、`.github/workflows/schema.yml`）。
-    登入與管理員相關的程式改動時（及每週一次），啟動 `SSLecture_backend` 與 MySQL 8.4，以瀏覽器測試接上後端的前端（`e2e-backend/`、`.github/workflows/backend-e2e.yml`）。
+    登入與管理員相關的程式改動、更新套件時（及每週一次），啟動 `SSLecture_backend` 與 MySQL 8.4，以瀏覽器測試接上後端的前端（`e2e-backend/`、`.github/workflows/backend-e2e.yml`）。
     檢查項目：套件漏洞（`scripts/audit.mjs`；尚無修正版、確認不影響網站的個別漏洞可暫列 `.github/audit-exceptions.json`，附原因與到期日）、
     ESLint、Prettier、單元測試與最低覆蓋率、型別檢查與建置、接上後端的版本不帶入示範帳號（`scripts/check-backend-build.mjs`）、端對端測試
 
