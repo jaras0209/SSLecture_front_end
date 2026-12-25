@@ -637,7 +637,9 @@
       "title": "Newly linked parents",
       "introTeacher": "These parents linked a student you mentor in the last {days} days. Please check they are the real parents; if not, ask your pastor to remove the link.",
       "introPastor": "These parents linked a student of the church in the last {days} days. If one is not the real parent, remove the link in the District Church Overview.",
-      "item": "{parent} linked {student} ({date})"
+      "item": "{parent} linked {student} ({date})",
+      "showAll": "Show all {n}",
+      "showLess": "Show only the latest"
     }
   },
   "admin": {

@@ -99,5 +99,10 @@ test.describe('care with the backend', () => {
     const reminder = page.locator('.recent-bindings')
     await expect(reminder).toContainText('最近新綁定的家長')
     await expect(reminder.locator('li', { hasText: parent })).toContainText(mine)
+    // above the roster, not beside it (which squeezed the roster into half the page)
+    const above = (await reminder.boundingBox())!
+    const roster = (await page.locator('.students-list-panel').boundingBox())!
+    expect(roster.y).toBeGreaterThanOrEqual(above.y + above.height)
+    expect(roster.x).toBeCloseTo(above.x, 0)
   })
 })

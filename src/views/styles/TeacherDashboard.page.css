@@ -47,7 +47,8 @@
   gap: 2rem;
 }
 
-@media (max-width: 950px) {
+/* Below this the roster's columns don't fit beside the student's details */
+@media (max-width: 1099px) {
   :where(body:has(.teacher-dashboard)) .dashboard-body {
     grid-template-columns: minmax(0, 1fr);
   }

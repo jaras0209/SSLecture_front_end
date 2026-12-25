@@ -171,3 +171,45 @@ test('on a wide screen the course detail is beside the list and nothing scrolls'
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
   await expect(page.locator('#btn-back-to-courses')).toBeHidden()
 })
+
+test.describe('the roster between a phone and a wide screen', () => {
+  const roster = {
+    superstart_user: users.pastor,
+    superstart_users_db: Object.fromEntries(
+      ['kid1', 'listener.mxfh2na616'].map((name) => [
+        name,
+        { passwordHash: '', role: 'student', church: '愛與話語', gender: 'male' }
+      ])
+    )
+  }
+
+  test('a short one still leads to the details below it', async ({ page, openWith }) => {
+    await page.setViewportSize({ width: 768, height: 900 })
+    await openWith('teacher', roster)
+    await expect(page.locator('.students-table .student-name').first()).toBeVisible()
+    const top = async () =>
+      (await page.locator('.student-details-drawer').boundingBox({ timeout: 5000 }))!.y
+    // A screen on which only their edge shows at the bottom
+    const height = Math.round((await top()) / 0.9)
+    await page.setViewportSize({ width: 768, height })
+    // Not click(): it may scroll the page itself first
+    await page
+      .getByRole('button', { name: '檢視進度' })
+      .first()
+      .evaluate((button: HTMLElement) => button.click())
+    await expect.poll(top).toBeLessThan(height / 2)
+  })
+
+  test('its columns fit without scrolling sideways', async ({ page, openWith }) => {
+    await openWith('teacher', roster)
+    await expect(page.locator('.students-table .student-name').first()).toBeVisible()
+    for (const width of [960, 1024, 1180, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const over = () =>
+        page
+          .locator('.students-list-panel .table-container')
+          .evaluate((el) => el.scrollWidth - el.clientWidth)
+      await expect.poll(over, `at ${width}px`).toBeLessThanOrEqual(0)
+    }
+  })
+})

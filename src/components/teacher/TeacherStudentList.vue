@@ -116,7 +116,7 @@
               </div>
             </td>
             <td v-if="!isParent" :data-label="$t('teacher.studentList.colStatus')">
-              <span class="badge" :class="getCaretakerBadgeClass(student.username)">
+              <span class="badge badge-status" :class="getCaretakerBadgeClass(student.username)">
                 {{ getCaretakerStatusText(student.username) }}
               </span>
             </td>
@@ -352,6 +352,32 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 </script>
 
 <style scoped>
+/* Room around the tabs and search box; the table keeps the full width (narrow beside the drawer) */
+@media (min-width: 641px) {
+  .panel-header-row {
+    padding: 1rem 1rem 0.25rem;
+  }
+
+  .students-table th,
+  .students-table td {
+    padding-inline: 0.6rem;
+  }
+
+  .students-table th:first-child,
+  .students-table td:first-child {
+    padding-left: 1rem;
+  }
+}
+
+/* "1 / 30" or 「無管理牧者」 on one line; the longer English may wrap */
+.students-table td > .badge {
+  white-space: nowrap;
+}
+
+.students-table td > .badge-status:lang(en) {
+  white-space: normal;
+}
+
 .empty-mine {
   display: grid;
   justify-items: center;

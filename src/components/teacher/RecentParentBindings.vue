@@ -14,8 +14,8 @@
           : $t('teacher.recentBindings.introPastor', { days: RECENT_DAYS })
       }}
     </p>
-    <ul class="recent-bindings-list">
-      <li v-for="b in bindings" :key="`${b.parentUsername}/${b.studentUsername}`">
+    <ul id="recent-bindings-list" class="recent-bindings-list">
+      <li v-for="b in shown" :key="`${b.parentUsername}/${b.studentUsername}`">
         {{
           $t('teacher.recentBindings.item', {
             parent:
@@ -28,6 +28,20 @@
         }}
       </li>
     </ul>
+    <button
+      v-if="bindings.length > SHOWN_AT_FIRST"
+      type="button"
+      class="recent-bindings-more"
+      aria-controls="recent-bindings-list"
+      :aria-expanded="showAll"
+      @click="showAll = !showAll"
+    >
+      {{
+        showAll
+          ? $t('teacher.recentBindings.showLess')
+          : $t('teacher.recentBindings.showAll', { n: bindings.length })
+      }}
+    </button>
   </section>
 </template>
 
@@ -53,6 +67,13 @@ const { tDateTime } = useI18nHelper()
 const role = computed(() => authStore.currentUser?.role)
 const bindings = ref<RecentBinding[]>([])
 
+/** Newest first; a long list (many parents joining at once) would push the roster out of sight */
+const SHOWN_AT_FIRST = 5
+const showAll = ref(false)
+const shown = computed(() =>
+  showAll.value ? bindings.value : bindings.value.slice(0, SHOWN_AT_FIRST)
+)
+
 /** The student's name as the roster shows it, with the username */
 function studentLabel(username: string): string {
   const name = authStore.usersDb[username]?.displayName
@@ -73,7 +94,8 @@ onMounted(async () => {
 
 <style scoped>
 .recent-bindings {
-  margin-bottom: 1.25rem;
+  /* Above the roster and the student's details, not beside them (the page's two columns) */
+  grid-column: 1 / -1;
   padding: 1rem 1.25rem;
   border-left: 4px solid #f59e0b;
 }
@@ -97,5 +119,17 @@ onMounted(async () => {
 
 .recent-bindings-list li + li {
   margin-top: 0.25rem;
+}
+
+.recent-bindings-more {
+  margin-top: 0.5rem;
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

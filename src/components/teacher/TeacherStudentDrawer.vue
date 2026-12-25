@@ -391,8 +391,15 @@ watch(
   padding: 2rem;
   border-radius: var(--radius-lg);
   align-self: start;
-  position: sticky;
-  top: 96px;
+}
+
+/* Pinned only beside the roster (TeacherDashboard.page.css): below it, choosing a student has to
+   bring the details into view (revealIfOffscreen leaves pinned ones where they are) */
+@media (min-width: 1100px) {
+  :where(body:has(.teacher-dashboard)) .student-details-drawer {
+    position: sticky;
+    top: 96px;
+  }
 }
 
 :where(body:has(.teacher-dashboard)) .empty-drawer {

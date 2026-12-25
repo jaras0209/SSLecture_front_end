@@ -63,6 +63,23 @@ describe('RecentParentBindings', () => {
     expect(item).toContain('other.kid')
   })
 
+  it('starts with the newest five of a long list, so the roster stays in reach', async () => {
+    backend()
+    vi.spyOn(careBackend, 'fetchRecentBindings').mockResolvedValue(
+      Array.from({ length: 7 }, (_, i) => ({ ...binding, parentUsername: `mom${i}` }))
+    )
+    const { wrapper } = mountAs('pastor')
+    await flushPromises()
+    const more = wrapper.find('.recent-bindings-more')
+    expect(wrapper.findAll('li')).toHaveLength(5)
+    expect(more.text()).toBe(t('teacher.recentBindings.showAll', { n: 7 }))
+    await more.trigger('click')
+    expect(wrapper.findAll('li')).toHaveLength(7)
+    expect(more.attributes('aria-expanded')).toBe('true')
+    await more.trigger('click')
+    expect(wrapper.findAll('li')).toHaveLength(5)
+  })
+
   it('shows nothing without new bindings, when it could not load, or in the demo', async () => {
     backend()
     vi.spyOn(careBackend, 'fetchRecentBindings').mockResolvedValueOnce([])
