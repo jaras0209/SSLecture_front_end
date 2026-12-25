@@ -70,6 +70,7 @@ test.describe('listening records with the backend', () => {
     const other = await context.newPage()
     await signIn(other, 'teacher', DEMO_PASSWORD)
     await other.locator('.students-list-panel .tab-btn').last().click() // all students
+    await other.locator('.search-input').fill(student)
     const row = other.locator('.students-table tr', { hasText: student })
     await expect(row).toContainText('1 篇待回覆')
     await row.locator('.btn-secondary').click()

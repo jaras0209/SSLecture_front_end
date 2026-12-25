@@ -23,12 +23,15 @@ on:
       - src/stores/bookings.ts
       - src/composables/useVisibleAttendees.ts
       - src/components/shared/ChurchBookings.vue
+      - src/components/shared/FilterButtons.vue
+      - src/components/shared/ShowMore.vue
       - src/components/student/StudentBookingList.vue
       - src/composables/useStudentRecords.ts
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
       - src/composables/useLoadParts.ts
       - src/composables/useAutoRefresh.ts
+      - src/composables/useShowMore.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue
@@ -68,12 +71,15 @@ on:
       - src/stores/bookings.ts
       - src/composables/useVisibleAttendees.ts
       - src/components/shared/ChurchBookings.vue
+      - src/components/shared/FilterButtons.vue
+      - src/components/shared/ShowMore.vue
       - src/components/student/StudentBookingList.vue
       - src/composables/useStudentRecords.ts
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
       - src/composables/useLoadParts.ts
       - src/composables/useAutoRefresh.ts
+      - src/composables/useShowMore.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue

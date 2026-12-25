@@ -43,6 +43,14 @@
       />
     </div>
 
+    <FilterButtons
+      v-if="!isParent && tabStudents.length > 0"
+      v-model="filter"
+      :options="filters"
+      :label="$t('teacher.studentList.filterLabel')"
+      class="student-filters"
+    />
+
     <!-- A teacher with nobody in their care yet: how students get there (outside the table, which
          is wider than a phone screen) -->
     <div v-if="noneInMyCare" class="empty-mine mt-4">
@@ -94,7 +102,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="student in filteredStudents" :key="student.username">
+          <tr v-for="student in shownStudents" :key="student.username">
             <td>
               <div class="student-cell">
                 <img
@@ -174,13 +182,12 @@
                 :state="rosterState"
                 @reload="emit('reload-roster')"
               />
-              <template v-else>{{
-                $t(isParent ? 'teacher.studentList.noChildren' : 'teacher.studentList.emptyList')
-              }}</template>
+              <template v-else>{{ $t(emptyText) }}</template>
             </td>
           </tr>
         </tbody>
       </table>
+      <ShowMore :shown="shownStudents.length" :total="filteredStudents.length" @more="showMore" />
     </div>
   </section>
 </template>
@@ -188,6 +195,8 @@
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
+import FilterButtons from '@/components/shared/FilterButtons.vue'
+import ShowMore from '@/components/shared/ShowMore.vue'
 import type { LoadState } from '@/composables/useLoadParts'
 import { MAX_LENGTH } from '@/utils/limits'
 import { matchesPerson } from '@/utils/findPeople'
@@ -198,6 +207,7 @@ import { useCoursesStore } from '@/stores/courses'
 import { isCaretakerRole } from '@/types/courses'
 import { useStudentList } from '@/composables/useStudentList'
 import { useAwaitingReply } from '@/composables/useAwaitingReply'
+import { useShowMore } from '@/composables/useShowMore'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -270,7 +280,8 @@ const myStudentsCount = computed(() => {
   }).length
 })
 
-const filteredStudents = computed(() => {
+/** The students of the chosen tab */
+const tabStudents = computed(() => {
   if (!rosterReady.value) return []
   let list = studentsList.value
   const currentUserRole = authStore.currentUser?.role
@@ -287,12 +298,64 @@ const filteredStudents = computed(() => {
     })
   }
 
-  list = list.filter((student) =>
+  return list
+})
+const foundStudents = computed(() =>
+  tabStudents.value.filter((student) =>
     matchesPerson(searchQuery.value, student.username, authStore.usersDb[student.username])
   )
+)
 
+// Who needs something: the filter buttons, with how many of the students found each would show
+type StudentFilter = 'all' | 'awaiting' | 'unassigned' | 'not-started'
+const filter = ref<StudentFilter>('all')
+
+const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolean> = {
+  all: () => true,
+  awaiting: (s) => awaitingOf(s) > 0,
+  // for a pastor too: mentors are what they assign (church overview)
+  unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
+  'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
+}
+const filters = computed(() => {
+  const offered: { value: StudentFilter; label: string }[] = [
+    { value: 'all', label: t('teacher.studentList.filterAll') }
+  ]
+  // "0 to answer" may not be true while the replies aren't here
+  if (coursesStore.feedbackOverviewReady) {
+    offered.push({ value: 'awaiting', label: t('teacher.studentList.filterAwaiting') })
+  }
+  // everyone in "my students" has a mentor
+  if (currentTab.value === 'all-students') {
+    offered.push({ value: 'unassigned', label: t('teacher.studentList.filterUnassigned') })
+  }
+  offered.push({ value: 'not-started', label: t('teacher.studentList.filterNotStarted') })
+  return offered.map((f) => ({
+    ...f,
+    count: foundStudents.value.filter(FILTERS[f.value]).length
+  }))
+})
+// The chosen button is gone (another tab): show everyone, not an unexplained selection
+watch(filters, (offered) => {
+  if (!offered.some((f) => f.value === filter.value)) filter.value = 'all'
+})
+
+const filteredStudents = computed(() =>
   // Students whose notes wait for a reply come first; otherwise the order stays
-  return [...list].sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))
+  foundStudents.value
+    .filter(FILTERS[filter.value])
+    .sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))
+)
+const { shown: shownStudents, showMore } = useShowMore(filteredStudents, [
+  currentTab,
+  searchQuery,
+  filter
+])
+const emptyText = computed(() => {
+  if (isParent.value) return 'teacher.studentList.noChildren'
+  return tabStudents.value.length > 0
+    ? 'teacher.studentList.noMatch'
+    : 'teacher.studentList.emptyList'
 })
 
 /** A teacher looking at "my students" with none yet, while the church has students they can see */
@@ -302,7 +365,7 @@ const noneInMyCare = computed(
     currentTab.value === 'my-students' &&
     !searchQuery.value.trim() &&
     rosterReady.value &&
-    filteredStudents.value.length === 0 &&
+    tabStudents.value.length === 0 &&
     studentsList.value.length > 0
 )
 
@@ -328,11 +391,9 @@ function getCaretakerStatusText(studentUsername: string): string {
         : t('teacher.studentList.noManager')
   } else if (role === 'pastor') {
     const p = coursesStore.getStudentCaretaker(studentUsername, 'pastor')
-    return p === authStore.currentUser?.username
-      ? t('teacher.studentList.youPastor')
-      : p
-        ? t('teacher.studentList.pastoredBy', { name: p })
-        : t('teacher.studentList.noPastor')
+    if (p === authStore.currentUser?.username) return t('teacher.studentList.youPastor')
+    if (p) return t('teacher.studentList.pastoredBy', { name: p })
+    // No pastor of their own (no page assigns one): the mentor, whom the pastor does assign
   }
   const tc = coursesStore.getStudentCaretaker(studentUsername, 'teacher')
   return tc ? t('teacher.studentList.managedBy', { name: tc }) : t('teacher.studentList.noAssigned')
@@ -346,7 +407,10 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   const others =
     role === 'parent'
       ? authStore.parentsOf(studentUsername).length > 0
-      : coursesStore.getStudentCaretaker(studentUsername, role) !== ''
+      : !!(
+          coursesStore.getStudentCaretaker(studentUsername, role) ||
+          coursesStore.getStudentCaretaker(studentUsername, 'teacher')
+        )
   return others ? 'badge-admin' : 'badge-student'
 }
 </script>
@@ -374,7 +438,18 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   word-break: keep-all;
 }
 
-/* "1 / 30" or 「無管理牧者」 on one line; the longer English may wrap */
+/* "1 / 30" or 「無指派人員」 on one line; the longer English may wrap */
+/* The buttons line up with the tabs above them */
+.student-filters {
+  padding: 0.5rem 1rem 0;
+}
+
+@media (max-width: 640px) {
+  .student-filters {
+    padding-inline: 0;
+  }
+}
+
 .students-table td > .badge {
   white-space: nowrap;
 }

@@ -315,4 +315,20 @@ describe('AdminUserTable', () => {
     expect(controls.length).toBeGreaterThanOrEqual(5)
     for (const c of controls) expect(c.attributes('disabled'), c.html()).toBeDefined()
   })
+
+  it('shows many members in steps, but counts them all', async () => {
+    const { wrapper, auth } = mountAsAdmin()
+    for (let i = 1; i <= 40; i++) auth.usersDb[`k${i}`] = { passwordHash: 'x', role: 'student' }
+    await wrapper.vm.$nextTick()
+    const total = Object.keys(auth.usersDb).length
+    const rows = () => wrapper.findAll('tbody tr .username-cell').length
+    expect(rows()).toBe(30)
+    expect(wrapper.find('.user-count-badge').text()).toBe(t('admin.userList.count', { n: total }))
+    await wrapper.find('.show-more button').trigger('click')
+    expect(rows()).toBe(total)
+    await wrapper.find('#user-search').setValue('k4')
+    expect(wrapper.find('.user-count-badge').text()).toBe(
+      t('admin.userList.countShown', { shown: 2, n: total })
+    )
+  })
 })

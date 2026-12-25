@@ -4,7 +4,7 @@
       <h3 aria-level="2"><AppIcon name="users" /> {{ $t('admin.userList.title') }}</h3>
       <span class="user-count-badge" role="status">{{
         filtering
-          ? $t('admin.userList.countShown', { shown: shownUsers.length, n: usersList.length })
+          ? $t('admin.userList.countShown', { shown: foundUsers.length, n: usersList.length })
           : $t('admin.userList.count', { n: usersList.length })
       }}</span>
     </div>
@@ -162,6 +162,7 @@
           </tr>
         </tbody>
       </table>
+      <ShowMore :shown="shownUsers.length" :total="foundUsers.length" @more="showMore" />
     </div>
 
     <!-- The new temporary password: stays up until the admin has passed it on -->
@@ -200,6 +201,8 @@
 </template>
 
 <script setup lang="ts">
+import ShowMore from '@/components/shared/ShowMore.vue'
+import { useShowMore } from '@/composables/useShowMore'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { useAccountCleanup, type ReleaseSummary } from '@/composables/useAccountCleanup'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
@@ -244,7 +247,7 @@ const roleFilter = ref<UserRole | ''>('')
 const filtering = computed(
   () => !!(searchQuery.value.trim() || churchFilter.value || roleFilter.value)
 )
-const shownUsers = computed(() =>
+const foundUsers = computed(() =>
   usersList.value.filter(
     (u) =>
       (!churchFilter.value || u.church === churchFilter.value) &&
@@ -252,6 +255,12 @@ const shownUsers = computed(() =>
       matchesPerson(searchQuery.value, u.username, authStore.usersDb[u.username])
   )
 )
+
+const { shown: shownUsers, showMore } = useShowMore(foundUsers, [
+  searchQuery,
+  churchFilter,
+  roleFilter
+])
 
 /** With the backend (utils/backendMode.ts) the server changes and cleans up accounts */
 const backend = usesBackend()

@@ -213,6 +213,7 @@
               </tr>
             </tbody>
           </table>
+          <ShowMore :shown="shownStudents.length" :total="foundStudents.length" @more="showMore" />
         </div>
       </section>
 
@@ -378,6 +379,8 @@ import LoadNotice from '@/components/shared/LoadNotice.vue'
 import type { LoadState } from '@/composables/useLoadParts'
 import { usesBackend } from '@/utils/backendMode'
 import { useToast } from '@/composables/useToast'
+import ShowMore from '@/components/shared/ShowMore.vue'
+import { useShowMore } from '@/composables/useShowMore'
 import { useI18n } from 'vue-i18n'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 
@@ -397,11 +400,12 @@ const pastorChurchStudents = computed(() =>
 )
 /** The pairing board's rows: every student, or those found by the search box above it */
 const searchQuery = ref('')
-const shownStudents = computed(() =>
+const foundStudents = computed(() =>
   pastorChurchStudents.value.filter((u) =>
     matchesPerson(searchQuery.value, u, authStore.usersDb[u])
   )
 )
+const { shown: shownStudents, showMore } = useShowMore(foundStudents, [searchQuery])
 const pastorChurchTeachers = computed(() =>
   membersOf(authStore.usersDb, 'teacher', pastorChurch.value)
 )

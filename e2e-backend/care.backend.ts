@@ -20,14 +20,19 @@ test.describe('care with the backend', () => {
     await signIn(page, 'teacher', DEMO_PASSWORD)
     await page.locator('.students-list-panel .tab-btn').last().click() // all students
     const table = page.locator('.students-table')
+    // By searching: a long roster shows its first rows only
+    const search = page.locator('.search-input')
+    await search.fill(boy)
     await expect(table).toContainText(boy)
-    await expect(table).not.toContainText(girl)
+    await search.fill(girl)
+    await expect(table).toContainText('沒有符合條件的學員')
   })
 
   test('a pastor assigns a mentor, which the server keeps', async ({ page, api }) => {
     const student = await api.student('mentee', 'male', adminToken)
     await signIn(page, 'pastor', DEMO_PASSWORD)
     await page.getByRole('button', { name: /分區教會總覽/ }).click()
+    await page.fill('#match-search', student)
     const row = page.locator('.match-table tbody tr', { hasText: student })
     await row.locator('select:not(.gender-select)').first().selectOption('teacher')
     // Other people's accounts stay in memory only, not in this browser's storage

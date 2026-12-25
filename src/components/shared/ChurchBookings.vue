@@ -18,18 +18,11 @@
       </select>
     </div>
 
-    <div class="status-filters" role="group" :aria-label="$t('teacher.churchBookings.filterLabel')">
-      <button
-        v-for="f in filters"
-        :key="f.value"
-        type="button"
-        :class="['status-filter-btn', { active: filter === f.value }]"
-        :aria-pressed="filter === f.value"
-        @click="filter = f.value"
-      >
-        {{ f.label }} <span class="filter-count">{{ f.count }}</span>
-      </button>
-    </div>
+    <FilterButtons
+      v-model="filter"
+      :options="filters"
+      :label="$t('teacher.churchBookings.filterLabel')"
+    />
 
     <div
       class="table-container mt-4"
@@ -111,6 +104,7 @@
  * - 管理員（SS 中央）：不傳 church，看全部教會，可再選一間教會
  */
 import AppIcon from '@/components/shared/AppIcon.vue'
+import FilterButtons from '@/components/shared/FilterButtons.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
@@ -207,34 +201,6 @@ const shown = computed(() =>
 .church-bookings-panel {
   padding: 1.75rem;
   border-radius: var(--radius-lg);
-}
-
-.status-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.status-filter-btn {
-  padding: 0.35rem 0.85rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1.5px solid rgba(99, 102, 241, 0.2);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.status-filter-btn.active {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
-}
-
-.filter-count {
-  font-size: 0.7rem;
-  margin-left: 2px;
 }
 
 .nowrap {

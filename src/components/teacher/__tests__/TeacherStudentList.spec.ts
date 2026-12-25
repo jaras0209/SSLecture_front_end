@@ -5,7 +5,7 @@ import { useCoursesStore } from '@/stores/courses'
 import { mountPrepared, t } from '@/__tests__/helpers'
 
 /** Three students of one church; only the last one (小華) has written notes */
-function mountList(role: 'teacher' | 'parent' = 'teacher') {
+function mountList(role: 'teacher' | 'parent' | 'pastor' = 'teacher') {
   const { wrapper } = mountPrepared(TeacherStudentList, () => {
     const auth = useAuthStore()
     const child = { role: 'student' as const, church: '愛與話語', gender: 'male' as const }
@@ -74,5 +74,97 @@ describe('TeacherStudentList', () => {
     const { wrapper, names } = mountList('parent')
     expect(names()).toEqual(['小華'])
     expect(wrapper.find('.badge-awaiting').exists()).toBe(false)
+  })
+
+  it('narrows the list to who needs something, with how many that is', async () => {
+    const { wrapper, names } = mountList()
+    const buttons = () => wrapper.findAll('.status-filter-btn').map((b) => b.text())
+    const press = (label: string) =>
+      wrapper
+        .findAll('.status-filter-btn')
+        .find((b) => b.text().startsWith(t(`teacher.studentList.${label}`)))!
+        .trigger('click')
+    useCoursesStore().assignStudentCaretaker('s1', 'teacher', 'me')
+    await wrapper.vm.$nextTick()
+    // in "my students" everyone has a mentor
+    expect(buttons().some((b) => b.startsWith(t('teacher.studentList.filterUnassigned')))).toBe(
+      false
+    )
+
+    await wrapper.findAll('.tab-btn')[1].trigger('click')
+    expect(buttons()).toEqual([
+      `${t('teacher.studentList.filterAll')} 3`,
+      `${t('teacher.studentList.filterAwaiting')} 1`,
+      `${t('teacher.studentList.filterUnassigned')} 2`,
+      `${t('teacher.studentList.filterNotStarted')} 2`
+    ])
+    await press('filterAwaiting')
+    expect(names()).toEqual(['小華'])
+    await press('filterNotStarted')
+    expect(names()).toEqual(['小明', '小美'])
+    await press('filterUnassigned')
+    expect(names()).toEqual(['小華', '小美'])
+    expect(wrapper.find('.status-filter-btn.active').attributes('aria-pressed')).toBe('true')
+
+    // together with the search; nobody left says so
+    await wrapper.find('.search-input').setValue('小明')
+    expect(wrapper.find('.empty-row').text()).toBe(t('teacher.studentList.noMatch'))
+    await wrapper.find('.search-input').setValue('')
+
+    // a filter the other tab doesn't have is dropped
+    await wrapper.findAll('.tab-btn')[0].trigger('click')
+    expect(names()).toEqual(['小明'])
+  })
+
+  it('does not say "0 to answer" before the replies are here, and has no filters for parents', async () => {
+    const { wrapper } = mountList()
+    await wrapper.findAll('.tab-btn')[1].trigger('click')
+    useCoursesStore().feedbackOverviewReady = false
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.status-filter-btn')).toHaveLength(3)
+    expect(mountList('parent').wrapper.find('.status-filter-btn').exists()).toBe(false)
+  })
+
+  it('shows a pastor who mentors each student', async () => {
+    const { wrapper } = mountList('pastor')
+    useCoursesStore().assignStudentCaretaker('s1', 'teacher', 'amy')
+    await wrapper.vm.$nextTick()
+    const status = (name: string) =>
+      wrapper
+        .findAll('tbody tr')
+        .find((tr) => tr.text().includes(name))!
+        .find('.badge-status')
+        .text()
+    expect(status('小明')).toBe(t('teacher.studentList.managedBy', { name: 'amy' }))
+    expect(status('小美')).toBe(t('teacher.studentList.noAssigned'))
+  })
+
+  it('shows a long list in steps, and searches all of it', async () => {
+    const { wrapper, names } = mountList('pastor')
+    const auth = useAuthStore()
+    for (let i = 1; i <= 65; i++) {
+      auth.usersDb[`k${i}`] = { passwordHash: '', role: 'student', church: '愛與話語' }
+    }
+    await wrapper.vm.$nextTick()
+    const more = () => wrapper.find('.show-more button')
+    expect(names()).toHaveLength(30)
+    expect(wrapper.find('.show-more').text()).toContain(
+      t('common.shownOf', { shown: 30, total: 68 })
+    )
+    await more().trigger('click')
+    expect(names()).toHaveLength(60)
+    // someone new arriving (a refresh) keeps what was opened
+    auth.usersDb.k66 = { passwordHash: '', role: 'student', church: '愛與話語' }
+    await wrapper.vm.$nextTick()
+    expect(names()).toHaveLength(60)
+    await more().trigger('click')
+    expect(names()).toHaveLength(69)
+    expect(more().exists()).toBe(false)
+
+    await wrapper.find('.search-input').setValue('k65')
+    expect(names()).toEqual(['k65'])
+    expect(wrapper.find('.show-more').exists()).toBe(false)
+    await wrapper.find('.search-input').setValue('')
+    expect(names()).toHaveLength(30)
   })
 })

@@ -19,7 +19,9 @@
     "editProfileHint": "點擊編輯個人資料",
     "charCount": "已輸入 {n}／{max} 字",
     "saving": "儲存中…",
-    "processing": "處理中…"
+    "processing": "處理中…",
+    "shownOf": "已顯示 {shown} / {total} 筆",
+    "showMore": "再顯示 {n} 筆"
   },
   "nav": {
     "studentLink": "學習與檢視",
@@ -403,7 +405,6 @@
       "noManager": "無管理輔導",
       "youPastor": "您負責牧養",
       "pastoredBy": "由 {name} 牧養",
-      "noPastor": "無管理牧者",
       "noAssigned": "無指派人員",
       "progress": "總進度完成率",
       "studentInfo": "學員基本資料",
@@ -417,7 +418,13 @@
       "emptyMineHow": "到「{list}」，在學員那一列按「{manage}」，他就會出現在這裡。",
       "emptyMineButton": "去找學員加入",
       "unmanageConfirm": "取消管理「{student}」？這位學員會從「我負責的學員」移除，之後可以在「全體學員名冊」重新加入。",
-      "unmanaged": "已取消管理「{student}」"
+      "unmanaged": "已取消管理「{student}」",
+      "noMatch": "沒有符合條件的學員",
+      "filterLabel": "篩選學員",
+      "filterAll": "全部",
+      "filterAwaiting": "待回覆",
+      "filterUnassigned": "未指派輔導",
+      "filterNotStarted": "尚未開始"
     },
     "booking": {
       "title": "聽課預約管理",

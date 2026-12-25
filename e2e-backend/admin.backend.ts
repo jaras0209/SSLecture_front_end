@@ -16,9 +16,10 @@ test.describe('admin with the backend', () => {
     const registered = newUsername('listed')
     await api.register(registered)
     await signIn(page, 'admin', DEMO_PASSWORD)
-    await expect(page.getByRole('table', { name: '成員清單與存取權限表' })).toContainText(
-      registered
-    )
+    // By searching: a long list shows its first rows only
+    const members = page.getByRole('table', { name: '成員清單與存取權限表' })
+    await page.fill('#user-search', registered)
+    await expect(members).toContainText(registered)
 
     const created = newUsername('made')
     api.deleteUserAfterwards(created)
@@ -30,7 +31,8 @@ test.describe('admin with the backend', () => {
       .locator('xpath=ancestor::form')
       .locator('button[type=submit]')
       .click()
-    await expect(page.getByRole('table', { name: '成員清單與存取權限表' })).toContainText(created)
+    await page.fill('#user-search', created)
+    await expect(members).toContainText(created)
 
     const token = await api.token(created, 'Temp-123')
     const { json } = await api.call<{ role: string; mustChangePassword: boolean }>(

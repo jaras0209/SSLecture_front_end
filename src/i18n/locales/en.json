@@ -19,7 +19,9 @@
     "editProfileHint": "Click to edit profile",
     "charCount": "{n} / {max} characters",
     "saving": "Saving…",
-    "processing": "Please wait…"
+    "processing": "Please wait…",
+    "shownOf": "Showing {shown} of {total}",
+    "showMore": "Show {n} more"
   },
   "nav": {
     "studentLink": "Learning & Review",
@@ -403,7 +405,6 @@
       "noManager": "No mentor",
       "youPastor": "You pastor",
       "pastoredBy": "Pastored by {name}",
-      "noPastor": "No pastor",
       "noAssigned": "No assigned person",
       "progress": "Overall Progress",
       "studentInfo": "Student Basic Info",
@@ -417,7 +418,13 @@
       "emptyMineHow": "Open \"{list}\" and press \"{manage}\" on a student's row; they will then appear here.",
       "emptyMineButton": "Find students to add",
       "unmanageConfirm": "Stop caring for “{student}”? They will leave “My Students”; you can add them again from “All Students”.",
-      "unmanaged": "“{student}” is no longer in your care"
+      "unmanaged": "“{student}” is no longer in your care",
+      "noMatch": "No students match",
+      "filterLabel": "Filter students",
+      "filterAll": "All",
+      "filterAwaiting": "To answer",
+      "filterUnassigned": "No mentor",
+      "filterNotStarted": "Not started"
     },
     "booking": {
       "title": "Booking Management",
