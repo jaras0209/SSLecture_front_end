@@ -380,23 +380,20 @@ function isStudentManaged(studentUsername: string): boolean {
   return false
 }
 
+/** Who looks after the student; others by name (coursesStore.getStudentCaretakerName) */
 function getCaretakerStatusText(studentUsername: string): string {
   const role = authStore.currentUser?.role
-  if (role === 'teacher') {
-    const tc = coursesStore.getStudentCaretaker(studentUsername, 'teacher')
-    return tc === authStore.currentUser?.username
-      ? t('teacher.studentList.youManage')
-      : tc
-        ? t('teacher.studentList.managedBy', { name: tc })
-        : t('teacher.studentList.noManager')
-  } else if (role === 'pastor') {
-    const p = coursesStore.getStudentCaretaker(studentUsername, 'pastor')
-    if (p === authStore.currentUser?.username) return t('teacher.studentList.youPastor')
-    if (p) return t('teacher.studentList.pastoredBy', { name: p })
+  const caredByMe = isStudentManaged(studentUsername)
+  if (role === 'teacher' && caredByMe) return t('teacher.studentList.youManage')
+  if (role === 'pastor') {
+    if (caredByMe) return t('teacher.studentList.youPastor')
+    const pastor = coursesStore.getStudentCaretakerName(studentUsername, 'pastor')
+    if (pastor) return t('teacher.studentList.pastoredBy', { name: pastor })
     // No pastor of their own (no page assigns one): the mentor, whom the pastor does assign
   }
-  const tc = coursesStore.getStudentCaretaker(studentUsername, 'teacher')
-  return tc ? t('teacher.studentList.managedBy', { name: tc }) : t('teacher.studentList.noAssigned')
+  const mentor = coursesStore.getStudentCaretakerName(studentUsername, 'teacher')
+  if (mentor) return t('teacher.studentList.managedBy', { name: mentor })
+  return t(role === 'teacher' ? 'teacher.studentList.noManager' : 'teacher.studentList.noAssigned')
 }
 
 function getCaretakerBadgeClass(studentUsername: string): string {
@@ -438,7 +435,6 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   word-break: keep-all;
 }
 
-/* "1 / 30" or 「無指派人員」 on one line; the longer English may wrap */
 /* The buttons line up with the tabs above them */
 .student-filters {
   padding: 0.5rem 1rem 0;
@@ -450,12 +446,14 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   }
 }
 
+/* "1 / 30" or 「無指派人員」 on one line; the longer English may wrap */
 .students-table td > .badge {
   white-space: nowrap;
 }
 
 .students-table td > .badge-status:lang(en) {
   white-space: normal;
+  border-radius: 0.85rem;
 }
 
 .empty-mine {

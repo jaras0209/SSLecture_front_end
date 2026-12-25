@@ -125,18 +125,49 @@ describe('TeacherStudentList', () => {
     expect(mountList('parent').wrapper.find('.status-filter-btn').exists()).toBe(false)
   })
 
-  it('shows a pastor who mentors each student', async () => {
-    const { wrapper } = mountList('pastor')
-    useCoursesStore().assignStudentCaretaker('s1', 'teacher', 'amy')
-    await wrapper.vm.$nextTick()
-    const status = (name: string) =>
-      wrapper
-        .findAll('tbody tr')
-        .find((tr) => tr.text().includes(name))!
-        .find('.badge-status')
-        .text()
-    expect(status('小明')).toBe(t('teacher.studentList.managedBy', { name: 'amy' }))
-    expect(status('小美')).toBe(t('teacher.studentList.noAssigned'))
+  it('shows by name who mentors each student', async () => {
+    for (const role of ['pastor', 'teacher'] as const) {
+      const { wrapper } = mountList(role)
+      const auth = useAuthStore()
+      const courses = useCoursesStore()
+      auth.usersDb.amy = {
+        passwordHash: '',
+        role: 'teacher',
+        church: '愛與話語',
+        realName: '李老師'
+      }
+      courses.assignStudentCaretaker('s1', 'teacher', 'amy')
+      if (role === 'teacher') {
+        courses.assignStudentCaretaker('s3', 'teacher', 'me')
+        await wrapper.findAll('.tab-btn')[1].trigger('click')
+      }
+      await wrapper.vm.$nextTick()
+      const status = (name: string) =>
+        wrapper
+          .findAll('tbody tr')
+          .find((tr) => tr.text().includes(name))!
+          .find('.badge-status')
+          .text()
+      expect(status('小明')).toBe(t('teacher.studentList.managedBy', { name: '李老師' }))
+      expect(status('小美')).toBe(
+        t(`teacher.studentList.${role === 'teacher' ? 'noManager' : 'noAssigned'}`)
+      )
+      if (role === 'teacher') expect(status('小華')).toBe(t('teacher.studentList.youManage'))
+
+      // a pastor of their own comes first for pastors
+      if (role !== 'pastor') continue
+      auth.usersDb.paul = {
+        passwordHash: '',
+        role: 'pastor',
+        church: '愛與話語',
+        realName: '陳牧師'
+      }
+      courses.assignStudentCaretaker('s1', 'pastor', 'paul')
+      courses.assignStudentCaretaker('s2', 'pastor', 'me')
+      await wrapper.vm.$nextTick()
+      expect(status('小明')).toBe(t('teacher.studentList.pastoredBy', { name: '陳牧師' }))
+      expect(status('小美')).toBe(t('teacher.studentList.youPastor'))
+    }
   })
 
   it('shows a long list in steps, and searches all of it', async () => {
