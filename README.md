@@ -95,7 +95,7 @@ SSLecture/
 │   │   ├── shared/         # 共用：圖示（AppIcon，頁面不用 emoji 當圖示）、送出中的按鈕（BusyButton）、Toast、語言切換、個人資料、修改密碼、密碼強度、性別、教會預約總覽、學員預約摘要
 │   │   ├── student/        # 學員：課程卡片與詳情、預約清單、心得、閃耀計畫與列印版
 │   │   └── teacher/        # 教師／牧者／家長：學員清單與進度、筆記、預約、我的授課、牧者總覽、年度申報、講師與主題設定
-│   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useBusy 避免重複送出、useLoadParts 接上後端時各項資料分開載入、useToast…）
+│   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useBusy 避免重複送出、useLoadParts 接上後端時各項資料分開載入、useRefreshOnReturn 回到開著的頁面時在背景更新、useToast…）
 │   ├── directives/         # v-dialog：對話框的焦點管理與 Esc 關閉
 │   ├── i18n/               # Vue I18n 設定與語系檔（locales/zh-TW.json、en.json）
 │   ├── mocks/              # 內建的 30 堂課程（示範模式；接上後端時改由 GET /courses 提供）、示範帳號（只在示範站）

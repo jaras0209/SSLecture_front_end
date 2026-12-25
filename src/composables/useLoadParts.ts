@@ -1,12 +1,18 @@
 import { reactive, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { useRefreshOnReturn } from '@/composables/useRefreshOnReturn'
+import { watchWrites } from '@/utils/api'
 import { usesBackend } from '@/utils/backendMode'
 
 /** 'ready' also in the demo, where everything is already here */
 export type LoadState = 'loading' | 'ready' | 'failed'
 
-type Request = (username: string) => Promise<{ success: boolean; message: string }>
+/** `again`: a refresh in the background, while the previous answer is on screen */
+type Request = (username: string, again: boolean) => Promise<{ success: boolean; message: string }>
+
+/** A refresh is repeated at most this often when changes are being saved meanwhile */
+const REFRESH_TRIES = 3
 
 /** Several states as one: failed if any is, else loading if any is */
 export function combined(states: LoadState[]): LoadState {
@@ -17,7 +23,8 @@ export function combined(states: LoadState[]): LoadState {
 /**
  * With the backend: ask the server for everything a page shows, and keep how each request went,
  * so one failing doesn't take the rest of the page along and the page can say what is missing.
- * Starts at once, and again when someone else signs in (from another tab) while the page is open.
+ * Starts at once, and again when someone else signs in (from another tab) while the page is open;
+ * refreshed in the background when the user comes back to the page (useRefreshOnReturn).
  * In the demo everything is 'ready' and nothing is asked for.
  */
 export function useLoadParts<P extends string>(requests: Record<P, Request>) {
@@ -42,7 +49,7 @@ export function useLoadParts<P extends string>(requests: Record<P, Request>) {
     const results = await Promise.all(
       which.map(async (part) => {
         parts[part] = 'loading'
-        const result = await requests[part](me)
+        const result = await requests[part](me, false)
         if (mine === visit) {
           parts[part] = result.success ? 'ready' : 'failed'
           answered[part] = true
@@ -56,6 +63,27 @@ export function useLoadParts<P extends string>(requests: Record<P, Request>) {
 
   /** Ask again for what couldn't be loaded; what is on screen (and typed) stays */
   const reload = () => load(names.filter((p) => parts[p] === 'failed'))
+
+  /**
+   * Bring what is on screen up to date without it saying "loading" (that would take the lists and
+   * forms away). What can't be reached stays as it was, silently: nothing the user asked for failed.
+   */
+  async function refresh(): Promise<void> {
+    const me = authStore.currentUser?.username
+    if (!me || names.some((p) => parts[p] === 'loading')) return
+    const mine = visit
+    for (let i = 0; i < REFRESH_TRIES; i++) {
+      const undisturbed = watchWrites()
+      await Promise.all(
+        names.map(async (part) => {
+          const result = await requests[part](me, true)
+          if (mine === visit && result.success) parts[part] = 'ready'
+        })
+      )
+      if (mine !== visit || undisturbed()) return
+    }
+  }
+  useRefreshOnReturn(refresh)
 
   watch(
     () => authStore.currentUser?.username,

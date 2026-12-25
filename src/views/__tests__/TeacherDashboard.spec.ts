@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import TeacherDashboard from '@/views/TeacherDashboard.vue'
-import { DOMWrapper } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
+import { resolveConfirm, useToastProvider } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
@@ -218,8 +219,25 @@ describe('TeacherDashboard', () => {
     const list = wrapper.findComponent({ name: 'TeacherStudentList' })
     list.vm.$emit('manage-student', 'student')
     expect(courses.getStudentCaretaker('student', 'teacher')).toBe('teacher')
+    // Asks first, naming the student; "cancel" changes nothing
     list.vm.$emit('unmanage-student', 'student')
+    await flushPromises()
+    const { confirmState, toasts } = useToastProvider()
+    expect(confirmState.value.message).toBe(
+      t('teacher.studentList.unmanageConfirm', { student: 'student' })
+    )
+    resolveConfirm(false)
+    await flushPromises()
+    expect(courses.getStudentCaretaker('student', 'teacher')).toBe('teacher')
+
+    list.vm.$emit('unmanage-student', 'student')
+    await flushPromises()
+    resolveConfirm(true)
+    await flushPromises()
     expect(courses.getStudentCaretaker('student', 'teacher')).toBe('')
+    expect(toasts.value.map((x) => x.text)).toContain(
+      t('teacher.studentList.unmanaged', { student: 'student' })
+    )
   })
 
   it('saves a lecturer an admin adds to the church they switched to in settings', async () => {

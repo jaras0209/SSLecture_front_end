@@ -219,9 +219,9 @@ const tick = (done: boolean) => ({
 // ── Another student starts on the default tab ─────────────────────────────────
 
 watch(
-  () => props.student,
-  (newStudent) => {
-    if (newStudent) activeDrawerTab.value = 'shining'
+  () => props.student?.username,
+  (username) => {
+    if (username) activeDrawerTab.value = 'shining'
   },
   { immediate: true }
 )

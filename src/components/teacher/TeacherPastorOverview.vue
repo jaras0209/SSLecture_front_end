@@ -138,13 +138,17 @@
                     "
                   >
                     <option value="">{{ $t('teacher.pastor.noAssigned') }}</option>
-                    <option v-for="t in mentorOptions(stdUsername)" :key="t" :value="t">
-                      {{ authStore.usersDb[t]?.realName || t }}
+                    <option
+                      v-for="mentor in mentorOptions(stdUsername)"
+                      :key="mentor"
+                      :value="mentor"
+                    >
+                      {{ authStore.usersDb[mentor]?.realName || mentor }}
                       {{
-                        authStore.usersDb[t]?.displayName
-                          ? `「${authStore.usersDb[t]?.displayName}」`
+                        authStore.usersDb[mentor]?.displayName
+                          ? `「${authStore.usersDb[mentor]?.displayName}」`
                           : ''
-                      }}{{ mentorMismatch(stdUsername, t) ? $t('gender.mismatchOption') : '' }}
+                      }}{{ mentorMismatch(stdUsername, mentor) ? $t('gender.mismatchOption') : '' }}
                     </option>
                   </select>
                 </td>
@@ -374,6 +378,7 @@ import LoadNotice from '@/components/shared/LoadNotice.vue'
 import type { LoadState } from '@/composables/useLoadParts'
 import { usesBackend } from '@/utils/backendMode'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from 'vue-i18n'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 
 /** With the backend: whether the roster has come from the server (TeacherDashboard) */
@@ -382,7 +387,8 @@ const emit = defineEmits<{ 'reload-roster': [] }>()
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
-const { toast } = useToast()
+const { toast, confirm } = useToast()
+const { t } = useI18n()
 
 const pastorChurch = computed(() => authStore.currentUser?.church || '')
 
@@ -481,12 +487,19 @@ async function onSetCaretaker(studentUsername: string, role: 'teacher', value: s
 }
 
 async function unbindParent(parent: string, studentUsername: string) {
+  const names = {
+    parent: parentLabel(parent),
+    student: authStore.usersDb[studentUsername]?.realName || studentUsername
+  }
+  // The parent would only find out by no longer seeing their child
+  if (!(await confirm(t('teacher.pastor.unbindConfirm', names)))) return
   if (backend) {
     const result = await authStore.setChildBinding(parent, studentUsername, false)
-    if (!result.success) toast(result.message, 'error')
-    return
+    if (!result.success) return toast(result.message, 'error')
+  } else {
+    authStore.unbindChild(parent, studentUsername)
   }
-  authStore.unbindChild(parent, studentUsername)
+  toast(t('teacher.pastor.unbound', names))
 }
 
 /** e.g. "王媽媽「Mom」" */

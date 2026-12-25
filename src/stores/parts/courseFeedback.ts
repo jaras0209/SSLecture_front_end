@@ -106,8 +106,9 @@ export function createCourseFeedback({
   }
 
   /** The replies of every student this person may see (teacher, pastor and parent pages) */
-  async function loadFeedbackOverview(): Promise<Result> {
-    feedbackOverviewReady.value = false
+  async function loadFeedbackOverview(again = false): Promise<Result> {
+    // While refreshing, the replies already here still tell which notes wait for one
+    if (!again) feedbackOverviewReady.value = false
     try {
       feedbackDb.value = await fetchFeedbackOverview()
       feedbackOverviewReady.value = true

@@ -415,7 +415,9 @@
       "noChildren": "還沒有綁定孩子的帳號。請聯絡教會的管理員，幫您綁定孩子。",
       "emptyMineTitle": "還沒有你負責的學員",
       "emptyMineHow": "到「{list}」，在學員那一列按「{manage}」，他就會出現在這裡。",
-      "emptyMineButton": "去找學員加入"
+      "emptyMineButton": "去找學員加入",
+      "unmanageConfirm": "取消管理「{student}」？這位學員會從「我負責的學員」移除，之後可以在「全體學員名冊」重新加入。",
+      "unmanaged": "已取消管理「{student}」"
     },
     "booking": {
       "title": "聽課預約管理",
@@ -559,7 +561,9 @@
       "teacherTableCaption": "教師管理概況表",
       "lecturerTableCaption": "講師授課統計表",
       "bindParent": "＋ 綁定家長",
-      "unbindParent": "解除 {parent} 與 {student} 的綁定"
+      "unbindParent": "解除 {parent} 與 {student} 的綁定",
+      "unbindConfirm": "解除 {parent} 與「{student}」的綁定？這位家長將看不到孩子的資料，之後可以在這裡重新綁定。",
+      "unbound": "已解除 {parent} 與「{student}」的綁定"
     },
     "drawer": {
       "emptyTitle": "學員進度與紀錄詳細資訊",

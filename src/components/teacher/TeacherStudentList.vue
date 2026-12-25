@@ -369,6 +369,11 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   }
 }
 
+/* A Chinese name isn't broken in the middle */
+.students-table .student-name {
+  word-break: keep-all;
+}
+
 /* "1 / 30" or 「無管理牧者」 on one line; the longer English may wrap */
 .students-table td > .badge {
   white-space: nowrap;

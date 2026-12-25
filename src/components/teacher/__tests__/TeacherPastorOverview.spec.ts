@@ -1,3 +1,5 @@
+import { flushPromises } from '@vue/test-utils'
+import { resolveConfirm, useToastProvider } from '@/composables/useToast'
 import { describe, it, expect } from 'vitest'
 import TeacherPastorOverview from '@/components/teacher/TeacherPastorOverview.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -90,7 +92,15 @@ describe('TeacherPastorOverview', () => {
     expect(auth.usersDb.p2.childUsernames).toEqual(['s2'])
     expect(row().find('.parent-bindings select').exists()).toBe(false) // nobody left to add
 
+    // Asks first: the parent would lose sight of their child
     await row().findAll('.parent-chip-remove')[0].trigger('click')
+    expect(useToastProvider().confirmState.value.message).toContain('s2')
+    resolveConfirm(false)
+    await flushPromises()
+    expect(chips()).toEqual(['parent', 'p2'])
+    await row().findAll('.parent-chip-remove')[0].trigger('click')
+    resolveConfirm(true)
+    await flushPromises()
     expect(chips()).toEqual(['p2'])
     expect(auth.usersDb.parent.childUsernames).not.toContain('s2')
     expect(auth.usersDb.parent.childUsernames).toContain('student') // other children untouched

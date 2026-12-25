@@ -28,7 +28,7 @@ export function useCareRoster(rosterShown: Ref<boolean>) {
     assignments: () => coursesStore.loadAssignments(),
     progress: () => coursesStore.loadProgressOverview(),
     courses: () => coursesStore.loadCourses(),
-    feedback: () => coursesStore.loadFeedbackOverview(),
+    feedback: (_me, again) => coursesStore.loadFeedbackOverview(again),
     lecturers: () => coursesStore.loadLecturers(),
     bookings: () => bookingsStore.loadBookings(),
     shining: () => coursesStore.loadShiningOverview(),

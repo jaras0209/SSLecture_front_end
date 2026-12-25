@@ -175,8 +175,38 @@ async function ensureTokenRefreshed(): Promise<boolean> {
 
 // ─── 核心 Fetch ───────────────────────────────────────────────────────────────
 
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+let writesStarted = 0
+let writesFinished = 0
+
+/**
+ * Whether what is asked for from now on can be trusted to hold every change made here: call it
+ * before a background refresh, and the function it returns afterwards. False when a change was
+ * being sent meanwhile: an answer from just before it would put the old value back on screen.
+ */
+export function watchWrites(): () => boolean {
+  const before = writesFinished
+  return () => writesStarted === before && writesFinished === before
+}
+
 async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {}
+): Promise<T> {
+  if (method === 'GET') return requestOnce<T>(method, path, body, options)
+  writesStarted++
+  try {
+    return await requestOnce<T>(method, path, body, options)
+  } finally {
+    writesFinished++
+  }
+}
+
+async function requestOnce<T>(
+  method: Method,
   path: string,
   body?: unknown,
   options: RequestOptions & { isRetry?: boolean } = {}
@@ -207,7 +237,7 @@ async function request<T>(
     const hadSignIn = hasTokens()
     const refreshed = await ensureTokenRefreshed()
     if (refreshed) {
-      return request<T>(method, path, body, { ...options, isRetry: true })
+      return requestOnce<T>(method, path, body, { ...options, isRetry: true })
     }
     // The sign-in ended on the server (not just an unreachable server: the tokens are gone)
     if (hadSignIn && !hasTokens()) sessionExpiredHandler?.()

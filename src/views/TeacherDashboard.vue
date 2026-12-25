@@ -170,7 +170,7 @@
       />
       <TeacherStudentDrawer
         :student="selectedStudent"
-        @close="selectedStudent = null"
+        @close="chosenStudent = null"
         @open-notes="openNotesDialog"
       />
     </div>
@@ -300,7 +300,7 @@ import { useToast } from '@/composables/useToast'
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
-const { toast } = useToast()
+const { toast, confirm } = useToast()
 
 const bookingsStore = useBookingsStore()
 const { t } = useI18n()
@@ -314,7 +314,11 @@ const teacherDisplayName = computed(() => {
   return u?.displayName || u?.username || ''
 })
 
-const selectedStudent = ref<StudentProgressSummary | null>(null)
+/** The student as the roster has them now (new notes after a refresh), not as they were chosen */
+const upToDate = (chosen: StudentProgressSummary | null) =>
+  studentsList.value.find((s) => s.username === chosen?.username) ?? chosen
+const chosenStudent = ref<StudentProgressSummary | null>(null)
+const selectedStudent = computed(() => upToDate(chosenStudent.value))
 
 // Main tab inside dashboard: 'care', 'settings', 'pastor-overview', 'bookings' or 'lectures'
 const activeMainTab = ref<'care' | 'settings' | 'pastor-overview' | 'bookings' | 'lectures'>('care')
@@ -362,7 +366,8 @@ const editingLecturer = ref<Lecturer | null>(null)
 
 // Notes Dialog state
 const showNotesDialog = ref(false)
-const notesDialogStudent = ref<StudentProgressSummary | null>(null)
+const notesChosenStudent = ref<StudentProgressSummary | null>(null)
+const notesDialogStudent = computed(() => upToDate(notesChosenStudent.value))
 
 // The church an admin manages in the Settings tab (its lecturers); the lecturer
 // dialog saves to the same church
@@ -404,17 +409,18 @@ async function manageStudent(studentUsername: string) {
 }
 
 async function unmanageStudent(studentUsername: string) {
-  if (authStore.currentUser) {
-    const role = authStore.currentUser.role
-    if (role === 'teacher' || role === 'pastor') {
-      if (usesBackend()) {
-        const result = await coursesStore.setCaretakerOnServer(studentUsername, role, '')
-        if (!result.success) toast(result.message, 'error')
-        return
-      }
-      coursesStore.removeStudentCaretaker(studentUsername, role)
-    }
+  const role = authStore.currentUser?.role
+  if (role !== 'teacher' && role !== 'pastor') return
+  const student = authStore.usersDb[studentUsername]?.realName || studentUsername
+  // Right beside "view progress": don't let a slip take the student out of their care
+  if (!(await confirm(t('teacher.studentList.unmanageConfirm', { student })))) return
+  if (usesBackend()) {
+    const result = await coursesStore.setCaretakerOnServer(studentUsername, role, '')
+    if (!result.success) return toast(result.message, 'error')
+  } else {
+    coursesStore.removeStudentCaretaker(studentUsername, role)
   }
+  toast(t('teacher.studentList.unmanaged', { student }))
 }
 
 // Lecturer Actions
@@ -465,12 +471,12 @@ const totalNotesSubmitted = computed(() => {
 })
 
 function openNotesDialog(student: StudentProgressSummary) {
-  notesDialogStudent.value = student
+  notesChosenStudent.value = student
   showNotesDialog.value = true
 }
 
 function viewStudentDetails(student: StudentProgressSummary) {
-  selectedStudent.value = student
+  chosenStudent.value = student
 }
 
 // Note: getShining, isStudentManaged, getCaretakerStatusText, getCaretakerBadgeClass,

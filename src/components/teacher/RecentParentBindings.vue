@@ -53,6 +53,7 @@
  */
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
+import { useRefreshOnReturn } from '@/composables/useRefreshOnReturn'
 import { useAuthStore } from '@/stores/auth'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { fetchRecentBindings, type RecentBinding } from '@/stores/parts/careBackend'
@@ -80,7 +81,7 @@ function studentLabel(username: string): string {
   return name && name !== username ? `${name}（${username}）` : username
 }
 
-onMounted(async () => {
+async function load() {
   const r = role.value
   if (!usesBackend() || (r !== 'teacher' && r !== 'pastor' && r !== 'admin')) return
   try {
@@ -89,7 +90,9 @@ onMounted(async () => {
     // Only a reminder: without it the page works as before
     if (!(err instanceof ApiError)) throw err
   }
-})
+}
+onMounted(load)
+useRefreshOnReturn(load)
 </script>
 
 <style scoped>

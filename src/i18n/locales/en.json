@@ -415,7 +415,9 @@
       "noChildren": "No child's account is linked to yours yet. Ask your church's admin to link it.",
       "emptyMineTitle": "Nobody is in your care yet",
       "emptyMineHow": "Open \"{list}\" and press \"{manage}\" on a student's row; they will then appear here.",
-      "emptyMineButton": "Find students to add"
+      "emptyMineButton": "Find students to add",
+      "unmanageConfirm": "Stop caring for “{student}”? They will leave “My Students”; you can add them again from “All Students”.",
+      "unmanaged": "“{student}” is no longer in your care"
     },
     "booking": {
       "title": "Booking Management",
@@ -559,7 +561,9 @@
       "teacherTableCaption": "Teacher Management Overview Table",
       "lecturerTableCaption": "Lecturer Session Statistics Table",
       "bindParent": "+ Bind a parent",
-      "unbindParent": "Unbind {parent} from {student}"
+      "unbindParent": "Unbind {parent} from {student}",
+      "unbindConfirm": "Unbind {parent} from “{student}”? This parent will no longer see their child's records; you can bind them again here.",
+      "unbound": "{parent} is no longer bound to “{student}”"
     },
     "drawer": {
       "emptyTitle": "Student Progress & Records",
