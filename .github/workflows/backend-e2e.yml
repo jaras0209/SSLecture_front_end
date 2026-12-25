@@ -28,7 +28,7 @@ on:
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
       - src/composables/useLoadParts.ts
-      - src/composables/useRefreshOnReturn.ts
+      - src/composables/useAutoRefresh.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue
@@ -73,7 +73,7 @@ on:
       - src/stores/courses.ts
       - src/composables/useCareRoster.ts
       - src/composables/useLoadParts.ts
-      - src/composables/useRefreshOnReturn.ts
+      - src/composables/useAutoRefresh.ts
       - src/utils/backup.ts
       - src/components/teacher/**
       - src/components/student/StudentCourseDetail.vue

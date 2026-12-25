@@ -53,7 +53,7 @@
  */
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useRefreshOnReturn } from '@/composables/useRefreshOnReturn'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useAuthStore } from '@/stores/auth'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { fetchRecentBindings, type RecentBinding } from '@/stores/parts/careBackend'
@@ -92,7 +92,7 @@ async function load() {
   }
 }
 onMounted(load)
-useRefreshOnReturn(load)
+useAutoRefresh(load)
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 /**
- * A page left open: what others did meanwhile shows when the user comes back to it, without
- * reloading, and what they were typing stays.
+ * A page left open: what others did meanwhile shows when the user comes back to it, or by itself
+ * while it stays on screen, without reloading, and what they were typing stays.
  */
 import type { Page } from '@playwright/test'
 import { DEMO_PASSWORD, STRONG_PASSWORD, expect, signIn, test, type Api } from './fixtures'
@@ -21,7 +21,7 @@ async function listen(api: Api, student: string, token: string, course: string, 
   expect(status, JSON.stringify(json)).toBe(200)
 }
 
-test.describe('coming back to a page that was left open', () => {
+test.describe('a page that was left open', () => {
   let adminToken = ''
 
   test.beforeEach(async ({ api, page }) => {
@@ -71,7 +71,8 @@ test.describe('coming back to a page that was left open', () => {
       await api.token('teacher', DEMO_PASSWORD)
     )
     expect(replied.status, JSON.stringify(replied.json)).toBe(200)
-    await comeBackLater(page)
+    // Without touching the page (not runFor: it would run out the requests' time limit as well)
+    await page.clock.fastForward('06:00')
     await expect(page.locator('.course-card').first().locator('.badge-new-reply')).toBeVisible()
     await expect(page.locator('#notes-input')).toHaveValue('寫到一半的心得')
   })

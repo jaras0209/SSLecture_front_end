@@ -1,7 +1,7 @@
 import { reactive, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
-import { useRefreshOnReturn } from '@/composables/useRefreshOnReturn'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { watchWrites } from '@/utils/api'
 import { usesBackend } from '@/utils/backendMode'
 
@@ -24,7 +24,7 @@ export function combined(states: LoadState[]): LoadState {
  * With the backend: ask the server for everything a page shows, and keep how each request went,
  * so one failing doesn't take the rest of the page along and the page can say what is missing.
  * Starts at once, and again when someone else signs in (from another tab) while the page is open;
- * refreshed in the background when the user comes back to the page (useRefreshOnReturn).
+ * refreshed in the background while it stays open (useAutoRefresh).
  * In the demo everything is 'ready' and nothing is asked for.
  */
 export function useLoadParts<P extends string>(requests: Record<P, Request>) {
@@ -83,7 +83,7 @@ export function useLoadParts<P extends string>(requests: Record<P, Request>) {
       if (mine !== visit || undisturbed()) return
     }
   }
-  useRefreshOnReturn(refresh)
+  useAutoRefresh(refresh)
 
   watch(
     () => authStore.currentUser?.username,

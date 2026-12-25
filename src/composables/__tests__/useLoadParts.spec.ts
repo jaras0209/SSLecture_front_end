@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { useLoadParts } from '@/composables/useLoadParts'
-import { REFRESH_AFTER_MS } from '@/composables/useRefreshOnReturn'
+import { QUIET_MS, REFRESH_AFTER_MS, REFRESH_EVERY_MS } from '@/composables/useAutoRefresh'
 import { useToastProvider } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import * as session from '@/utils/session'
@@ -12,13 +12,13 @@ import { mountPrepared } from '@/__tests__/helpers'
 const ok = () => Promise.resolve({ success: true, message: '' })
 const down = () => Promise.resolve({ success: false, message: '連線失敗' })
 
-describe('useLoadParts: coming back to a page that was left open', () => {
+describe('useLoadParts: a page that stays open', () => {
   let visibility: DocumentVisibilityState = 'visible'
 
   beforeEach(() => {
     vi.stubEnv('VITE_DEMO_MODE', 'false')
     vi.stubEnv('VITE_API_BASE_URL', 'http://api.test')
-    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     visibility = 'visible'
     vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
     vi.spyOn(session, 'sessionExpired').mockReturnValue(false)
@@ -73,6 +73,21 @@ describe('useLoadParts: coming back to a page that was left open', () => {
     pass(REFRESH_AFTER_MS)
     wrapper.unmount()
     await comeBack()
+    expect(a).toHaveBeenCalledTimes(2)
+  })
+
+  it('refreshes every few minutes on screen, but not under a busy pointer or when hidden', async () => {
+    const { a } = await open()
+    await vi.advanceTimersByTimeAsync(REFRESH_EVERY_MS - 1000)
+    expect(a).toHaveBeenCalledTimes(1)
+    window.dispatchEvent(new Event('pointermove'))
+    await vi.advanceTimersByTimeAsync(QUIET_MS - 5000)
+    expect(a).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(QUIET_MS)
+    expect(a).toHaveBeenCalledTimes(2)
+
+    visibility = 'hidden'
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_EVERY_MS)
     expect(a).toHaveBeenCalledTimes(2)
   })
 
