@@ -67,16 +67,7 @@
           <span id="booking-students-title" class="form-label">{{
             $t('teacher.booking.fieldStudents')
           }}</span>
-          <div class="attendee-selector">
-            <label v-for="s in myStudentsList" :key="s.username" class="attendee-check-item">
-              <input v-model="form.studentUsernames" type="checkbox" :value="s.username" />
-              <span>{{ s.realName || s.displayName || s.username }}</span>
-              <span class="att-username-hint">@{{ s.username }}</span>
-            </label>
-            <div v-if="myStudentsList.length === 0" class="text-muted text-xs italic">
-              {{ $t('teacher.booking.noStudents') }}
-            </div>
-          </div>
+          <BookingStudentPicker v-model="form.studentUsernames" :students="myStudentsList" />
         </div>
 
         <div class="form-group mt-3" role="group" aria-labelledby="booking-prep-title">
@@ -155,6 +146,7 @@ import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { MAX_LENGTH } from '@/utils/limits'
 import { nowLocal } from '@/utils/bookingRules'
+import BookingStudentPicker from '@/components/teacher/BookingStudentPicker.vue'
 import CharCount from '@/components/shared/CharCount.vue'
 /**
  * 建立預約：選課程、講師、時間、學員與預習內容。只列出教師看得到的學員
@@ -172,7 +164,7 @@ import { useBookingsStore } from '@/stores/bookings'
 import { visibleStudents } from '@/utils/scope'
 
 const props = defineProps<{ modelValue: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [open: boolean] }>()
+const emit = defineEmits<{ 'update:modelValue': [open: boolean]; created: [sessionId: string] }>()
 
 const { t } = useI18n()
 const { tLecturerTitle } = useI18nHelper()
@@ -207,13 +199,15 @@ watch(
   }
 )
 
+/** Everyone the teacher may book for; those in their own care, the likely ones, first */
 const myStudentsList = computed(() => {
   if (!viewer.value)
     return [] as Array<{ username: string; displayName?: string; realName?: string }>
-  return visibleStudents(viewer.value, authStore.usersDb).map((username) => ({
-    username,
-    ...authStore.usersDb[username]
-  }))
+  const { username: me } = viewer.value
+  const mine = (student: string) => coursesStore.getStudentCaretaker(student, 'teacher') === me
+  return visibleStudents(viewer.value, authStore.usersDb)
+    .map((username) => ({ username, ...authStore.usersDb[username] }))
+    .sort((a, b) => Number(mine(b.username)) - Number(mine(a.username)))
 })
 
 /** Lecturers of this church, and of the chosen course once one is chosen */
@@ -242,7 +236,7 @@ async function propose() {
     return
   }
   if (f.studentUsernames.length === 0) {
-    toast(t('teacher.booking.noStudents'), 'warning')
+    toast(t('teacher.booking.toastSelectStudents'), 'warning')
     return
   }
   const course = coursesStore.courses.find((c) => c.id === f.courseId)
@@ -270,31 +264,10 @@ async function propose() {
   submitError.value = result.success ? '' : result.message
   if (!result.success) return
   close()
+  if (result.session) emit('created', result.session.id)
   toast(t('teacher.booking.toastCreated'))
 }
 </script>
-
-<style scoped>
-.attendee-selector {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 200px;
-  overflow-y: auto;
-  border: 1px solid rgba(99, 102, 241, 0.12);
-  border-radius: 8px;
-  padding: 0.75rem;
-  background: rgba(248, 250, 252, 0.8);
-}
-
-.attendee-check-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.83rem;
-  cursor: pointer;
-}
-</style>
 
 <style>
 /* Global, as it was in the booking panel (see the note there); only while that page is shown */

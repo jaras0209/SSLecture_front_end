@@ -180,12 +180,15 @@ for (const width of [1280, 375]) {
       expect(await violations(page)).toEqual([])
 
       await page.locator('.main-tab-btn', { hasText: '預約管理' }).click()
+      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
+      await expect(page.locator('.booking-card .status-cancelled')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
 
     test("the pastor's church overview: every booking state", async ({ page, openWith }) => {
       await openWith('teacher', { superstart_user: users.pastor, ...bookings })
       await page.locator('.main-tab-btn', { hasText: '分區教會總覽' }).click()
+      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
       await expect(page.locator('.status-badge.status-cancelled').first()).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
@@ -196,6 +199,8 @@ for (const width of [1280, 375]) {
     }) => {
       await openWith('admin', { superstart_user: users.admin, ...inviteCodes, ...bookings })
       await expect(page.locator('.invite-status-badge').nth(3)).toBeVisible()
+      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
+      await expect(page.locator('.status-badge.status-cancelled')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
 

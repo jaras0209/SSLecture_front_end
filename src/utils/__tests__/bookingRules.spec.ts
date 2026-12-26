@@ -4,7 +4,8 @@ import {
   recordingProblem,
   completionProblem,
   bookingStart,
-  nowLocal
+  nowLocal,
+  byWhatIsLeftToDo
 } from '@/utils/bookingRules'
 
 const now = new Date(2026, 10, 18, 14, 30) // local time
@@ -56,5 +57,34 @@ describe('recording what happened', () => {
     expect(
       completionProblem(booking('confirmed', '2026-11-01T10:00', '2026-11-01T10:00'), now)
     ).toBeNull()
+  })
+})
+
+describe('byWhatIsLeftToDo', () => {
+  it('puts what is open first, soonest on top, then what is over, latest on top', () => {
+    const b = (id: string, status: string, proposedAt: string, confirmedAt?: string) => ({
+      id,
+      status,
+      proposedAt,
+      confirmedAt
+    })
+    const sorted = [
+      b('done-early', 'completed', '2026-01-01T10:00'),
+      b('confirmed-late', 'confirmed', '2026-01-02T10:00', '2026-06-02T10:00'),
+      b('cancelled', 'cancelled', '2026-03-01T10:00'),
+      b('pending-late', 'pending', '2026-09-01T10:00'),
+      b('done-late', 'completed', '2026-05-01T10:00'),
+      b('confirmed-soon', 'confirmed', '2026-04-01T10:00'),
+      b('pending-soon', 'pending', '2026-08-01T10:00')
+    ].sort(byWhatIsLeftToDo)
+    expect(sorted.map((x) => x.id)).toEqual([
+      'pending-soon',
+      'pending-late',
+      'confirmed-soon',
+      'confirmed-late',
+      'done-late',
+      'cancelled',
+      'done-early'
+    ])
   })
 })

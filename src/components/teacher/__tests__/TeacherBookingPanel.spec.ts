@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { DOMWrapper } from '@vue/test-utils'
+import { DOMWrapper, flushPromises } from '@vue/test-utils'
 import TeacherBookingPanel from '@/components/teacher/TeacherBookingPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
@@ -65,7 +65,7 @@ describe('TeacherBookingPanel', () => {
     await $('#booking-lecturer-select').setValue(ctx.lecturer.id)
     await $('#booking-time').setValue('2099-02-01T09:30')
     await $('#btn-submit-booking').trigger('click')
-    expect(toastTexts().at(-1)).toBe(t('teacher.booking.noStudents'))
+    expect(toastTexts().at(-1)).toBe(t('teacher.booking.toastSelectStudents'))
 
     await $$('.attendee-check-item input')[0].setValue(true)
     await $('#btn-add-scripture').trigger('click')
@@ -282,6 +282,93 @@ describe('TeacherBookingPanel', () => {
     })
   })
 
+  it('finds students to book for, keeping those already chosen in view', async () => {
+    const ctx = mountAsTeacher()
+    // One of their own students comes before the others
+    useCoursesStore().assignStudentCaretaker('s2', 'teacher', 'teacher')
+    await ctx.wrapper.find('#btn-create-booking').trigger('click')
+    const offered = () =>
+      $$('.attendee-check-item input').map((i) => (i.element as HTMLInputElement).value)
+    const chosen = () => $$('.chosen-student').map((b) => b.text())
+    expect(offered()).toEqual(['s2', 'student'])
+    expect($('.chosen-count').text()).toBe(t('teacher.booking.chosenStudents', { n: 0 }))
+
+    await $('#booking-student-search').setValue(' 李同 ')
+    expect(offered()).toEqual(['s2'])
+    await $('.attendee-check-item input').setValue(true)
+    await $('#booking-student-search').setValue('STUDENT')
+    expect(offered()).toEqual(['student'])
+    await $('.attendee-check-item input').setValue(true)
+    await $('#booking-student-search').setValue('nobody')
+    expect($('.picker-empty').text()).toBe(t('teacher.studentList.noMatch'))
+    // both still chosen, though neither is listed now
+    expect(chosen()).toEqual(['李同學', useAuthStore().displayNameOf('student')])
+    expect($('.chosen-count').text()).toBe(t('teacher.booking.chosenStudents', { n: 2 }))
+
+    await $$('.chosen-student')[1].trigger('click')
+    expect(chosen()).toEqual(['李同學'])
+    expect(document.activeElement).toBe($('.chosen-count').element)
+
+    await $('#booking-course-select').setValue(ctx.course.id)
+    await $('#booking-lecturer-select').setValue(ctx.lecturer.id)
+    await $('#booking-time').setValue('2099-02-01T09:30')
+    await $('#btn-submit-booking').trigger('click')
+    const [session] = useBookingsStore().getSessionsByTeacher('teacher')
+    expect(
+      useBookingsStore()
+        .getAttendeesForSession(session.id)
+        .map((a) => a.studentUsername)
+    ).toEqual(['s2'])
+
+    // the search doesn't stay for the next booking
+    await ctx.wrapper.find('#btn-create-booking').trigger('click')
+    expect(($('#booking-student-search').element as HTMLInputElement).value).toBe('')
+    expect(chosen()).toEqual([])
+  })
+
+  it('lists bookings to act on first, and the rest in steps', async () => {
+    const ctx = mountAsTeacher()
+    const store = useBookingsStore()
+    for (let i = 10; i < 22; i++) {
+      const done = existingBooking(ctx)
+      Object.assign(store.sessionsDb[done.id], {
+        status: 'completed',
+        proposedAt: `2026-01-${i}T10:00`
+      })
+    }
+    const waiting = existingBooking(ctx)
+    store.sessionsDb[waiting.id].proposedAt = '2025-01-01T10:00'
+    await ctx.wrapper.vm.$nextTick()
+    const cards = () => ctx.wrapper.findAll('.booking-card')
+    expect(cards()).toHaveLength(10)
+    expect(cards()[0].text()).toContain(t('booking.status.pending'))
+    await ctx.wrapper.find('.show-more button').trigger('click')
+    expect(cards()).toHaveLength(13)
+    await ctx.wrapper.findAll('.status-filter-btn')[3].trigger('click') // completed
+    expect(cards()).toHaveLength(10)
+  })
+
+  it('shows a booking just made, whatever the list was showing', async () => {
+    const ctx = mountAsTeacher()
+    const store = useBookingsStore()
+    for (let i = 0; i < 12; i++) existingBooking(ctx) // all sooner than the new one
+    await ctx.wrapper.vm.$nextTick()
+    await ctx.wrapper.findAll('.status-filter-btn')[3].trigger('click') // completed: none
+    expect(ctx.wrapper.findAll('.booking-card')).toHaveLength(0)
+
+    await ctx.wrapper.find('#btn-create-booking').trigger('click')
+    await $('#booking-course-select').setValue(ctx.course.id)
+    await $('#booking-lecturer-select').setValue(ctx.lecturer.id)
+    await $('#booking-time').setValue('2099-12-01T09:30')
+    await $('.attendee-check-item input').setValue(true)
+    await $('#btn-submit-booking').trigger('click')
+    await flushPromises()
+
+    const made = Object.values(store.sessionsDb).find((s) => s.proposedAt === '2099-12-01T09:30')!
+    expect(ctx.wrapper.find(`[data-session="${made.id}"]`).exists()).toBe(true)
+    expect(ctx.wrapper.findAll('.booking-card')).toHaveLength(13)
+  })
+
   it('filters bookings by status and exposes the pending count', async () => {
     const ctx = mountAsTeacher()
     const a = existingBooking(ctx)
@@ -289,7 +376,7 @@ describe('TeacherBookingPanel', () => {
     useBookingsStore().updateSessionStatus(a.id, 'confirmed', { confirmedAt: a.proposedAt })
     await ctx.wrapper.vm.$nextTick()
 
-    const tabs = ctx.wrapper.findAll('.booking-filter-tabs button')
+    const tabs = ctx.wrapper.findAll('.status-filter-btn')
     expect(tabs.map((b) => b.text())).toEqual(
       expect.arrayContaining([expect.stringContaining('2'), expect.stringContaining('1')])
     )

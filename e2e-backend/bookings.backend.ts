@@ -36,6 +36,7 @@ test.describe('bookings with the backend', () => {
     const option = page.locator('#booking-lecturer-select option', { hasText: lecturer })
     await page.selectOption('#booking-lecturer-select', (await option.getAttribute('value'))!)
     await page.fill('#booking-time', '2099-02-01T09:30')
+    await page.fill('#booking-student-search', student)
     await page.locator('.attendee-check-item', { hasText: student }).locator('input').check()
     await page.locator('#btn-submit-booking').click()
     await expect(page.locator('.booking-card', { hasText: lecturer })).toBeVisible()

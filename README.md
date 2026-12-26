@@ -92,7 +92,7 @@ SSLecture/
 │   ├── components/         # 可複用元件
 │   │   ├── admin/          # 管理員：新增使用者、使用者列表、教會概況、年度教學統計、邀請碼、資料備份、操作紀錄
 │   │   ├── auth/           # 登入頁：登入／註冊表單、社群登入按鈕、填寫孩子帳號、忘記密碼
-│   │   ├── shared/         # 共用：圖示（AppIcon，頁面不用 emoji 當圖示）、送出中的按鈕（BusyButton）、篩選按鈕（FilterButtons）、分段顯示長名單（ShowMore）、Toast、語言切換、個人資料、修改密碼、密碼強度、性別、教會預約總覽、學員預約摘要
+│   │   ├── shared/         # 共用：圖示（AppIcon，頁面不用 emoji 當圖示）、送出中的按鈕（BusyButton）、篩選按鈕（FilterButtons）、分段顯示長名單與預約（ShowMore）、Toast、語言切換、個人資料、修改密碼、密碼強度、性別、教會預約總覽、學員預約摘要
 │   │   ├── student/        # 學員：課程卡片與詳情、預約清單、心得、閃耀計畫與列印版
 │   │   └── teacher/        # 教師／牧者／家長：學員清單與進度、筆記、預約、我的授課、牧者總覽、年度申報、講師與主題設定
 │   ├── composables/        # 可複用邏輯（useSessionTimeout 自動登出、usePageTitle 頁面標題、useStudentList、useBusy 避免重複送出、useLoadParts 接上後端時各項資料分開載入、useAutoRefresh 開著的頁面在背景更新、useShowMore 長名單分段顯示、useToast…）

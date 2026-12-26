@@ -1,10 +1,10 @@
 <template>
-  <div v-if="total > ROWS_PER_STEP" class="show-more">
+  <div v-if="total > step" class="show-more">
     <p ref="status" class="show-more-status" tabindex="-1" role="status">
       {{ $t('common.shownOf', { shown, total }) }}
     </p>
     <button v-if="shown < total" type="button" class="btn btn-outline btn-sm" @click="more">
-      {{ $t('common.showMore', { n: Math.min(ROWS_PER_STEP, total - shown) }) }}
+      {{ $t('common.showMore', { n: Math.min(step, total - shown) }) }}
     </button>
   </div>
 </template>
@@ -14,7 +14,9 @@
 import { nextTick, ref } from 'vue'
 import { ROWS_PER_STEP } from '@/composables/useShowMore'
 
-const props = defineProps<{ shown: number; total: number }>()
+const props = withDefaults(defineProps<{ shown: number; total: number; step?: number }>(), {
+  step: ROWS_PER_STEP
+})
 const emit = defineEmits<{ more: [] }>()
 const status = ref<HTMLElement | null>(null)
 

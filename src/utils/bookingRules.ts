@@ -26,6 +26,24 @@ export function bookingStart(session: { proposedAt: string; confirmedAt?: string
   return session.confirmedAt || session.proposedAt
 }
 
+/** Bookings with something left to do come first: agree on a time, then hold and record it */
+const OPEN_ORDER = ['pending', 'confirmed']
+
+/**
+ * The order bookings are listed in: to be confirmed, then confirmed, each soonest first (so what is
+ * overdue is on top); after them what is completed or cancelled, latest first.
+ */
+export function byWhatIsLeftToDo<
+  S extends { status: string; proposedAt: string; confirmedAt?: string }
+>(a: S, b: S): number {
+  const rank = (s: S) => {
+    const i = OPEN_ORDER.indexOf(s.status)
+    return i < 0 ? OPEN_ORDER.length : i
+  }
+  const byTime = bookingStart(a).localeCompare(bookingStart(b))
+  return rank(a) - rank(b) || (rank(a) < OPEN_ORDER.length ? byTime : -byTime)
+}
+
 function isRealDate(value: string): boolean {
   const [y, m, d] = value.slice(0, 10).split('-').map(Number) as [number, number, number]
   const date = new Date(y, m - 1, d)

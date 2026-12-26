@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard-body no-print">
-    <section class="glass-panel bookings-panel">
+    <section ref="panel" class="glass-panel bookings-panel">
       <div class="panel-header-row">
         <h3 aria-level="2" class="section-title">
           <AppIcon name="calendar" /> {{ $t('teacher.booking.title') }}
@@ -11,23 +11,19 @@
       </div>
 
       <!-- Status Filter Tabs -->
-      <div class="booking-filter-tabs mt-3">
-        <button
-          v-for="f in bookingFilters"
-          :key="f.value"
-          :class="['booking-filter-btn', { active: bookingFilter === f.value }]"
-          @click="bookingFilter = f.value as typeof bookingFilter"
-        >
-          {{ f.label }}
-          <span v-if="f.count > 0" class="filter-count">{{ f.count }}</span>
-        </button>
-      </div>
+      <FilterButtons
+        v-model="bookingFilter"
+        class="booking-filters"
+        :options="bookingFilters"
+        :label="$t('teacher.churchBookings.filterLabel')"
+      />
 
       <!-- Session List -->
       <div class="booking-list mt-4">
         <div
-          v-for="session in filteredBookingSessions"
+          v-for="session in shownSessions"
           :key="session.id"
+          :data-session="session.id"
           class="booking-card glass-card"
         >
           <div class="booking-card-header">
@@ -168,10 +164,16 @@
               : $t('teacher.booking.emptyFiltered')
           }}
         </div>
+        <ShowMore
+          :shown="shownSessions.length"
+          :total="filteredBookingSessions.length"
+          :step="BOOKINGS_PER_STEP"
+          @more="showMore"
+        />
       </div>
     </section>
 
-    <TeacherBookingCreateModal v-model="showCreateBookingModal" />
+    <TeacherBookingCreateModal v-model="showCreateBookingModal" @created="showBooking" />
 
     <!-- ─── Modal: Confirm Time ─── -->
     <Teleport to="body">
@@ -289,16 +291,20 @@ import BusyButton from '@/components/shared/BusyButton.vue'
 import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
-import { nowLocal } from '@/utils/bookingRules'
+import { byWhatIsLeftToDo, nowLocal } from '@/utils/bookingRules'
+import FilterButtons from '@/components/shared/FilterButtons.vue'
+import ShowMore from '@/components/shared/ShowMore.vue'
+import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
 import { MAX_LENGTH } from '@/utils/limits'
+import { scrollMotion } from '@/utils/motion'
 import CharCount from '@/components/shared/CharCount.vue'
 import { vDialog } from '@/directives/dialog'
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
-import type { BookingSession } from '@/stores/bookings'
+import type { BookingSession, BookingStatus } from '@/stores/bookings'
 import { useToast } from '@/composables/useToast'
 import { useVisibleAttendees } from '@/composables/useVisibleAttendees'
 import TeacherBookingCreateModal from '@/components/teacher/TeacherBookingCreateModal.vue'
@@ -318,48 +324,56 @@ const { attendeesOf } = useVisibleAttendees()
 const myBookingSessions = computed(() => {
   const me = authStore.currentUser
   if (!me) return []
-  return bookingsStore.getSessionsByTeacher(me.username)
+  return bookingsStore.getSessionsByTeacher(me.username).sort(byWhatIsLeftToDo)
 })
 
 // ── Filters ───────────────────────────────────────────────────────────────────
 
-const bookingFilter = ref<'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled'>('all')
+type Filter = 'all' | BookingStatus
+const STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled']
+const bookingFilter = ref<Filter>('all')
 
 const bookingFilters = computed(() => [
-  { value: 'all', label: t('teacher.booking.filterAll'), count: myBookingSessions.value.length },
   {
-    value: 'pending',
-    label: t('booking.status.pending'),
-    count: myBookingSessions.value.filter((s) => s.status === 'pending').length
+    value: 'all' as Filter,
+    label: t('teacher.booking.filterAll'),
+    count: myBookingSessions.value.length
   },
-  {
-    value: 'confirmed',
-    label: t('booking.status.confirmed'),
-    count: myBookingSessions.value.filter((s) => s.status === 'confirmed').length
-  },
-  {
-    value: 'completed',
-    label: t('booking.status.completed'),
-    count: myBookingSessions.value.filter((s) => s.status === 'completed').length
-  },
-  {
-    value: 'cancelled',
-    label: t('booking.status.cancelled'),
-    count: myBookingSessions.value.filter((s) => s.status === 'cancelled').length
-  }
+  ...STATUSES.map((status) => ({
+    value: status as Filter,
+    label: t(`booking.status.${status}`),
+    count: myBookingSessions.value.filter((s) => s.status === status).length
+  }))
 ])
 
 const filteredBookingSessions = computed<BookingSession[]>(() => {
   if (bookingFilter.value === 'all') return myBookingSessions.value
   return myBookingSessions.value.filter((s) => s.status === bookingFilter.value)
 })
+const {
+  shown: shownSessions,
+  showMore,
+  showUpTo
+} = useShowMore(filteredBookingSessions, [bookingFilter], BOOKINGS_PER_STEP)
 
 // ── Create Modal ──────────────────────────────────────────────────────────────
 
+const panel = ref<HTMLElement | null>(null)
 const showCreateBookingModal = ref(false)
 
 function openCreateBooking() {
   showCreateBookingModal.value = true
+}
+
+/** Bring a booking just made into view: it may be filtered out, or further down than is shown */
+async function showBooking(sessionId: string) {
+  bookingFilter.value = 'all'
+  await nextTick() // the filter's change starts the list from the top again
+  showUpTo(myBookingSessions.value.findIndex((s) => s.id === sessionId))
+  await nextTick()
+  panel.value
+    ?.querySelector(`[data-session="${CSS.escape(sessionId)}"]`)
+    ?.scrollIntoView?.({ behavior: scrollMotion(), block: 'center' })
 }
 
 // ── Confirm Modal ─────────────────────────────────────────────────────────────
@@ -476,6 +490,10 @@ defineExpose({
 </script>
 
 <style scoped>
+.booking-filters {
+  margin-top: 0.75rem;
+}
+
 .hidden-attendees-note {
   font-size: 0.78rem;
   color: var(--text-muted);
@@ -488,46 +506,6 @@ defineExpose({
     gap: 0.4rem;
     align-items: flex-start;
   }
-}
-
-@media (max-width: 480px) {
-  /* Booking filter tabs */
-  .booking-filter-tabs {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    flex-wrap: nowrap;
-  }
-}
-
-/* Filter tabs */
-.booking-filter-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.booking-filter-btn {
-  padding: 0.35rem 0.85rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1.5px solid rgba(99, 102, 241, 0.2);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.18s;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.filter-count {
-  font-size: 0.68rem;
-  /* darkens what is under it: a white tint lightened the selected (blue) button too much for
-     its white number to read (about 3.3:1) */
-  background: rgba(15, 23, 42, 0.18);
-  border-radius: 10px;
-  padding: 0 5px;
 }
 
 .booking-card-header {
@@ -645,15 +623,5 @@ defineExpose({
 
 :where(body:has(.teacher-dashboard)) .booking-card:hover {
   box-shadow: 0 4px 20px rgba(99, 102, 241, 0.1);
-}
-</style>
-
-<style scoped>
-/* Moved from the parent view, which applied it globally */
-
-.booking-filter-btn.active {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
 }
 </style>

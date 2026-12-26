@@ -48,7 +48,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in shown" :key="row.session.id" :data-session="row.session.id">
+          <tr v-for="row in shownRows" :key="row.session.id" :data-session="row.session.id">
             <td class="nowrap">{{ tBookingTime(row.session) }}</td>
             <td
               v-if="showChurch"
@@ -85,7 +85,7 @@
               </p>
             </td>
           </tr>
-          <tr v-if="shown.length === 0">
+          <tr v-if="shownRows.length === 0">
             <td :colspan="showChurch ? 7 : 6" class="text-center empty-row">
               {{ $t('teacher.churchBookings.empty') }}
             </td>
@@ -93,6 +93,12 @@
         </tbody>
       </table>
     </div>
+    <ShowMore
+      :shown="shownRows.length"
+      :total="filteredRows.length"
+      :step="BOOKINGS_PER_STEP"
+      @more="showMore"
+    />
   </section>
 </template>
 
@@ -105,12 +111,15 @@
  */
 import AppIcon from '@/components/shared/AppIcon.vue'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
+import ShowMore from '@/components/shared/ShowMore.vue'
+import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
+import { byWhatIsLeftToDo } from '@/utils/bookingRules'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useAuthStore, CHURCHES } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
-import type { BookingSession, BookingStatus } from '@/stores/bookings'
+import type { BookingStatus } from '@/stores/bookings'
 
 const props = defineProps<{ church?: string }>()
 
@@ -129,9 +138,7 @@ const bookingsStore = useBookingsStore()
 type Filter = 'all' | BookingStatus
 const filter = ref<Filter>('all')
 
-const sessionTime = (s: BookingSession) => s.confirmedAt || s.proposedAt
-
-/** The bookings (of the church, or of all churches), latest first, with their attendees */
+/** The bookings (of the church, or of all churches), open ones first, with their attendees */
 const rows = computed(() =>
   (church.value
     ? bookingsStore.getSessionsByChurch(church.value)
@@ -141,7 +148,7 @@ const rows = computed(() =>
       session,
       attendees: bookingsStore.getAttendeesForSession(session.id)
     }))
-    .sort((a, b) => sessionTime(b.session).localeCompare(sessionTime(a.session)))
+    .sort((a, b) => byWhatIsLeftToDo(a.session, b.session))
 )
 
 const STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled']
@@ -155,8 +162,13 @@ const filters = computed(() => [
   }))
 ])
 
-const shown = computed(() =>
+const filteredRows = computed(() =>
   filter.value === 'all' ? rows.value : rows.value.filter((r) => r.session.status === filter.value)
+)
+const { shown: shownRows, showMore } = useShowMore(
+  filteredRows,
+  [filter, church],
+  BOOKINGS_PER_STEP
 )
 </script>
 
