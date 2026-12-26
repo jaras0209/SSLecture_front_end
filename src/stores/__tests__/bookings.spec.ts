@@ -285,6 +285,26 @@ describe('useBookingsStore', () => {
       expect(store.getUpcomingSessions('student')).toHaveLength(1)
       expect(store.getPastSessions('student')).toHaveLength(0)
     })
+
+    it('goes by the confirmed time, once there is one', () => {
+      const store = useBookingsStore()
+      const later = makeSession({ proposedAt: '2026-10-28T10:00' })
+      store.updateSessionStatus(later.id, 'confirmed', { confirmedAt: '2026-10-30T10:00' })
+      const earlier = makeSession({ proposedAt: '2026-10-30T10:00' })
+      store.updateSessionStatus(earlier.id, 'confirmed', { confirmedAt: '2026-10-28T10:00' })
+      expect(store.getUpcomingSessions('student').map((x) => x.session.id)).toEqual([later.id])
+      expect(store.getPastSessions('student').map((x) => x.session.id)).toEqual([earlier.id])
+    })
+
+    it('lists what is to come soonest first, and what is past latest first', () => {
+      const store = useBookingsStore()
+      for (const day of ['11-20', '11-02', '11-10', '10-01', '10-20', '10-11'])
+        makeSession({ proposedAt: `2026-${day}T10:00` })
+      const days = (list: ReturnType<typeof store.getPastSessions>) =>
+        list.map((x) => x.session.proposedAt.slice(5, 10))
+      expect(days(store.getUpcomingSessions('student'))).toEqual(['11-02', '11-10', '11-20'])
+      expect(days(store.getPastSessions('student'))).toEqual(['10-20', '10-11', '10-01'])
+    })
   })
 
   describe('session ids', () => {

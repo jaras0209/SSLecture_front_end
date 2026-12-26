@@ -53,20 +53,8 @@ const { t } = useI18n()
 const { tBookingTime, tLecturerTitle } = useI18nHelper()
 const bookingsStore = useBookingsStore()
 
-const time = (s: { confirmedAt?: string; proposedAt: string }) => s.confirmedAt || s.proposedAt
-
-/** Coming up, soonest first */
-const upcoming = computed(() =>
-  [...bookingsStore.getUpcomingSessions(props.username)].sort((a, b) =>
-    time(a.session).localeCompare(time(b.session))
-  )
-)
-/** Held, cancelled or past, latest first */
-const past = computed(() =>
-  [...bookingsStore.getPastSessions(props.username)].sort((a, b) =>
-    time(b.session).localeCompare(time(a.session))
-  )
-)
+const upcoming = computed(() => bookingsStore.getUpcomingSessions(props.username))
+const past = computed(() => bookingsStore.getPastSessions(props.username))
 
 const parts = computed(() => [
   { key: 'upcoming', title: t('teacher.drawer.bookings.upcoming'), items: upcoming.value },

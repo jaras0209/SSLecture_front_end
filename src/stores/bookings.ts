@@ -21,6 +21,7 @@ import { toLocalDateTimeInput } from '@/utils/datetime'
 import { createId } from '@/utils/id'
 import { translate as t } from '@/i18n'
 import {
+  bookingStart,
   bookingTimeProblem,
   completionProblem,
   recordingProblem,
@@ -132,23 +133,29 @@ export const useBookingsStore = defineStore('bookings', () => {
       .sort((a, b) => b.session.proposedAt.localeCompare(a.session.proposedAt))
   }
 
+  /** Open bookings still to come (by the confirmed time, once there is one), soonest first */
   function getUpcomingSessions(studentUsername: string) {
     const now = toLocalDateTimeInput()
-    return getSessionsForStudent(studentUsername).filter(
-      (x) =>
-        (x.session.status === 'pending' || x.session.status === 'confirmed') &&
-        x.session.proposedAt >= now
-    )
+    return getSessionsForStudent(studentUsername)
+      .filter(
+        ({ session }) =>
+          (session.status === 'pending' || session.status === 'confirmed') &&
+          bookingStart(session) >= now
+      )
+      .sort((a, b) => bookingStart(a.session).localeCompare(bookingStart(b.session)))
   }
 
+  /** Held, cancelled or past, latest first */
   function getPastSessions(studentUsername: string) {
     const now = toLocalDateTimeInput()
-    return getSessionsForStudent(studentUsername).filter(
-      (x) =>
-        x.session.status === 'completed' ||
-        x.session.status === 'cancelled' ||
-        x.session.proposedAt < now
-    )
+    return getSessionsForStudent(studentUsername)
+      .filter(
+        ({ session }) =>
+          session.status === 'completed' ||
+          session.status === 'cancelled' ||
+          bookingStart(session) < now
+      )
+      .sort((a, b) => bookingStart(b.session).localeCompare(bookingStart(a.session)))
   }
 
   // ── Actions ────────────────────────────────────────────────────────────────
