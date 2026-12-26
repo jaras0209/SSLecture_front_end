@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard-body no-print">
+  <div class="dashboard-body bookings-body no-print">
     <section class="glass-panel student-bookings-panel">
       <div class="panel-header-row">
         <h3 aria-level="2" class="section-title">
@@ -92,7 +92,7 @@
       <!-- History -->
       <div class="booking-section mt-5">
         <h4 aria-level="3" class="booking-section-title">
-          {{ $t('student.course.noPast') }}
+          {{ $t('student.course.pastTitle') }}
         </h4>
         <div class="booking-list">
           <div
@@ -218,6 +218,11 @@ function bookingStatusLabel(status: string): string {
 </script>
 
 <style scoped>
+/* The bookings use the whole width: the page's second column would stay empty */
+.bookings-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* [css-migration] moved from StudentDashboard.vue */
 @media (max-width: 480px) {
   .sbc-prep-row {
@@ -260,7 +265,7 @@ function bookingStatusLabel(status: string): string {
 .sbc-info {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem 1.4rem;
+  gap: 0.5rem 0.9rem;
 }
 
 .sbc-info-item {

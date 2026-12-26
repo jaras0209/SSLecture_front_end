@@ -222,7 +222,7 @@
       :state="statsState"
       :loading-text="$t('teacher.stats.loading')"
       :failed-text="$t('teacher.stats.loadFailed')"
-      class="glass-panel p-6 mt-4"
+      class="glass-panel mt-4"
       style="text-align: center"
       @reload="reloadRoster"
     />

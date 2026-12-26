@@ -610,10 +610,6 @@ async function onBindParent(studentUsername: string, select: HTMLSelectElement) 
   flex-wrap: wrap;
   gap: 0.35rem;
 }
-
-.mr-1 {
-  margin-right: 0.25rem;
-}
 </style>
 
 <style>

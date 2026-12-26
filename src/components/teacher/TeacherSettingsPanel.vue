@@ -1,7 +1,7 @@
 <template>
   <div class="dashboard-body settings-body no-print">
     <!-- Admin Church Selector -->
-    <div v-if="isAdmin" class="glass-panel p-6 mb-4" style="padding: 1.75rem">
+    <div v-if="isAdmin" class="glass-panel mb-4" style="padding: 1.75rem">
       <h4 aria-level="3" class="mb-2">
         <AppIcon name="church" /> {{ $t('teacher.settings.churchSwitchTitle') }}
       </h4>
@@ -17,11 +17,9 @@
     </div>
 
     <!-- Lecturers -->
-    <section class="glass-panel p-6" style="padding: 1.75rem">
+    <section class="glass-panel" style="padding: 1.75rem">
       <div class="flex justify-between align-center mb-4">
-        <h3 aria-level="2" class="mb-0">
-          <AppIcon name="mic" /> {{ $t('teacher.settings.lecturerDbTitle') }}
-        </h3>
+        <h3 aria-level="2"><AppIcon name="mic" /> {{ $t('teacher.settings.lecturerDbTitle') }}</h3>
         <button class="btn btn-primary btn-sm" @click="emit('open-add-lecturer')">
           <AppIcon name="plus" /> {{ $t('teacher.settings.addLecturer') }}
         </button>

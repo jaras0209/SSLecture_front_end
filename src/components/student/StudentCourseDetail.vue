@@ -109,7 +109,7 @@
                 <!-- Edit mode (inline) -->
                 <template v-else>
                   <div class="edit-session-form mt-2">
-                    <div class="form-group mb-2">
+                    <div class="form-group">
                       <label for="edit-session-lecturer" class="form-label form-label-sm">{{
                         $t('student.course.editLecturer')
                       }}</label>
@@ -128,7 +128,7 @@
                         </option>
                       </select>
                     </div>
-                    <div class="form-group mb-2">
+                    <div class="form-group">
                       <label for="edit-session-time" class="form-label form-label-sm"
                         >{{ $t('student.course.listenedTime') }}：</label
                       >
@@ -141,7 +141,7 @@
                         class="form-input form-input-sm datetime-input"
                       />
                     </div>
-                    <div class="form-group mb-2">
+                    <div class="form-group">
                       <label for="edit-session-notes" class="form-label form-label-sm"
                         >{{ $t('student.course.notes') }}：</label
                       >
@@ -217,7 +217,7 @@
                 </button>
               </p>
 
-              <div class="form-group mb-3">
+              <div class="form-group">
                 <label class="form-label" for="review-lecturer-select">{{
                   $t('student.course.editLecturer')
                 }}</label>
@@ -229,7 +229,7 @@
                 </select>
               </div>
 
-              <div class="form-group mb-3">
+              <div class="form-group">
                 <label class="form-label" for="review-listened-time"
                   >{{ $t('student.course.listenedTime') }}：</label
                 >
@@ -243,7 +243,7 @@
                 />
               </div>
 
-              <div class="form-group mb-3">
+              <div class="form-group">
                 <label class="form-label" for="review-notes-input"
                   >{{ $t('student.course.notes') }}：</label
                 >
@@ -288,7 +288,7 @@
             </button>
           </p>
 
-          <div class="form-group mb-3">
+          <div class="form-group">
             <label class="form-label" for="lecturer-select">{{
               $t('student.course.editLecturer')
             }}</label>
@@ -300,7 +300,7 @@
             </select>
           </div>
 
-          <div class="form-group mb-3">
+          <div class="form-group">
             <label class="form-label" for="listened-time-input"
               >{{ $t('student.course.listenedTime') }}：</label
             >
@@ -346,7 +346,7 @@
 
     <div v-else class="glass-panel sticky-panel empty-player-state text-center">
       <div class="icon-hero"><AppIcon name="book" /></div>
-      <h4 aria-level="3">{{ $t('student.course.noUpcoming') }}</h4>
+      <h4 aria-level="3">{{ $t('student.course.pickCourse') }}</h4>
       <p class="desc">{{ $t('profile.student.courseTitle') }}</p>
     </div>
   </section>

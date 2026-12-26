@@ -127,8 +127,4 @@ const open = defineModel<boolean>({ required: true })
   font-size: 0.75rem;
   font-weight: 700;
 }
-
-.mt-4 {
-  margin-top: 1rem;
-}
 </style>

@@ -159,10 +159,6 @@ async function importFile() {
 <style scoped src="./admin-shared.css"></style>
 
 <style scoped>
-.mt-6 {
-  margin-top: 1.5rem;
-}
-
 .admin-section {
   padding: 1.5rem;
 }

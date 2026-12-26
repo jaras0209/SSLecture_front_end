@@ -608,21 +608,6 @@ function close() {
 }
 
 /* ── Utils ── */
-.mt-1 {
-  margin-top: 0.25rem;
-}
-.mt-3 {
-  margin-top: 0.75rem;
-}
-.mt-4 {
-  margin-top: 1rem;
-}
-.mb-2 {
-  margin-bottom: 0.5rem;
-}
-.mb-3 {
-  margin-bottom: 0.75rem;
-}
 .save-row {
   display: flex;
   justify-content: space-between;

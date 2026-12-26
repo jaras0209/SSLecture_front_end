@@ -192,10 +192,6 @@
   font-size: 0.75rem;
 }
 
-:where(body:has(.teacher-dashboard)) .mb-0 {
-  margin-bottom: 0;
-}
-
 /* HIGH FIDELITY PRINT MEDIA OVERRIDES FOR TEACHER VIEW */
 :where(body:has(.teacher-dashboard)) .print-only {
   display: none;
@@ -455,10 +451,16 @@
 }
 
 /* Booking list */
+/* Booking cards beside each other where there is room, one per row on phones */
 :where(body:has(.teacher-dashboard)) .booking-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
   gap: 1rem;
+}
+
+/* The empty message and "show more" below the cards, across the page */
+:where(body:has(.teacher-dashboard)) .booking-list > :not(.booking-card) {
+  grid-column: 1 / -1;
 }
 
 /* Status badges */

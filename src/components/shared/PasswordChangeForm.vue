@@ -8,7 +8,7 @@
       {{ message }}
     </div>
 
-    <div v-for="field in fields" :key="field.key" :class="['form-group', compact ? 'mb-2' : '']">
+    <div v-for="field in fields" :key="field.key" class="form-group">
       <label
         :for="`${idPrefix}-${field.key}`"
         :class="['form-label', { 'form-label-sm': compact }]"

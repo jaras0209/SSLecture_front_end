@@ -250,10 +250,16 @@
   background: rgba(0, 0, 0, 0.05);
 }
 
+/* Booking cards beside each other where there is room, one per row on phones */
 :where(body:has(.student-dashboard)) .booking-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
   gap: 0.85rem;
+}
+
+/* The empty message and "show more" below the cards, across the page */
+:where(body:has(.student-dashboard)) .booking-list > :not(.student-booking-card) {
+  grid-column: 1 / -1;
 }
 
 /* Reuse booking status badge styles from TeacherDashboard (copy for scoped) */

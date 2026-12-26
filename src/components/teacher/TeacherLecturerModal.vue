@@ -131,7 +131,7 @@
         </div>
 
         <p v-if="saveError" class="alert-box error mt-4" role="alert">{{ saveError }}</p>
-        <div class="flex justify-end gap-2 mt-6" style="display: flex; justify-content: flex-end">
+        <div class="flex justify-end gap-2 mt-6">
           <button class="btn btn-outline btn-sm" @click="close">
             {{ $t('teacher.lecturer.cancelBtn') }}
           </button>

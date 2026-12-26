@@ -259,6 +259,8 @@
       "minutes": "{n} min",
       "bookingsTitle": "My Course Bookings",
       "upcomingTitle": "Upcoming Bookings",
+      "pastTitle": "Past Bookings",
+      "pickCourse": "Choose a course",
       "feedbackTitle": "Replies from your mentors",
       "feedbackLabel": "My Personal Reflection & Feedback",
       "feedbackPlaceholder": "Record your thoughts, takeaways or reflections...",

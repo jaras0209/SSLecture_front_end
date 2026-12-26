@@ -233,10 +233,6 @@ function inviteRowClass(code: InviteCode): string {
 <style scoped src="./admin-shared.css"></style>
 
 <style scoped>
-.mt-6 {
-  margin-top: 1.5rem;
-}
-
 /* Invite Code Management */
 .admin-section {
   padding: 1.5rem;

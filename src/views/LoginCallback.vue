@@ -155,8 +155,4 @@ onMounted(async () => {
   color: var(--color-text-secondary, #6b7280);
   margin: 0;
 }
-
-.mt-4 {
-  margin-top: 1rem;
-}
 </style>

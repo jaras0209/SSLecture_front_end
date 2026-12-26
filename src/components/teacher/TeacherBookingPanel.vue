@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard-body no-print">
+  <div class="dashboard-body bookings-body no-print">
     <section ref="panel" class="glass-panel bookings-panel">
       <div class="panel-header-row">
         <h3 aria-level="2" class="section-title">
@@ -490,6 +490,11 @@ defineExpose({
 </script>
 
 <style scoped>
+/* The bookings use the whole width: the page's second column would stay empty */
+.bookings-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .booking-filters {
   margin-top: 0.75rem;
 }
@@ -532,7 +537,7 @@ defineExpose({
 .booking-info-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
+  gap: 0.5rem 0.9rem;
 }
 
 .booking-info-item {
