@@ -5,7 +5,8 @@ import {
   completionProblem,
   bookingStart,
   nowLocal,
-  byWhatIsLeftToDo
+  byWhatIsLeftToDo,
+  overdueFor
 } from '@/utils/bookingRules'
 
 const now = new Date(2026, 10, 18, 14, 30) // local time
@@ -60,8 +61,23 @@ describe('recording what happened', () => {
   })
 })
 
+describe('overdueFor', () => {
+  const at = '2026-11-18T14:30'
+  it('says what an open booking waits for once its time has come', () => {
+    expect(overdueFor(booking('confirmed', '2026-12-01T10:00', at), at)).toBe('toRecord')
+    expect(overdueFor(booking('pending', '2026-11-18T14:00:00'), at)).toBe('unconfirmed')
+  })
+
+  it('is null before that, and for what is over', () => {
+    expect(overdueFor(booking('confirmed', '2026-11-01T10:00', '2026-11-18T14:31'), at)).toBeNull()
+    expect(overdueFor(booking('pending', '2026-11-18T14:31'), at)).toBeNull()
+    expect(overdueFor(booking('completed', '2026-11-01T10:00'), at)).toBeNull()
+    expect(overdueFor(booking('cancelled', '2026-11-01T10:00'), at)).toBeNull()
+  })
+})
+
 describe('byWhatIsLeftToDo', () => {
-  it('puts what is open first, soonest on top, then what is over, latest on top', () => {
+  it('puts what is overdue first, then what is open, soonest on top, then what is over, latest on top', () => {
     const b = (id: string, status: string, proposedAt: string, confirmedAt?: string) => ({
       id,
       status,
@@ -72,12 +88,16 @@ describe('byWhatIsLeftToDo', () => {
       b('done-early', 'completed', '2026-01-01T10:00'),
       b('confirmed-late', 'confirmed', '2026-01-02T10:00', '2026-06-02T10:00'),
       b('cancelled', 'cancelled', '2026-03-01T10:00'),
+      b('unconfirmed', 'pending', '2026-02-10T10:00'),
+      b('to-record', 'confirmed', '2026-05-01T10:00', '2026-02-01T10:00'),
       b('pending-late', 'pending', '2026-09-01T10:00'),
       b('done-late', 'completed', '2026-05-01T10:00'),
       b('confirmed-soon', 'confirmed', '2026-04-01T10:00'),
       b('pending-soon', 'pending', '2026-08-01T10:00')
-    ].sort(byWhatIsLeftToDo)
+    ].sort(byWhatIsLeftToDo('2026-02-20T10:00'))
     expect(sorted.map((x) => x.id)).toEqual([
+      'to-record',
+      'unconfirmed',
       'pending-soon',
       'pending-late',
       'confirmed-soon',

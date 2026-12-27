@@ -129,6 +129,10 @@ function getChurchTeacherList(church: string): string[] {
 <style scoped src="./admin-shared.css"></style>
 
 <style scoped>
+.church-overview-panel {
+  padding: 1.5rem;
+}
+
 /* Church Overview - Card Grid */
 .church-cards-grid {
   display: grid;

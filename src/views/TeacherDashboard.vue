@@ -128,7 +128,10 @@
         @click="activeMainTab = 'bookings'"
       >
         <AppIcon name="calendar" /> {{ $t('teacher.tabs.bookings') }}
-        <span v-if="bookingPendingCount > 0" class="tab-badge">{{ bookingPendingCount }}</span>
+        <template v-if="bookingsToHandle > 0">
+          <span class="tab-badge" aria-hidden="true">{{ bookingsToHandle }}</span>
+          <span class="sr-only">{{ $t('teacher.booking.tabBadge', { n: bookingsToHandle }) }}</span>
+        </template>
       </button>
       <!-- Lecture Tab: a teacher or pastor linked to a lecturer record -->
       <button
@@ -293,6 +296,8 @@ import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
 import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
+import { useNow } from '@/composables/useNow'
+import { overdueFor } from '@/utils/bookingRules'
 import { usesBackend } from '@/utils/backendMode'
 import { useCareRoster } from '@/composables/useCareRoster'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
@@ -352,12 +357,14 @@ const isLecturer = computed(() => {
 })
 
 // Booking pending count for tab badge (computed directly from store to avoid component ref)
-const bookingPendingCount = computed(() => {
+const now = useNow()
+/** Bookings that wait for the teacher: a time to agree on, or attendance to record */
+const bookingsToHandle = computed(() => {
   const me = authStore.currentUser
   if (!me) return 0
   return bookingsStore
     .getSessionsByTeacher(me.username)
-    .filter((s: BookingSession) => s.status === 'pending').length
+    .filter((s: BookingSession) => s.status === 'pending' || overdueFor(s, now.value)).length
 })
 
 // Lecturer modal (form state lives in TeacherLecturerModal)

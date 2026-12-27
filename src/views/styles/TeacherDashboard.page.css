@@ -188,10 +188,6 @@
   align-items: center;
   gap: 0.35rem;
 }
-:where(body:has(.teacher-dashboard)) .text-xs {
-  font-size: 0.75rem;
-}
-
 /* HIGH FIDELITY PRINT MEDIA OVERRIDES FOR TEACHER VIEW */
 :where(body:has(.teacher-dashboard)) .print-only {
   display: none;

@@ -22,7 +22,7 @@
           <span v-if="!lecture.timeConfirmed" class="lecture-pending">
             {{ $t('teacher.lecture.timePending') }}
           </span>
-          <span v-if="dueKeys.has(lecture.key)" class="lecture-due-tag">
+          <span v-if="dueKeys.has(lecture.key)" class="due-tag">
             {{ $t('teacher.lecture.dueTag', { n: lecture.unrecorded }) }}
           </span>
         </header>
@@ -166,26 +166,8 @@ function attendanceLabel(status: AttendanceStatus): string {
   gap: 0.5rem 0.75rem;
 }
 
-.due-banner {
-  padding: 0.6rem 0.9rem;
-  border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, 0.12);
-  color: #92400e;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
 .lecture-card.lecture-due {
   border-color: rgba(245, 158, 11, 0.55);
-}
-
-.lecture-due-tag {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #92400e;
-  background: rgba(245, 158, 11, 0.15);
-  border-radius: 999px;
-  padding: 0.1rem 0.55rem;
 }
 
 .lecture-pending {

@@ -684,8 +684,11 @@ h6 {
 .text-center {
   text-align: center;
 }
+.text-right {
+  text-align: right;
+}
 /* Spacing: n quarters of a rem. A class used in a page must be here: a missing one does nothing
-   and says nothing (spacingClasses.spec.ts checks) */
+   and says nothing (utilityClasses.spec.ts checks) */
 .mt-1 {
   margin-top: 0.25rem;
 }
@@ -756,6 +759,38 @@ h6 {
 }
 .gap-2 {
   gap: 0.5rem;
+}
+
+/* Secondary text: hints and descriptions, below the text they explain */
+.text-xs {
+  font-size: 0.75rem;
+}
+.text-sm {
+  font-size: 0.875rem;
+}
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* Something whose time has come: the notice above a list, and the mark on an item in it */
+.due-banner {
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.12);
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.due-tag {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.15);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
 }
 
 /*

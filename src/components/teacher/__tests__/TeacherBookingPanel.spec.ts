@@ -369,6 +369,27 @@ describe('TeacherBookingPanel', () => {
     expect(ctx.wrapper.findAll('.booking-card')).toHaveLength(13)
   })
 
+  it('marks bookings whose time has come, and lists them first', async () => {
+    const ctx = mountAsTeacher()
+    const store = useBookingsStore()
+    for (let i = 0; i < 12; i++) existingBooking(ctx)
+    expect(ctx.wrapper.find('.due-banner').exists()).toBe(false)
+
+    const held = existingBooking(ctx)
+    store.updateSessionStatus(held.id, 'confirmed', { confirmedAt: PAST })
+    await ctx.wrapper.vm.$nextTick()
+    const first = ctx.wrapper.find('.booking-card')
+    expect(first.attributes('data-session')).toBe(held.id)
+    expect(first.find('.due-tag').text()).toBe(t('booking.overdue.toRecord'))
+    expect(ctx.wrapper.findAll('.due-tag')).toHaveLength(1)
+    expect(ctx.wrapper.find('.due-banner').text()).toBe(t('teacher.booking.dueToRecord', { n: 1 }))
+
+    // cancelled: nothing left to do
+    store.updateSessionStatus(held.id, 'cancelled')
+    await ctx.wrapper.vm.$nextTick()
+    expect(ctx.wrapper.find('.due-banner').exists()).toBe(false)
+  })
+
   it('filters bookings by status and exposes the pending count', async () => {
     const ctx = mountAsTeacher()
     const a = existingBooking(ctx)

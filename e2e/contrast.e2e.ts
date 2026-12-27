@@ -74,6 +74,8 @@ const sessions = [
     session(id, 'pending', `2099-01-${String(10 + i).padStart(2, '0')}T10:00`)
   ),
   session('conf', 'confirmed', '2099-02-01T10:00'),
+  session('due', 'confirmed', '2026-01-04T10:00'), // its time has come: to record
+  session('late', 'pending', '2026-01-03T10:00'), // never confirmed
   session('done', 'completed', '2026-01-05T10:00'),
   session('gone', 'cancelled', '2026-01-06T10:00', { cancelReason: '講師臨時有事' })
 ]
@@ -180,7 +182,7 @@ for (const width of [1280, 375]) {
       expect(await violations(page)).toEqual([])
 
       await page.locator('.main-tab-btn', { hasText: '預約管理' }).click()
-      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
+      await page.locator('.show-more button', { hasText: '再顯示 7 筆' }).click() // the later states
       await expect(page.locator('.booking-card .status-cancelled')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
@@ -188,7 +190,7 @@ for (const width of [1280, 375]) {
     test("the pastor's church overview: every booking state", async ({ page, openWith }) => {
       await openWith('teacher', { superstart_user: users.pastor, ...bookings })
       await page.locator('.main-tab-btn', { hasText: '分區教會總覽' }).click()
-      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
+      await page.locator('.show-more button', { hasText: '再顯示 7 筆' }).click() // the later states
       await expect(page.locator('.status-badge.status-cancelled').first()).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
@@ -199,7 +201,7 @@ for (const width of [1280, 375]) {
     }) => {
       await openWith('admin', { superstart_user: users.admin, ...inviteCodes, ...bookings })
       await expect(page.locator('.invite-status-badge').nth(3)).toBeVisible()
-      await page.locator('.show-more button', { hasText: '再顯示 5 筆' }).click() // the later states
+      await page.locator('.show-more button', { hasText: '再顯示 7 筆' }).click() // the later states
       await expect(page.locator('.status-badge.status-cancelled')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })

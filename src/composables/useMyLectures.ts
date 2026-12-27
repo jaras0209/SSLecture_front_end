@@ -6,13 +6,13 @@
  * 講師看得到全部學員（不分男女）。時間確認且課程開始後可記錄出席，時間已過、仍有學員停在「已邀請」
  * 的課算作「待記錄」，用於分頁上的提醒數字。
  */
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
 import type { BookingAttendee, BookingSession } from '@/stores/bookings'
 import { lecturerIdsOf } from '@/utils/scope'
-import { toLocalDateTimeInput } from '@/utils/datetime'
+import { useNow } from '@/composables/useNow'
 import { recordingProblem } from '@/utils/bookingRules'
 
 export interface LectureAttendee extends BookingAttendee {
@@ -40,9 +40,7 @@ export function useMyLectures() {
   const bookingsStore = useBookingsStore()
 
   // "Now" moves on by itself, so a lecture becomes due without anything else changing
-  const now = ref(toLocalDateTimeInput())
-  const timer = setInterval(() => (now.value = toLocalDateTimeInput()), 60_000)
-  onScopeDispose(() => clearInterval(timer))
+  const now = useNow()
 
   /** Non-cancelled bookings where I am the lecturer, merged per course and time */
   const lectures = computed<Lecture[]>(() => {

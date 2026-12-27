@@ -175,6 +175,17 @@ describe('TeacherDashboard', () => {
     expect(wrapper.find('#tab-bookings .tab-badge').text()).toBe('1')
   })
 
+  it('counts bookings left to record on the bookings tab too', async () => {
+    const { wrapper } = await mountAs('teacher', () => {
+      book('teacher', 'l1', '2099-01-01T10:00')
+      const held = book('teacher', 'l1', '2020-02-01T10:00')
+      useBookingsStore().updateSessionStatus(held.id, 'confirmed')
+    })
+    const tab = wrapper.find('#tab-bookings')
+    expect(tab.find('.tab-badge').text()).toBe('2')
+    expect(tab.text()).toContain(t('teacher.booking.tabBadge', { n: 2 }))
+  })
+
   it('opens My Lectures for a linked lecturer and counts lectures left to record', async () => {
     const { wrapper } = await mountAs('pastor', () => {
       const courses = useCoursesStore()

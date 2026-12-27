@@ -80,6 +80,9 @@
               <span :class="['status-badge', `status-${row.session.status}`]">
                 {{ $t(`booking.status.${row.session.status}`) }}
               </span>
+              <span v-if="overdueFor(row.session, now)" class="due-tag ml-1">
+                {{ $t(`booking.overdue.${overdueFor(row.session, now)}`) }}
+              </span>
               <p v-if="row.session.cancelReason" class="cancel-reason text-xs text-muted">
                 {{ row.session.cancelReason }}
               </p>
@@ -113,7 +116,8 @@ import AppIcon from '@/components/shared/AppIcon.vue'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
-import { byWhatIsLeftToDo } from '@/utils/bookingRules'
+import { useNow } from '@/composables/useNow'
+import { byWhatIsLeftToDo, overdueFor } from '@/utils/bookingRules'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
@@ -139,17 +143,20 @@ type Filter = 'all' | BookingStatus
 const filter = ref<Filter>('all')
 
 /** The bookings (of the church, or of all churches), open ones first, with their attendees */
-const rows = computed(() =>
-  (church.value
-    ? bookingsStore.getSessionsByChurch(church.value)
-    : Object.values(bookingsStore.sessionsDb)
+const now = useNow()
+const rows = computed(() => {
+  const order = byWhatIsLeftToDo(now.value)
+  return (
+    church.value
+      ? bookingsStore.getSessionsByChurch(church.value)
+      : Object.values(bookingsStore.sessionsDb)
   )
     .map((session) => ({
       session,
       attendees: bookingsStore.getAttendeesForSession(session.id)
     }))
-    .sort((a, b) => byWhatIsLeftToDo(a.session, b.session))
-)
+    .sort((a, b) => order(a.session, b.session))
+})
 
 const STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'cancelled']
 

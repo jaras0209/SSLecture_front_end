@@ -107,7 +107,7 @@
                 <td :data-label="$t('teacher.pastor.colTeacher')">
                   <select
                     :value="coursesStore.getStudentCaretaker(stdUsername, 'teacher')"
-                    class="form-input text-sm"
+                    class="form-input"
                     :class="{
                       'mentor-mismatch': mentorMismatch(
                         stdUsername,
@@ -178,7 +178,7 @@
                     <select
                       v-if="unboundParents(stdUsername).length > 0"
                       value=""
-                      class="form-input text-sm"
+                      class="form-input"
                       :aria-label="
                         $t('a11y.caretakerFor', {
                           student: stdUsername,
@@ -298,7 +298,7 @@
                     >
                     <span
                       v-if="getTeacherManagedStudents(teacher).length === 0"
-                      class="text-muted text-xs italic"
+                      class="text-muted text-xs"
                       >{{ $t('teacher.pastor.noManagedStudents') }}</span
                     >
                   </div>
@@ -632,6 +632,7 @@ async function onBindParent(studentUsername: string, select: HTMLSelectElement) 
   color: var(--primary);
 }
 
+:where(body:has(.teacher-dashboard)) .pastor-match-panel,
 :where(body:has(.teacher-dashboard)) .pastor-teacher-panel,
 :where(body:has(.teacher-dashboard)) .pastor-lecturer-panel {
   padding: 1.75rem;

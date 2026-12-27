@@ -18,18 +18,29 @@
         :label="$t('teacher.churchBookings.filterLabel')"
       />
 
+      <!-- Bookings whose time has come, listed first -->
+      <div v-if="toRecordCount || unconfirmedCount" class="due-banner mt-4" role="status">
+        <p v-if="toRecordCount">{{ $t('teacher.booking.dueToRecord', { n: toRecordCount }) }}</p>
+        <p v-if="unconfirmedCount">
+          {{ $t('teacher.booking.dueUnconfirmed', { n: unconfirmedCount }) }}
+        </p>
+      </div>
+
       <!-- Session List -->
       <div class="booking-list mt-4">
         <div
           v-for="session in shownSessions"
           :key="session.id"
           :data-session="session.id"
-          class="booking-card glass-card"
+          :class="['booking-card glass-card', { 'booking-due': overdueFor(session, now) }]"
         >
           <div class="booking-card-header">
             <div class="booking-card-title">
               <span :class="['booking-status-badge', `status-${session.status}`]">
                 {{ bookingStatusLabel(session.status) }}
+              </span>
+              <span v-if="overdueFor(session, now)" class="due-tag">
+                {{ $t(`booking.overdue.${overdueFor(session, now)}`) }}
               </span>
               <span v-if="session.isGroupSession" class="booking-group-badge">{{
                 $t('teacher.booking.groupSession')
@@ -157,7 +168,7 @@
           </div>
         </div>
 
-        <div v-if="filteredBookingSessions.length === 0" class="text-center text-muted py-8 italic">
+        <div v-if="filteredBookingSessions.length === 0" class="text-center text-muted py-8">
           {{
             bookingFilter === 'all'
               ? $t('teacher.booking.emptyAll')
@@ -291,10 +302,11 @@ import BusyButton from '@/components/shared/BusyButton.vue'
 import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
-import { byWhatIsLeftToDo, nowLocal } from '@/utils/bookingRules'
+import { byWhatIsLeftToDo, nowLocal, overdueFor } from '@/utils/bookingRules'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
+import { useNow } from '@/composables/useNow'
 import { MAX_LENGTH } from '@/utils/limits'
 import { scrollMotion } from '@/utils/motion'
 import CharCount from '@/components/shared/CharCount.vue'
@@ -321,11 +333,21 @@ const bookingsStore = useBookingsStore()
 
 const { attendeesOf } = useVisibleAttendees()
 
+const now = useNow()
+
 const myBookingSessions = computed(() => {
   const me = authStore.currentUser
   if (!me) return []
-  return bookingsStore.getSessionsByTeacher(me.username).sort(byWhatIsLeftToDo)
+  return bookingsStore.getSessionsByTeacher(me.username).sort(byWhatIsLeftToDo(now.value))
 })
+
+/** How many bookings' time has come: attendance to record, or a time that was never agreed on */
+const toRecordCount = computed(
+  () => myBookingSessions.value.filter((s) => overdueFor(s, now.value) === 'toRecord').length
+)
+const unconfirmedCount = computed(
+  () => myBookingSessions.value.filter((s) => overdueFor(s, now.value) === 'unconfirmed').length
+)
 
 // ── Filters ───────────────────────────────────────────────────────────────────
 
@@ -519,6 +541,11 @@ defineExpose({
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Doubled to outweigh the card's own border below */
+.booking-card.booking-due {
+  border-color: rgba(245, 158, 11, 0.55);
 }
 
 .booking-card-title {

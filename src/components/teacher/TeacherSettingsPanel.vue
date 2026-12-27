@@ -72,13 +72,13 @@
               >
                 {{ coursesStore.courses.find((c) => c.id === cid)?.title || cid }}
               </span>
-              <span v-if="lec.courseIds.length === 0" class="text-xs text-muted italic">{{
+              <span v-if="lec.courseIds.length === 0" class="text-xs text-muted">{{
                 $t('teacher.settings.noCourses')
               }}</span>
             </div>
           </div>
         </div>
-        <div v-if="filteredLecturers.length === 0" class="text-center text-muted py-8 italic">
+        <div v-if="filteredLecturers.length === 0" class="text-center text-muted py-8">
           {{ $t('teacher.settings.noLecturers') }}
         </div>
       </div>

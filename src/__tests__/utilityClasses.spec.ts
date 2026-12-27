@@ -1,6 +1,7 @@
 /**
- * Spacing classes (mt-2, mb-3, py-4 ...) used in the pages must have a rule. About eighty were
- * used without one: they did nothing, so fields and buttons sat right against each other.
+ * Utility classes used in the pages (spacing: mt-2, mb-3, py-4 ...; text: text-sm, text-muted ...)
+ * must have a rule. Over a hundred were used without one and did nothing: fields and buttons sat
+ * right against each other, and hints stood out like the text they explain.
  */
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
@@ -13,14 +14,16 @@ const pages = import.meta.glob<string>('../**/*.vue', {
   eager: true
 })
 
-/** Every spacing class in a template, with the file it is in */
+/** Every utility class in a template, with the file it is in */
 const used = Object.entries(pages).flatMap(([file, source]) =>
-  [...source.replace(/<style[\s\S]*/, '').matchAll(/(?<![\w-])[mp][tblrxy]?-\d+(?![\w-])/g)].map(
-    ([name]) => ({ file, name })
-  )
+  [
+    ...source
+      .replace(/<style[\s\S]*/, '')
+      .matchAll(/(?<![\w-])(?:[mp][tblrxy]?-\d+|text-(?:xs|sm|muted|center|right))(?![\w-])/g)
+  ].map(([name]) => ({ file, name }))
 )
 
-describe('spacing classes', () => {
+describe('utility classes', () => {
   it('finds the classes the pages use', () => {
     expect(used.length).toBeGreaterThan(50)
   })

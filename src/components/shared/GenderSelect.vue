@@ -1,7 +1,7 @@
 <template>
   <select
     :value="authStore.usersDb[username]?.gender ?? ''"
-    class="form-input text-sm gender-select"
+    class="form-input gender-select"
     :class="{ unset: !authStore.usersDb[username]?.gender }"
     :aria-label="$t('gender.genderFor', { name })"
     @change="onChange"

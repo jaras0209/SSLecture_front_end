@@ -429,6 +429,9 @@
       "filterNotStarted": "Not started"
     },
     "booking": {
+      "dueToRecord": "{n} lecture(s) have taken place: choose \"Mark Complete\" to record attendance, or cancel them if they weren't held.",
+      "dueUnconfirmed": "{n} booking(s) passed the proposed time unconfirmed: agree on another time, or cancel them.",
+      "tabBadge": "{n} booking(s) to handle",
       "title": "Booking Management",
       "createBtn": "New Booking",
       "filterAll": "All",
@@ -931,6 +934,10 @@
     }
   },
   "booking": {
+    "overdue": {
+      "toRecord": "To record",
+      "unconfirmed": "Time passed"
+    },
     "status": {
       "pending": "Pending",
       "confirmed": "Confirmed",
