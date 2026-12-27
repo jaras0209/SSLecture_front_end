@@ -150,7 +150,13 @@ describe('TeacherPastorOverview', () => {
 
     auth.setGender('s2', undefined)
     await wrapper.vm.$nextTick()
-    expect(mentorOptions('s2')).toEqual(['']) // nobody until the gender is set
+    expect(mentorOptions('s2')).toEqual(['', '-']) // nobody until the gender is set
+    expect(wrapper.text()).toContain(t('teacher.pastor.studentGenderFirst'))
+    auth.setGender('s2', 'male')
+    auth.setGender('teacher', 'female')
+    await wrapper.vm.$nextTick()
+    expect(mentorOptions('s2')).toEqual(['', '-'])
+    expect(wrapper.text()).toContain(t('teacher.pastor.noMentorFits'))
   })
 
   it('flags mentor assignments the teacher can no longer act on', async () => {

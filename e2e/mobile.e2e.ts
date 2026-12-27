@@ -130,13 +130,19 @@ test.describe('on a phone', () => {
     expect(await withinWidth(open)).toBe(true)
   })
 
-  test("lays out a pastor's church overview as cards, every control on screen", async ({
+  test("lays out a pastor's roster and church overview as cards, every control on screen", async ({
     page,
     openWith
   }) => {
+    // Colours halfway through a change (the tab just left) would be checked for contrast
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 360, height: 664 })
     await openWith('login')
     await signIn(page, 'pastor')
+    // The roster first: a select for each student's mentor
+    const mentors = page.locator('.students-table .mentor-select')
+    await expect(mentors.first()).toBeVisible()
+    for (const select of await mentors.all()) expect(await withinWidth(select)).toBe(true)
     await page.locator('.main-tab-btn', { hasText: '分區教會總覽' }).tap()
     const selects = page.locator('.match-table select')
     await expect(selects.first()).toBeVisible()
@@ -203,7 +209,7 @@ test.describe('the roster between a phone and a wide screen', () => {
   test('its columns fit without scrolling sideways', async ({ page, openWith }) => {
     await openWith('teacher', roster)
     await expect(page.locator('.students-table .student-name').first()).toBeVisible()
-    for (const width of [960, 1024, 1180, 1440]) {
+    for (const width of [960, 1024, 1100, 1180, 1240, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       const over = () =>
         page

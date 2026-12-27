@@ -91,7 +91,7 @@
               {{ $t(isParent ? 'teacher.studentList.colChild' : 'teacher.studentList.colName') }}
             </th>
             <!-- Every row is the parent's own child, so who looks after them tells nothing -->
-            <th v-if="!isParent">{{ $t('teacher.studentList.colStatus') }}</th>
+            <th v-if="!isParent">{{ statusLabel }}</th>
             <th>{{ $t('teacher.studentList.colCompleted') }}</th>
             <th>{{ $t('teacher.studentList.colProgress') }}</th>
             <th>
@@ -123,10 +123,20 @@
                 </div>
               </div>
             </td>
-            <td v-if="!isParent" :data-label="$t('teacher.studentList.colStatus')">
-              <span class="badge badge-status" :class="getCaretakerBadgeClass(student.username)">
+            <td v-if="!isParent" :data-label="statusLabel">
+              <span
+                v-if="!isPastor || coursesStore.getStudentCaretaker(student.username, 'pastor')"
+                class="badge badge-status"
+                :class="getCaretakerBadgeClass(student.username)"
+              >
                 {{ getCaretakerStatusText(student.username) }}
               </span>
+              <!-- A pastor assigns the mentor right here -->
+              <MentorSelect
+                v-if="isPastor"
+                :student="student.username"
+                @assigning="justAssigned.add(student.username)"
+              />
             </td>
             <td :data-label="$t('teacher.studentList.colCompleted')">
               <span class="badge badge-student">
@@ -196,6 +206,7 @@
 import AppIcon from '@/components/shared/AppIcon.vue'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
+import MentorSelect from '@/components/teacher/MentorSelect.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import type { LoadState } from '@/composables/useLoadParts'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -238,6 +249,11 @@ const coursesStore = useCoursesStore()
 const { t } = useI18n()
 
 const isParent = computed(() => authStore.currentUser?.role === 'parent')
+const isPastor = computed(() => authStore.currentUser?.role === 'pastor')
+/** The second column: who looks after the student; a pastor chooses the mentor there */
+const statusLabel = computed(() =>
+  t(isPastor.value ? 'teacher.pastor.colTeacher' : 'teacher.studentList.colStatus')
+)
 const tableCaption = computed(() =>
   t(isParent.value ? 'teacher.studentList.childrenCaption' : 'teacher.studentList.tableCaption')
 )
@@ -313,7 +329,7 @@ const filter = ref<StudentFilter>('all')
 const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolean> = {
   all: () => true,
   awaiting: (s) => awaitingOf(s) > 0,
-  // for a pastor too: mentors are what they assign (church overview)
+  // for a pastor too: mentors are what they assign
   unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
   'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
 }
@@ -340,10 +356,21 @@ watch(filters, (offered) => {
   if (!offered.some((f) => f.value === filter.value)) filter.value = 'all'
 })
 
+/**
+ * Students given a mentor while "unassigned" is chosen stay in the list until another filter,
+ * search or tab: the rows don't jump while the pastor goes down them, and a slip can be undone.
+ */
+const justAssigned = ref(new Set<string>())
+watch([currentTab, searchQuery, filter], () => justAssigned.value.clear())
+
 const filteredStudents = computed(() =>
   // Students whose notes wait for a reply come first; otherwise the order stays
   foundStudents.value
-    .filter(FILTERS[filter.value])
+    .filter(
+      (s) =>
+        FILTERS[filter.value](s) ||
+        (filter.value === 'unassigned' && justAssigned.value.has(s.username))
+    )
     .sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))
 )
 const { shown: shownStudents, showMore } = useShowMore(filteredStudents, [
@@ -386,10 +413,10 @@ function getCaretakerStatusText(studentUsername: string): string {
   const caredByMe = isStudentManaged(studentUsername)
   if (role === 'teacher' && caredByMe) return t('teacher.studentList.youManage')
   if (role === 'pastor') {
+    // Shown only for students with a pastor of their own; the mentor has a select
     if (caredByMe) return t('teacher.studentList.youPastor')
     const pastor = coursesStore.getStudentCaretakerName(studentUsername, 'pastor')
-    if (pastor) return t('teacher.studentList.pastoredBy', { name: pastor })
-    // No pastor of their own (no page assigns one): the mentor, whom the pastor does assign
+    return t('teacher.studentList.pastoredBy', { name: pastor })
   }
   const mentor = coursesStore.getStudentCaretakerName(studentUsername, 'teacher')
   if (mentor) return t('teacher.studentList.managedBy', { name: mentor })
@@ -433,6 +460,30 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 /* A Chinese name isn't broken in the middle */
 .students-table .student-name {
   word-break: keep-all;
+}
+
+/* As much of the mentor's name as fits beside the drawer */
+.students-table .mentor-select {
+  min-width: 6.5rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 641px) {
+  .students-table .mentor-select {
+    max-width: 15rem;
+  }
+}
+
+@media (min-width: 1240px) {
+  .students-table .mentor-select {
+    min-width: 8.75rem;
+  }
+}
+
+.students-table .badge-status + .mentor-select {
+  margin-top: 0.35rem;
 }
 
 /* The buttons line up with the tabs above them */
@@ -498,6 +549,18 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 .table-bar {
   flex-grow: 1;
   max-width: 120px;
+}
+
+/* Beside the drawer on the narrowest screens for it: the bar is only a stub, the number says it */
+@media (min-width: 1100px) and (max-width: 1239px) {
+  .table-bar {
+    display: none;
+  }
+
+  .students-table th:not(:first-child),
+  .students-table td:not(:first-child) {
+    padding-inline: 0.4rem;
+  }
 }
 
 .action-buttons {

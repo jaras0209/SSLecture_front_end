@@ -31,10 +31,13 @@ test.describe('care with the backend', () => {
   test('a pastor assigns a mentor, which the server keeps', async ({ page, api }) => {
     const student = await api.student('mentee', 'male', adminToken)
     await signIn(page, 'pastor', DEMO_PASSWORD)
-    await page.getByRole('button', { name: /分區教會總覽/ }).click()
-    await page.fill('#match-search', student)
-    const row = page.locator('.match-table tbody tr', { hasText: student })
-    await row.locator('select:not(.gender-select)').first().selectOption('teacher')
+    // Right in the roster, where students without a mentor are found
+    await page.getByRole('button', { name: /^未指派輔導/ }).click()
+    await page.fill('.search-input', student)
+    const row = page.locator('.students-table tbody tr', { hasText: student })
+    await row.locator('.mentor-select').selectOption('teacher')
+    await expect(page.getByText(`「${student}」的輔導教師已設為`)).toBeVisible()
+    await expect(row.locator('.mentor-select')).toHaveValue('teacher') // stays to be changed
     // Other people's accounts stay in memory only, not in this browser's storage
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }))
     expect(stored).not.toContain(student)
@@ -51,6 +54,14 @@ test.describe('care with the backend', () => {
         return json?.data?.teacher
       })
       .toBe('teacher')
+
+    // The church overview's pairing board shows the same, and can take it back
+    await page.getByRole('button', { name: /分區教會總覽/ }).click()
+    await page.fill('#match-search', student)
+    const mentor = page.locator('.match-table tbody tr', { hasText: student })
+    await expect(mentor.locator('.mentor-select')).toHaveValue('teacher')
+    await mentor.locator('.mentor-select').selectOption('')
+    await expect(page.getByText(`「${student}」目前沒有輔導教師`)).toBeVisible()
   })
 
   test('a parent registers with an invite code, chooses a child and sees only them', async ({

@@ -105,52 +105,7 @@
                 </td>
                 <td :data-label="$t('gender.label')"><GenderSelect :username="stdUsername" /></td>
                 <td :data-label="$t('teacher.pastor.colTeacher')">
-                  <select
-                    :value="coursesStore.getStudentCaretaker(stdUsername, 'teacher')"
-                    class="form-input"
-                    :class="{
-                      'mentor-mismatch': mentorMismatch(
-                        stdUsername,
-                        coursesStore.getStudentCaretaker(stdUsername, 'teacher')
-                      )
-                    }"
-                    :title="
-                      mentorMismatch(
-                        stdUsername,
-                        coursesStore.getStudentCaretaker(stdUsername, 'teacher')
-                      )
-                        ? $t('gender.mismatchMark')
-                        : undefined
-                    "
-                    :aria-label="
-                      $t('a11y.caretakerFor', {
-                        student: stdUsername,
-                        role: $t('roleLabel.teacher')
-                      })
-                    "
-                    @change="
-                      (e) =>
-                        onSetCaretaker(
-                          stdUsername,
-                          'teacher',
-                          (e.target as HTMLSelectElement).value
-                        )
-                    "
-                  >
-                    <option value="">{{ $t('teacher.pastor.noAssigned') }}</option>
-                    <option
-                      v-for="mentor in mentorOptions(stdUsername)"
-                      :key="mentor"
-                      :value="mentor"
-                    >
-                      {{ authStore.usersDb[mentor]?.realName || mentor }}
-                      {{
-                        authStore.usersDb[mentor]?.displayName
-                          ? `「${authStore.usersDb[mentor]?.displayName}」`
-                          : ''
-                      }}{{ mentorMismatch(stdUsername, mentor) ? $t('gender.mismatchOption') : '' }}
-                    </option>
-                  </select>
+                  <MentorSelect :student="stdUsername" />
                 </td>
                 <td :data-label="$t('teacher.pastor.colParent')">
                   <!-- A student can have several parents (bound on the parent accounts) -->
@@ -374,6 +329,7 @@ import { avatarSrc, defaultAvatarUrl, useFallbackAvatar } from '@/utils/avatar'
 import { canMentor, membersOf } from '@/utils/scope'
 import { matchesPerson } from '@/utils/findPeople'
 import { MAX_LENGTH } from '@/utils/limits'
+import MentorSelect from '@/components/teacher/MentorSelect.vue'
 import GenderSelect from '@/components/shared/GenderSelect.vue'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
 import type { LoadState } from '@/composables/useLoadParts'
@@ -441,18 +397,6 @@ const pastorLecturerStats = computed(() => {
     .sort((a, b) => b.sessionCount - a.sessionCount)
 })
 
-/**
- * Mentor teachers offered for a student: those who may see the student (same gender,
- * both set). The current mentor stays listed even if they no longer qualify, so the
- * pastor sees the assignment and can change it.
- */
-function mentorOptions(studentUsername: string): string[] {
-  const current = coursesStore.getStudentCaretaker(studentUsername, 'teacher')
-  return pastorChurchTeachers.value.filter(
-    (t) => t === current || canMentor(t, studentUsername, authStore.usersDb)
-  )
-}
-
 /** An existing mentor assignment the teacher can't act on (gender differs or isn't set) */
 function mentorMismatch(studentUsername: string, teacher: string): boolean {
   return !!teacher && !canMentor(teacher, studentUsername, authStore.usersDb)
@@ -479,16 +423,6 @@ function getTeacherManagedStudents(teacherUsername: string): string[] {
 
 /** With the backend (utils/backendMode.ts) the server checks and keeps these changes */
 const backend = usesBackend()
-
-async function onSetCaretaker(studentUsername: string, role: 'teacher', value: string) {
-  if (backend) {
-    const result = await coursesStore.setCaretakerOnServer(studentUsername, role, value)
-    if (!result.success) toast(result.message, 'error')
-    return
-  }
-  if (value) coursesStore.assignStudentCaretaker(studentUsername, role, value)
-  else coursesStore.removeStudentCaretaker(studentUsername, role)
-}
 
 async function unbindParent(parent: string, studentUsername: string) {
   const names = {

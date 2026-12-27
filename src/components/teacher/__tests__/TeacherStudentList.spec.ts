@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import TeacherStudentList from '@/components/teacher/TeacherStudentList.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
-import { mountPrepared, t } from '@/__tests__/helpers'
+import { mountPrepared, t, toastTexts } from '@/__tests__/helpers'
 
 /** Three students of one church; only the last one (小華) has written notes */
 function mountList(role: 'teacher' | 'parent' | 'pastor' = 'teacher') {
@@ -125,6 +125,52 @@ describe('TeacherStudentList', () => {
     expect(mountList('parent').wrapper.find('.status-filter-btn').exists()).toBe(false)
   })
 
+  it('lets a pastor assign the mentors, keeping those just assigned in view', async () => {
+    const { wrapper, names } = mountList('pastor')
+    const auth = useAuthStore()
+    const courses = useCoursesStore()
+    const teacher = { passwordHash: '', role: 'teacher' as const, church: '愛與話語' }
+    auth.usersDb.amy = { ...teacher, gender: 'male', realName: '李老師', displayName: 'Amy' }
+    auth.usersDb.eve = { ...teacher, gender: 'female', realName: '陳老師' }
+    auth.usersDb.none = { ...teacher, gender: 'male', church: '' }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('thead').text()).toContain(t('teacher.pastor.colTeacher'))
+    const mentor = (name: string) =>
+      wrapper
+        .findAll('tbody tr')
+        .find((tr) => tr.text().includes(name))!
+        .find<HTMLSelectElement>('select')
+    expect(mentor('小明').attributes('aria-label')).toContain('小明')
+    // of their church and gender only
+    expect(
+      mentor('小明')
+        .findAll('option')
+        .map((o) => o.text())
+    ).toEqual([t('teacher.pastor.noAssigned'), '李老師「Amy」'])
+
+    const unassigned = () => wrapper.findAll('.student-filters button')[2]
+    await unassigned().trigger('click')
+    expect(names()).toHaveLength(3)
+    await mentor('小明').setValue('amy')
+    expect(courses.getStudentCaretaker('s1', 'teacher')).toBe('amy')
+    expect(toastTexts()).toContain(
+      t('teacher.pastor.mentorSet', { student: '小明', mentor: '李老師' })
+    )
+    // counted as assigned, but still there to change
+    expect(unassigned().text()).toContain('2')
+    expect(names()).toHaveLength(3)
+    await mentor('小明').setValue('')
+    expect(courses.getStudentCaretaker('s1', 'teacher')).toBe('')
+    expect(toastTexts()).toContain(t('teacher.pastor.mentorRemoved', { student: '小明' }))
+    await mentor('小明').setValue('amy')
+
+    // chosen again: only those still without a mentor
+    await wrapper.findAll('.student-filters button')[0].trigger('click')
+    await unassigned().trigger('click')
+    expect(names()).toHaveLength(2)
+    expect(names()).not.toContain('小明')
+  })
+
   it('shows by name who mentors each student', async () => {
     for (const role of ['pastor', 'teacher'] as const) {
       const { wrapper } = mountList(role)
@@ -142,20 +188,22 @@ describe('TeacherStudentList', () => {
         await wrapper.findAll('.tab-btn')[1].trigger('click')
       }
       await wrapper.vm.$nextTick()
-      const status = (name: string) =>
-        wrapper
-          .findAll('tbody tr')
-          .find((tr) => tr.text().includes(name))!
-          .find('.badge-status')
-          .text()
-      expect(status('小明')).toBe(t('teacher.studentList.managedBy', { name: '李老師' }))
-      expect(status('小美')).toBe(
-        t(`teacher.studentList.${role === 'teacher' ? 'noManager' : 'noAssigned'}`)
-      )
-      if (role === 'teacher') expect(status('小華')).toBe(t('teacher.studentList.youManage'))
+      const row = (name: string) =>
+        wrapper.findAll('tbody tr').find((tr) => tr.text().includes(name))!
+      const status = (name: string) => row(name).find('.badge-status').text()
+      if (role === 'teacher') {
+        expect(status('小明')).toBe(t('teacher.studentList.managedBy', { name: '李老師' }))
+        expect(status('小美')).toBe(t('teacher.studentList.noManager'))
+        expect(status('小華')).toBe(t('teacher.studentList.youManage'))
+        expect(row('小明').find('select').exists()).toBe(false)
+        continue
+      }
+      // for a pastor the select shows the mentor
+      expect(row('小明').find('select').element.value).toBe('amy')
+      expect(row('小美').find('select').element.value).toBe('')
+      expect(wrapper.find('.badge-status').exists()).toBe(false)
 
-      // a pastor of their own comes first for pastors
-      if (role !== 'pastor') continue
+      // and a pastor of the student's own is named above it
       auth.usersDb.paul = {
         passwordHash: '',
         role: 'pastor',

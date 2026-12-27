@@ -668,10 +668,15 @@ describe('care pages with the backend', () => {
     const row = wrapper
       .findAll('.match-table tbody tr')
       .find((tr) => tr.text().includes('student'))!
-    await row.findAll('select:not(.gender-select)')[0].setValue('')
+    const mentor = row.find<HTMLSelectElement>('.mentor-select')
+    useCoursesStore().studentTeacherDb.student = { teacher: 'teacher' }
+    await flushPromises()
+    expect(mentor.element.value).toBe('teacher')
+    await mentor.setValue('')
     await flushPromises()
     expect(setCaretaker).toHaveBeenCalledWith('student', 'teacher', '')
     expect(toastTexts()).toContain('無法查看這位學員')
+    expect(mentor.element.value).toBe('teacher') // not saved: the one the student still has
 
     await row.find('.parent-bindings select').setValue('p2')
     await row.find('.parent-bindings select').trigger('change')
