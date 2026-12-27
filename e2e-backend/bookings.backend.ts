@@ -65,4 +65,62 @@ test.describe('bookings with the backend', () => {
     await expect(other.getByText(lecturer).first()).toBeVisible()
     await context.close()
   })
+
+  test('a lecture held before its time was confirmed can still be recorded', async ({
+    page,
+    api
+  }) => {
+    const teacherToken = await api.token('teacher', DEMO_PASSWORD)
+    const student = await api.student('held', 'male', adminToken)
+    const lecturer = newUsername('講師')
+    const { status, json } = await api.call<{ id: string }>(
+      'POST',
+      '/bookings/sessions',
+      {
+        courseId: 'bible-01',
+        courseTitle: '聖經時觀',
+        lecturerName: lecturer,
+        lecturerTitle: 'pastor',
+        proposedAt: '2099-02-01T09:30',
+        durationMinutes: 90,
+        prep: { scriptures: [], readingNotes: '', materials: '' },
+        studentUsernames: [student]
+      },
+      teacherToken
+    )
+    expect(status, JSON.stringify(json)).toBe(200)
+    const path = `/bookings/sessions/${json!.data.id}`
+    api.afterwards('the booking', 'DELETE', path)
+
+    await signIn(page, 'teacher', DEMO_PASSWORD)
+    await page.getByRole('button', { name: /預約/ }).first().click()
+    const card = page.locator('.booking-card', { hasText: lecturer })
+    await card.getByRole('button', { name: '確認時間' }).click()
+
+    // A day before it was booked: refused. The minute it was booked in has begun already, which is
+    // as far back as a booking just made can go: from then on the lecture counts as held.
+    const time = page.locator('#confirm-time-input')
+    const booked = (await time.getAttribute('min'))!
+    const dayBefore = new Date(new Date(`${booked}:00Z`).getTime() - 86_400_000)
+    await time.fill(dayBefore.toISOString().slice(0, 16))
+    await page.locator('#btn-submit-confirm').click()
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('不能早於')
+    await time.fill(booked)
+    await expect(page.locator('#confirm-time-hint')).toContainText('標記完成')
+    await page.locator('#btn-submit-confirm').click()
+
+    await expect(card.locator('.due-tag')).toHaveText('待記錄')
+    await card.getByRole('button', { name: '標記完成' }).click()
+    await page.locator('#btn-submit-complete').click()
+    await expect(page.locator('#btn-submit-complete')).toHaveCount(0)
+    const token = await api.token(student, STRONG_PASSWORD)
+    const seen = await api.call('GET', '/bookings/sessions?includeAttendees=true', undefined, token)
+    expect(seen.json!.data).toEqual([
+      expect.objectContaining({
+        status: 'completed',
+        confirmedAt: booked,
+        attendees: [expect.objectContaining({ attendanceStatus: 'attended' })]
+      })
+    ])
+  })
 })

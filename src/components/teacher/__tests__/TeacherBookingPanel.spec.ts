@@ -257,15 +257,43 @@ describe('TeacherBookingPanel', () => {
     expect(($('#complete-session-notes').element as HTMLTextAreaElement).value).toBe('預先寫好')
   })
 
-  it("won't confirm a time that has already passed", async () => {
+  it('confirms a lecture already held, so that attendance can be recorded', async () => {
+    const ctx = mountAsTeacher()
+    const session = existingBooking(ctx, ['student'])
+    const bookings = useBookingsStore()
+    // booked long ago; its proposed time passed and nobody confirmed it
+    bookings.sessionsDb[session.id]!.createdAt = '2020-01-01T02:00:00.000Z'
+    bookings.sessionsDb[session.id]!.proposedAt = PAST
+    await ctx.wrapper.vm.$nextTick()
+    await ctx.wrapper.find('.booking-card-actions .btn-outline').trigger('click')
+    // the proposed time is filled in already
+    expect(($('#confirm-time-input').element as HTMLInputElement).value).toBe(PAST)
+    expect($('#confirm-time-hint').text()).toBe(t('teacher.booking.confirmPastHint'))
+    await $('#confirm-time-input').setValue('2099-01-11T14:00')
+    expect($('#confirm-time-hint').text()).toBe(t('teacher.booking.confirmHeldHint'))
+    await $('#confirm-time-input').setValue('2020-01-11T14:00')
+    await $('#btn-submit-confirm').trigger('click')
+    expect(bookings.sessionsDb[session.id]).toMatchObject({
+      status: 'confirmed',
+      confirmedAt: '2020-01-11T14:00'
+    })
+
+    await ctx.wrapper.find('.booking-card-actions .btn-primary').trigger('click')
+    await $('#btn-submit-complete').trigger('click')
+    expect(bookings.sessionsDb[session.id]!.status).toBe('completed')
+  })
+
+  it("won't confirm a time before the booking was made", async () => {
     const ctx = mountAsTeacher()
     const session = existingBooking(ctx)
     await ctx.wrapper.vm.$nextTick()
     await ctx.wrapper.find('.booking-card-actions .btn-outline').trigger('click')
     expect($('#confirm-time-input').attributes('min')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
     await $('#confirm-time-input').setValue(PAST)
+    // it can't be confirmed, so the hint doesn't say what to do afterwards
+    expect($('#confirm-time-hint').text()).toBe(t('teacher.booking.confirmHeldHint'))
     await $('#btn-submit-confirm').trigger('click')
-    expect($('[role="alert"]').text()).toBe(t('stores.bookings.timePast'))
+    expect($('[role="alert"]').text()).toBe(t('stores.bookings.timeBeforeBooked'))
     expect(useBookingsStore().sessionsDb[session.id]!.status).toBe('pending')
   })
 

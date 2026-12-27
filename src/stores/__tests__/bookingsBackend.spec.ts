@@ -140,7 +140,10 @@ describe('bookings with the backend', () => {
     expect(calls[0].body).toMatchObject({ studentUsernames: ['s1'], proposedAt: future })
     expect(calls[0].body).not.toHaveProperty('teacherUsername')
 
+    // before the booking was made: refused here too
+    const sent = calls.length
     expect((await bookings.confirmSessionOnServer('b-1', '2020-01-01T10:00')).success).toBe(false)
+    expect(calls).toHaveLength(sent)
     expect((await bookings.confirmSessionOnServer('b-1', future)).success).toBe(true)
     expect(bookings.sessionsDb['b-1']).toMatchObject({ status: 'confirmed', confirmedAt: future })
     // only a pending booking is confirmed

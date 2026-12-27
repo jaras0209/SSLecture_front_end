@@ -1,7 +1,7 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.22.6
-> **最後更新**：2026-12-24
+> **文件版本**：v1.23.0
+> **最後更新**：2026-12-27
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
 > **相關文件**：[文件導覽](./README.md)・[資料庫設計](./database_schema.md)・[社群登入](./oauth2_social_login_spec.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -1849,7 +1849,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 >   「我的授課」畫面把它們合併成一堂課顯示
 
 > **時間規則**（前端 `src/utils/bookingRules.ts`；預約是安排**還沒上**的課，課上完之後才記錄發生了什麼）
-> - 建立預約的 `proposedAt`、確認時間的 `confirmedAt`：必填，須**晚於現在**，否則 `400 VALIDATION_ERROR`；不支援事後補登
+> - 建立預約的 `proposedAt`：必填，須**晚於現在**，否則 `400 VALIDATION_ERROR`；上過的課不能事後才建立預約
+> - 確認時間的 `confirmedAt`：必填，**可以是過去的時間**（課已經上過、忘了先確認時補填，才能記錄出席），
+>   但不可早於建立預約的時間（`createdAt`，以分鐘比較），否則 `400 VALIDATION_ERROR`
 > - 只有 `pending` 的場次能確認時間，否則 `409 BOOKING_NOT_PENDING`
 > - 完成場次、記錄出席（`attendanceStatus`）：時間須已確認（否則 `409 BOOKING_NOT_CONFIRMED`），
 >   且已到開始時間（`confirmedAt`，否則 `409 BOOKING_NOT_STARTED`）；已完成的場次仍可更正出席
@@ -1986,7 +1988,8 @@ PATCH /bookings/sessions/:sessionId/status
 | `completed` | 課程已完成，回饋已填寫 |
 | `cancelled` | 已取消（可附原因） |
 
-改為 `confirmed` 時：場次須為 `pending`（否則 `409 BOOKING_NOT_PENDING`），`confirmedAt` 必填且須晚於現在（否則 `400 VALIDATION_ERROR`）。
+改為 `confirmed` 時：場次須為 `pending`（否則 `409 BOOKING_NOT_PENDING`），`confirmedAt` 必填，
+可以是過去的時間，但不可早於建立預約的時間（否則 `400 VALIDATION_ERROR`，見上方〈時間規則〉）。
 
 ---
 
@@ -2494,6 +2497,12 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.23.0（2026-12-27）可以補確認已經上過的課
+
+- `PATCH /bookings/sessions/:id/status` 改為 `confirmed` 時，`confirmedAt` 可以是過去的時間（之前須晚於現在），
+  但不可早於建立預約的時間。教師忘了先確認時間時，補填實際上課的時間後就能完成場次、記錄出席；
+  建立預約的 `proposedAt` 仍須晚於現在。前端須等後端更新後才能更新，否則補確認會收到 `400`
 
 ### v1.22.6（2026-12-25）開著的頁面自動更新資料
 

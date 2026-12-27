@@ -2,7 +2,8 @@
  * @file src/utils/bookingRules.ts
  * @description When a booking may be proposed, confirmed and recorded. A booking arranges a
  * lecture yet to come; what happened there (completion, attendance, feedback) can only be
- * recorded once it has started. Same rules as the API (docs/backend_api_spec.md 第 10 節),
+ * recorded once it has started. A lecture held before anyone confirmed its time can still be
+ * confirmed, so that it can be recorded. Same rules as the API (docs/backend_api_spec.md 第 10 節),
  * checked by the bookings store's actions before saving.
  *
  * Times are local wall time ("2026-11-20T19:30"), which compare correctly as strings.
@@ -14,9 +15,15 @@ const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
 
 /** A key under stores.bookings in the language files */
 export type BookingProblem =
-  'timeRequired' | 'timeInvalid' | 'timePast' | 'notPending' | 'notConfirmed' | 'notStarted'
+  | 'timeRequired'
+  | 'timeInvalid'
+  | 'timePast'
+  | 'timeBeforeBooked'
+  | 'notPending'
+  | 'notConfirmed'
+  | 'notStarted'
 
-/** The current time as a datetime-local value: a booking must be later than this */
+/** The current time as a datetime-local value: a new booking must be later than this */
 export function nowLocal(now: Date = new Date()): string {
   return toLocalDateTimeInput(now)
 }
@@ -28,7 +35,8 @@ export function bookingStart(session: { proposedAt: string; confirmedAt?: string
 
 /**
  * What an open booking whose time has come waits for: its time was agreed, so record who came
- * ('toRecord'), or never was ('unconfirmed': agree on another, or cancel it). Null: nothing yet.
+ * ('toRecord'), or never was ('unconfirmed': confirm when it was held, agree on another time, or
+ * cancel it). Null: nothing yet.
  */
 export function overdueFor(
   session: { status: string; proposedAt: string; confirmedAt?: string },
@@ -61,12 +69,35 @@ function isRealDate(value: string): boolean {
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
 }
 
-/** What is wrong with a time proposed or confirmed for a booking, or null */
-export function bookingTimeProblem(time: string, now: Date = new Date()): BookingProblem | null {
+function timeProblem(time: string): BookingProblem | null {
   if (!time) return 'timeRequired'
   if (!DATE_TIME.test(time) || !isRealDate(time)) return 'timeInvalid'
-  if (time.slice(0, 16) <= nowLocal(now)) return 'timePast'
   return null
+}
+
+/** What is wrong with the time proposed for a new booking, or null: it must be still to come */
+export function bookingTimeProblem(time: string, now: Date = new Date()): BookingProblem | null {
+  return timeProblem(time) ?? (time.slice(0, 16) <= nowLocal(now) ? 'timePast' : null)
+}
+
+/** The earliest time a booking can be confirmed at, as a datetime-local value: when it was made */
+export function earliestConfirmation(session: { createdAt: string }): string {
+  const made = new Date(session.createdAt)
+  return Number.isNaN(made.getTime()) ? '' : nowLocal(made)
+}
+
+/**
+ * What is wrong with the time confirmed for a booking, or null. It may have passed (the lecture
+ * was held, and confirming was forgotten), but not before the booking was made.
+ */
+export function confirmedTimeProblem(
+  time: string,
+  session: { createdAt: string }
+): BookingProblem | null {
+  return (
+    timeProblem(time) ??
+    (time.slice(0, 16) < earliestConfirmation(session) ? 'timeBeforeBooked' : null)
+  )
 }
 
 /**

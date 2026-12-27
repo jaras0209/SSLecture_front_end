@@ -23,6 +23,7 @@ import { translate as t } from '@/i18n'
 import {
   bookingStart,
   bookingTimeProblem,
+  confirmedTimeProblem,
   completionProblem,
   recordingProblem,
   type BookingProblem
@@ -329,12 +330,12 @@ export const useBookingsStore = defineStore('bookings', () => {
     return { ...SAVED, session: createSession(params) }
   }
 
-  /** Confirm a pending booking at a time still to come */
+  /** Confirm a pending booking's time, also afterwards when the lecture was already held */
   function confirmSession(sessionId: string, confirmedAt: string): SaveResult {
     const session = sessionsDb.value[sessionId]
     if (!session) return { success: false, message: t('stores.bookings.notFound') }
     if (session.status !== 'pending') return refused('notPending')
-    const problem = bookingTimeProblem(confirmedAt)
+    const problem = confirmedTimeProblem(confirmedAt, session)
     if (problem) return refused(problem)
     updateSessionStatus(sessionId, 'confirmed', { confirmedAt })
     return SAVED
@@ -447,7 +448,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     const session = sessionsDb.value[sessionId]
     if (!session) return { success: false, message: t('stores.bookings.notFound') }
     if (session.status !== 'pending') return refused('notPending')
-    const problem = bookingTimeProblem(confirmedAt)
+    const problem = confirmedTimeProblem(confirmedAt, session)
     if (problem) return refused(problem)
     try {
       putSession(await updateStatusOnServer(sessionId, { status: 'confirmed', confirmedAt }))

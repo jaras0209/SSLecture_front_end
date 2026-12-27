@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   bookingTimeProblem,
+  confirmedTimeProblem,
+  earliestConfirmation,
   recordingProblem,
   completionProblem,
   bookingStart,
@@ -29,6 +31,19 @@ describe('booking times', () => {
     expect(bookingTimeProblem('', now)).toBe('timeRequired')
     expect(bookingTimeProblem('2026-11-31T10:00', now)).toBe('timeInvalid')
     expect(bookingTimeProblem('next Tuesday', now)).toBe('timeInvalid')
+  })
+
+  it('can be confirmed after the lecture was held, but not before it was booked', () => {
+    const session = { createdAt: new Date(2026, 10, 10, 9, 15, 40).toISOString() }
+    expect(earliestConfirmation(session)).toBe('2026-11-10T09:15')
+    expect(confirmedTimeProblem('2026-11-15T19:30', session)).toBeNull()
+    expect(confirmedTimeProblem('2026-11-10T09:15', session)).toBeNull()
+    expect(confirmedTimeProblem('2099-01-01T10:00', session)).toBeNull()
+    expect(confirmedTimeProblem('2026-11-10T09:14', session)).toBe('timeBeforeBooked')
+    expect(confirmedTimeProblem('', session)).toBe('timeRequired')
+    expect(confirmedTimeProblem('2026-11-31T10:00', session)).toBe('timeInvalid')
+    // when it was booked isn't known: nothing to compare with
+    expect(confirmedTimeProblem('2026-01-01T10:00', { createdAt: '' })).toBeNull()
   })
 })
 

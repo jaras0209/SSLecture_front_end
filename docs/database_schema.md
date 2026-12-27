@@ -1,7 +1,7 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.18.2  
-> **最後更新**：2026-12-24  
+> **文件版本**：v1.18.3  
+> **最後更新**：2026-12-27  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
 > **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 23 張表，字元集、定序與連線時區的設定也見第 6 節）。
 > 不適用 MariaDB 與 PostgreSQL（`CHECK`、運算式索引、`JSON` 的寫法不同）  
@@ -1125,7 +1125,8 @@ API 規格〈欄位長度上限〉）。這樣前端收下的內容，後端與�
 | `listen_sessions.listened_at` | 必填，不可晚於寫入時間 1 小時以上（容許時鐘誤差、課程剛結束） | API；資料庫 `CHECK listened_not_in_future` |
 | `shining_lectures.lecture_date` | 選填，不可晚於今天 | API |
 | `shining_projects.birthday` | 選填，介於 1900-01-01 與今天之間 | API；資料庫 `CHECK`（只檢查下限） |
-| `booking_sessions.proposed_at` / `confirmed_at` | 預約、確認時須晚於現在（預約的是還沒上的課，不支援事後補登） | API；資料庫 `CHECK booking_proposed_ahead`（提議時間晚於建立時間） |
+| `booking_sessions.proposed_at` | 預約時須晚於現在（預約的是還沒上的課） | API；資料庫 `CHECK booking_proposed_ahead`（提議時間晚於建立時間） |
+| `booking_sessions.confirmed_at` | 可以是過去的時間（課上過後補確認），不可早於建立預約的時間（以分鐘比較） | API |
 | 完成場次、記錄 `booking_attendees.attendance_status` | 時間已確認且已到開始時間 | API；資料庫 `CHECK booking_completed_after_start`（完成時已過確認的時間） |
 
 - 聽課紀錄會計入學習進度（含閃耀計畫的「聽完全部課程」），未來的紀錄等於預先把沒上的課算成已完成；
@@ -2192,6 +2193,10 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 ---
 
 ## 版本紀錄
+
+### v1.18.3（2026-12-27）預約可以補確認
+
+- 5.17：`booking_sessions.confirmed_at` 可以是過去的時間，不可早於建立預約的時間（由 API 檢查，資料表不變）
 
 ### v1.18.2（2026-12-24）匯入時換算專題講座的課程 ID
 

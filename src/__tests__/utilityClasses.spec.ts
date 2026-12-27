@@ -1,7 +1,8 @@
 /**
- * Utility classes used in the pages (spacing: mt-2, mb-3, py-4 ...; text: text-sm, text-muted ...)
- * must have a rule. Over a hundred were used without one and did nothing: fields and buttons sat
- * right against each other, and hints stood out like the text they explain.
+ * Shared classes used in the pages (spacing: mt-2, mb-3, py-4 ...; text: text-sm, text-muted ...;
+ * a dialog's modal-footer) must have a rule in main.css. Over a hundred were used without one and
+ * did nothing: fields and buttons sat right against each other, and hints stood out like the text
+ * they explain.
  */
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
@@ -19,7 +20,9 @@ const used = Object.entries(pages).flatMap(([file, source]) =>
   [
     ...source
       .replace(/<style[\s\S]*/, '')
-      .matchAll(/(?<![\w-])(?:[mp][tblrxy]?-\d+|text-(?:xs|sm|muted|center|right))(?![\w-])/g)
+      .matchAll(
+        /(?<![\w-])(?:[mp][tblrxy]?-\d+|text-(?:xs|sm|muted|center|right)|modal-footer)(?![\w-])/g
+      )
   ].map(([name]) => ({ file, name }))
 )
 

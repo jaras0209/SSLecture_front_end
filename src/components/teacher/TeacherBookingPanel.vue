@@ -213,9 +213,19 @@
               id="confirm-time-input"
               v-model="confirmForm.confirmedAt"
               type="datetime-local"
-              :min="nowLocal()"
+              :min="earliestConfirm"
               class="form-input"
+              aria-describedby="confirm-time-hint"
             />
+            <p id="confirm-time-hint" class="text-sm text-muted mt-2" aria-live="polite">
+              {{
+                $t(
+                  confirmsPast
+                    ? 'teacher.booking.confirmPastHint'
+                    : 'teacher.booking.confirmHeldHint'
+                )
+              }}
+            </p>
           </div>
           <p v-if="confirmError" class="alert-box error mt-3" role="alert">{{ confirmError }}</p>
           <div class="modal-footer mt-4">
@@ -302,7 +312,7 @@ import BusyButton from '@/components/shared/BusyButton.vue'
 import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
-import { byWhatIsLeftToDo, nowLocal, overdueFor } from '@/utils/bookingRules'
+import { byWhatIsLeftToDo, earliestConfirmation, overdueFor } from '@/utils/bookingRules'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
@@ -404,11 +414,18 @@ const showConfirmBookingModal = ref(false)
 const confirmingSessionId = ref('')
 const confirmForm = ref({ confirmedAt: '' })
 const confirmError = ref('')
+const earliestConfirm = ref('')
+/** The time entered has passed: the lecture was held, and is to be recorded next */
+const confirmsPast = computed(() => {
+  const time = confirmForm.value.confirmedAt.slice(0, 16)
+  return time !== '' && time >= earliestConfirm.value && time <= now.value
+})
 
 function openConfirmBooking(session: BookingSession) {
   confirmingSessionId.value = session.id
   confirmForm.value.confirmedAt = session.proposedAt
   confirmError.value = ''
+  earliestConfirm.value = earliestConfirmation(session)
   showConfirmBookingModal.value = true
 }
 
@@ -427,7 +444,7 @@ async function sendConfirmation() {
         confirmForm.value.confirmedAt
       )
     : bookingsStore.confirmSession(confirmingSessionId.value, confirmForm.value.confirmedAt)
-  // e.g. the proposed time has passed meanwhile: say so and let another time be chosen
+  // e.g. a time before the booking was made: say so and let another time be chosen
   confirmError.value = result.success ? '' : result.message
   if (!result.success) return
   showConfirmBookingModal.value = false
