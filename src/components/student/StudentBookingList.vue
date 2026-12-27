@@ -96,7 +96,7 @@
         </h4>
         <div class="booking-list">
           <div
-            v-for="item in studentPastSessions"
+            v-for="item in shownPast"
             :key="item.session.id"
             class="student-booking-card glass-card"
             :class="{ 'card-completed': item.session.status === 'completed' }"
@@ -168,6 +168,12 @@
             {{ $t('student.course.noPast') }}
           </div>
         </div>
+        <ShowMore
+          :shown="shownPast.length"
+          :total="studentPastSessions.length"
+          :step="BOOKINGS_PER_STEP"
+          @more="showMore"
+        />
       </div>
     </section>
   </div>
@@ -175,9 +181,11 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
+import ShowMore from '@/components/shared/ShowMore.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
+import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
@@ -209,6 +217,8 @@ const studentPastSessions = computed(() => {
   if (!me) return []
   return bookingsStore.getPastSessions(me.username)
 })
+// Latest first; the upcoming ones are all shown, being what the student prepares for
+const { shown: shownPast, showMore } = useShowMore(studentPastSessions, [], BOOKINGS_PER_STEP)
 
 // ── Display Helpers ───────────────────────────────────────────────────────────
 
