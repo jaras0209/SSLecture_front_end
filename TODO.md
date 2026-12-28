@@ -7,7 +7,7 @@
 > - [`docs/backend_api_spec.md`](./docs/backend_api_spec.md)（v1.23.1：API、可見範圍規則、嘗試次數限制、登入期限、CORS、錯誤碼、第 13 節 Store → API 對照）
 > - [`docs/backend_phase1_plan.md`](./docs/backend_phase1_plan.md)（v1.5.0：後端第一階段的工作順序與目前進度、第二階段的項目）
 > - [`docs/database_schema.md`](./docs/database_schema.md)（v1.18.3：MySQL 8.4 建表 SQL、種子資料、5.10–5.17 設計決策、第 9 節資料搬移）
-> - [`docs/oauth2_social_login_spec.md`](./docs/oauth2_social_login_spec.md)（v1.1.2：社群登入流程、8.5 社群帳號規則）
+> - [`docs/oauth2_social_login_spec.md`](./docs/oauth2_social_login_spec.md)（v1.1.3：社群登入流程、8.5 社群帳號規則）
 
 ---
 
@@ -45,6 +45,8 @@
   - 申請 Email Address Permission
 - [ ] 設定後端環境變數：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`LINE_CHANNEL_ID`、`LINE_CHANNEL_SECRET`、
   `REDIS_HOST`（儲存短效 code；同時設 `REDIS_HEALTH_ENABLED=true`）
+- [ ] 前端換掉 `exchangeOAuthCode`、`completeProfile` 的模擬後，以 `VITE_SOCIAL_LOGIN=true` 重新建置
+  （目前預設關閉：不顯示 Google / LINE 按鈕，`/login/callback` 回到登入頁）
 - [x] 登入後回到前端的網址：後端 `application.yml` 的 `app.frontend.url`（`FRONTEND_URL`）加上 `callback-path: /login/callback`
   （HTML5 History 模式）
 

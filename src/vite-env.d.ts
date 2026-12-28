@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_LINE_CHANNEL_ID: string
   /** 'true' 時登入頁顯示快速測試帳號（mock 階段使用） */
   readonly VITE_DEMO_MODE?: string
+  /** 'true' 時開放 Google／LINE 登入；後端完成前不要開（utils/socialLogin.ts） */
+  readonly VITE_SOCIAL_LOGIN?: string
 }
 
 interface ImportMeta {

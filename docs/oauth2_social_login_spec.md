@@ -1,7 +1,7 @@
 # SSLecture OAuth2 社群登入設計規格
 
-> **文件版本**：v1.1.2
-> **最後更新**：2026-11-25
+> **文件版本**：v1.1.3
+> **最後更新**：2026-12-28
 > **適用後端**：Spring Boot 3.x（Spring Security 6.x OAuth2 Client）
 > **適用前端**：Vue 3 + TypeScript + Pinia
 > **相關文件**：[文件導覽](./README.md)・[API 規格](./backend_api_spec.md)・[資料庫設計](./database_schema.md)・各版本異動見文末[版本紀錄](#版本紀錄)
@@ -29,7 +29,11 @@
 
 ### 1.1 前端目前的實作
 
-前端已依本文件完成社群登入的畫面與流程，**只差後端**；目前以 mock 代替後端的兩個呼叫：
+前端已依本文件完成社群登入的畫面與流程，**只差後端**；目前以 mock 代替後端的兩個呼叫。
+
+**後端完成前預設關閉**（`src/utils/socialLogin.ts`）：登入頁不顯示 Google / LINE 按鈕，直接開啟 `/login/callback` 會回到登入頁。
+後端完成後，先替換下表的兩個 mock，再以 `VITE_SOCIAL_LOGIN=true` 建置前端。mock 不檢查 code，
+因此接上後端的版本即使打開這個設定，mock 也不會登入任何人。
 
 | 步驟 | 前端檔案 | 狀態 |
 |------|----------|------|
@@ -436,7 +440,7 @@ public UserResult findOrCreateOAuthUser(
 
 > **狀態**：本節的前端部分**都已完成**（見 1.1），以下程式碼是當初的設計範例；實際程式以這些檔案為準：
 > `SocialLoginButtons.vue`（6.1）、`LoginCallback.vue`（6.2）、`OnboardingView.vue`（6.3）、`stores/auth.ts`（6.4）、
-> `router/index.ts`（6.6）。接上後端時只需替換 6.4 的兩個 mock。
+> `router/index.ts`（6.6）。接上後端時替換 6.4 的兩個 mock，並設定 `VITE_SOCIAL_LOGIN=true`（6.5）。
 
 ### 6.1 社群登入按鈕（已完成：`SocialLoginButtons.vue`）
 
@@ -597,6 +601,9 @@ VITE_API_BASE_URL=http://localhost:8080
 
 # .env.production
 VITE_API_BASE_URL=https://api.sslecture.example.com
+
+# 後端完成社群登入、前端換掉 6.4 的 mock 之後才加上
+VITE_SOCIAL_LOGIN=true
 ```
 
 ### 6.6 Router 新增路由
@@ -865,6 +872,10 @@ Refresh Token：
 ---
 
 ## 版本紀錄
+
+### v1.1.3（2026-12-28）後端完成前先關閉社群登入
+
+- 前端新增 `VITE_SOCIAL_LOGIN`（預設關閉）：不顯示 Google / LINE 按鈕，`/login/callback` 回到登入頁（1.1、6.5）
 
 ### v1.1.2（2026-11-25）資料庫改用 MySQL
 

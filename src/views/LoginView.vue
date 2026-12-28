@@ -47,7 +47,7 @@
         <RegisterForm v-else />
       </KeepAlive>
 
-      <SocialLoginButtons />
+      <SocialLoginButtons v-if="socialLoginEnabled()" />
 
       <!-- Quick demo accounts: only in the demo (left out of the backend build) -->
       <DemoAccounts v-if="DemoAccounts" @fill="fillDemo" />
@@ -68,6 +68,7 @@ import RegisterForm from '@/components/auth/RegisterForm.vue'
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons.vue'
 import ForgotPasswordModal from '@/components/auth/ForgotPasswordModal.vue'
 import { takeSignOutReason } from '@/utils/session'
+import { socialLoginEnabled } from '@/utils/socialLogin'
 
 const { t } = useI18n()
 

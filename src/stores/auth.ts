@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch, nextTick } from 'vue'
 import { safeGet, safeSet, safeRemove, onStorageChange } from '@/utils/storage'
 import { persistUnlessBackend } from '@/utils/persist'
+import { socialLoginEnabled } from '@/utils/socialLogin'
 import { nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { randomPassword } from '@/utils/id'
 import { demoAccounts } from '@/mocks/demoAccounts'
@@ -467,7 +468,7 @@ export const useAuthStore = defineStore('auth', () => {
    * 前端再呼叫此函式換取真正的 JWT。
    *
    * TODO（後端就緒後）：
-   *   1. 移除下方「=== 開發期 mock ===」區塊
+   *   1. 移除下方「=== 開發期 mock ===」區塊與它前面的檢查，並以 VITE_SOCIAL_LOGIN=true 建置
    *   2. 取消註解 fetch 呼叫區塊（已預先寫好，被 TODO 包圈）
    *   3. 確認 safeSet token 和 currentUser.value 欄位對應
    */
@@ -490,6 +491,11 @@ export const useAuthStore = defineStore('auth', () => {
     // } catch (err) {
     //   return { success: false, needsOnboarding: false, message: '網路錯誤，請稍後再試' }
     // }
+
+    // 模擬的登入不檢查 code：未開放社群登入，或已接上後端時，都不能讓它登入任何人
+    if (!socialLoginEnabled() || usesBackend()) {
+      return { success: false, needsOnboarding: false, message: t('callback.errorGeneral') }
+    }
 
     // === 開發期 mock（後端就緒後移除）===
     console.warn('[AUTH] exchangeOAuthCode: Using dev mock — 後端就緒後請替換為真實 API 呼叫')

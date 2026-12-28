@@ -47,6 +47,12 @@ describe('LoginView', () => {
     expect(wrapper.find('.demo-helper').exists()).toBe(false)
   })
 
+  it('offers Google / LINE only once social sign-in is turned on', () => {
+    expect(mountWith(LoginView).wrapper.find('.social-btn').exists()).toBe(false)
+    vi.stubEnv('VITE_SOCIAL_LOGIN', 'true')
+    expect(mountWith(LoginView).wrapper.findAll('.social-btn')).toHaveLength(2)
+  })
+
   it('switches between the sign-in and register forms', async () => {
     const { wrapper } = mountWith(LoginView)
     const [loginTab, registerTab] = wrapper.findAll('.auth-tabs .tab-btn')

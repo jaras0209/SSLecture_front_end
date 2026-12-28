@@ -17,6 +17,7 @@ async function openCallback(query: string) {
 describe('LoginCallback', () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllEnvs()
   })
 
   it('explains a refused sign-in and returns to the login page after 5 seconds', async () => {
@@ -55,10 +56,28 @@ describe('LoginCallback', () => {
 
   it('signs in with the code and goes on to onboarding for a new user', async () => {
     vi.useFakeTimers()
+    vi.stubEnv('VITE_SOCIAL_LOGIN', 'true')
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { replace } = await openCallback('?code=abc')
     await vi.advanceTimersByTimeAsync(1000) // the mock exchange takes a second
     expect(useAuthStore().isAuthenticated).toBe(true)
     expect(replace).toHaveBeenCalledWith('/onboarding')
+  })
+
+  // The stand-in exchange never checks the code, so it must not sign anyone in on a real site
+  it.each([
+    ['social sign-in is off', { VITE_SOCIAL_LOGIN: '' }],
+    [
+      'the site uses the backend',
+      { VITE_SOCIAL_LOGIN: 'true', VITE_DEMO_MODE: 'false', VITE_API_BASE_URL: 'http://api.test' }
+    ]
+  ])('signs nobody in while %s', async (_, env) => {
+    vi.useFakeTimers()
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
+    const { wrapper, replace } = await openCallback('?code=made-up')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(useAuthStore().currentUser).toBeNull()
+    expect(replace).not.toHaveBeenCalled()
+    expect(wrapper.find('.callback-desc').text()).toBe(t('callback.errorGeneral'))
   })
 })

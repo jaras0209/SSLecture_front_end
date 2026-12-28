@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import { homeRouteFor } from '@/router/homeRoute'
 import { scrollMotion } from '@/utils/motion'
+import { socialLoginEnabled } from '@/utils/socialLogin'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -37,8 +38,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/login/callback',
     name: 'LoginCallback',
-    component: () => import('@/views/LoginCallback.vue')
-    // 不設 guestOnly / requiresAuth：callback 是 OAuth 中間狀態頁
+    component: () => import('@/views/LoginCallback.vue'),
+    // 不設 guestOnly / requiresAuth：callback 是 OAuth 中間狀態頁；未開放社群登入時沒有用途，回到登入頁
+    beforeEnter: () => socialLoginEnabled() || { name: 'Login' }
   },
   {
     path: '/onboarding',

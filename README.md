@@ -142,9 +142,9 @@ SSLecture/
 
 ### 3. 社群平台登入（Google / LINE）
 
-> ⚠️ 目前為前端 Mock 實作，後端就緒後將實現實際 OAuth2 流程。
+> ⚠️ **目前關閉**：後端還沒有這項功能，登入頁不顯示 Google / LINE 按鈕。後端完成、前端換掉模擬的呼叫後，以 `VITE_SOCIAL_LOGIN=true` 建置即可開放（`src/utils/socialLogin.ts`）。
 
-登入頁展示 Google / LINE 登入按鈕，點擊後將執行以下流程：
+開放後，按下登入頁的 Google / LINE 按鈕會執行以下流程：
 
 ```
 點擊按鈕
@@ -270,6 +270,7 @@ npm run preview
 |------------|------|------|
 | `VITE_API_BASE_URL` | 後端 Spring Boot API 網址；**改變後須重新建置**，因為網站的 CSP 只允許連線到這個網址 | `http://localhost:8080`（開發） |
 | `VITE_DEMO_MODE` | `true`：示範模式，資料都存在瀏覽器裡，登入頁顯示快速測試帳號。`false` 且設定了 `VITE_API_BASE_URL`：所有資料都由後端處理（`src/utils/backendMode.ts`），建置時也不帶入示範帳號與快速測試帳號（`src/mocks/demoAccounts.ts`，CI 以 `scripts/check-backend-build.mjs` 檢查） | `true`（目前的示範站） |
+| `VITE_SOCIAL_LOGIN` | `true`：開放 Google / LINE 登入。後端完成前不要設定（`src/utils/socialLogin.ts`） | 不設定（關閉） |
 
 **接上本機的後端試用**：依 [`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend) 的 README 啟動後端
 （`docker compose up -d` 後 `./mvnw spring-boot:run`），再以 `VITE_DEMO_MODE=false npm run dev` 啟動前端

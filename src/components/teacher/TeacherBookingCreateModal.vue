@@ -56,9 +56,9 @@
               $t('teacher.booking.fieldDuration')
             }}</label>
             <select id="booking-duration" v-model="form.durationMinutes" class="form-input">
-              <option :value="60">60 min</option>
-              <option :value="90">90 min</option>
-              <option :value="120">120 min</option>
+              <option v-for="n in [60, 90, 120]" :key="n" :value="n">
+                {{ $t('teacher.booking.minutes', { n }) }}
+              </option>
             </select>
           </div>
         </div>
