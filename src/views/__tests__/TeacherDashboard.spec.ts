@@ -73,6 +73,31 @@ describe('TeacherDashboard', () => {
     expect(wrapper.find('.page-title').text()).toBe(t('teacher.header.teacherTitle'))
   })
 
+  it('greets by nickname, else real name, else account', async () => {
+    const { wrapper } = await mountAs('teacher')
+    const auth = useAuthStore()
+    const welcome = (name: string) => t('teacher.header.welcome', { name })
+    expect(wrapper.text()).toContain(welcome('teacher'))
+    auth.currentUser = { ...auth.currentUser!, realName: '王老師' }
+    await flushPromises()
+    expect(wrapper.text()).toContain(welcome('王老師'))
+    auth.currentUser = { ...auth.currentUser!, displayName: 'Amy' }
+    await flushPromises()
+    expect(wrapper.text()).toContain(welcome('Amy'))
+  })
+
+  it("gives the roster the whole width until a student's details are open", async () => {
+    const { wrapper } = await mountAs('teacher')
+    await rendered(wrapper, '.empty-drawer')
+    const care = wrapper.find('.care-body')
+    expect(care.classes()).not.toContain('details-open')
+    await wrapper.findAll('.students-list-panel .tab-btn')[1].trigger('click')
+    await wrapper.find('.students-table .btn-secondary').trigger('click')
+    expect(care.classes()).toContain('details-open')
+    await wrapper.find('.student-details-drawer .close-btn').trigger('click')
+    expect(care.classes()).not.toContain('details-open')
+  })
+
   it('gives a pastor the church overview instead of bookings', async () => {
     const { wrapper } = await mountAs('pastor')
     expect(tabTexts(wrapper)).toEqual([

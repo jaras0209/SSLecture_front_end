@@ -216,6 +216,44 @@ test.describe('the roster between a phone and a wide screen', () => {
           .locator('.students-list-panel .table-container')
           .evaluate((el) => el.scrollWidth - el.clientWidth)
       await expect.poll(over, `at ${width}px`).toBeLessThanOrEqual(0)
+      // and beside a student's details
+      await page.getByRole('button', { name: '檢視進度' }).first().click()
+      await expect(page.locator('.care-body.details-open')).toBeVisible()
+      await expect.poll(over, `at ${width}px, details open`).toBeLessThanOrEqual(0)
+      await page.locator('.student-details-drawer .close-btn').click()
     }
+  })
+
+  test('a wide one is full width, and makes room for the details without jumping', async ({
+    page,
+    openWith
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const kid = { passwordHash: '', role: 'student', church: '愛與話語', gender: 'male' }
+    await openWith('teacher', {
+      superstart_user: users.teacher,
+      superstart_users_db: Object.fromEntries(
+        Array.from({ length: 20 }, (_, i) => [`kid${10 + i}`, kid])
+      )
+    })
+    await page.getByRole('button', { name: '全體學員名冊' }).first().click()
+    const panel = page.locator('.students-list-panel')
+    const width = async () => (await panel.boundingBox())!.width
+    const full = await width()
+    expect(full).toBeGreaterThan(1000)
+    const bar = page.locator('.students-table .table-bar').first()
+    expect((await bar.boundingBox())!.width).toBeGreaterThan(50)
+
+    // Its rows get taller beside the details; the student chosen stays under the pointer
+    const row = page.locator('.students-table tr[data-student="kid22"]')
+    await row.scrollIntoViewIfNeeded()
+    const y = async () => (await row.boundingBox())!.y
+    const before = await y()
+    await row.getByRole('button', { name: '檢視進度' }).click()
+    await expect.poll(width).toBeLessThan(full * 0.7)
+    expect(Math.abs((await y()) - before)).toBeLessThan(3)
+    await page.locator('.student-details-drawer .close-btn').click()
+    await expect.poll(width).toBe(full)
+    expect(Math.abs((await y()) - before)).toBeLessThan(3)
   })
 })

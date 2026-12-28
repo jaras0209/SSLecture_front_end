@@ -243,6 +243,7 @@ import StudentGettingStarted from '@/components/student/StudentGettingStarted.vu
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
 import type { FeedbackItem } from '@/components/student/StudentBookingList.vue'
+import { greetingName } from '@/utils/account'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 
 // --- 大型子元件：改用 defineAsyncComponent 按需載入，縮短首次渲染時間 ---
@@ -338,11 +339,7 @@ const activeDashboardTab = ref<'sermons' | 'shining' | 'bookings'>('sermons')
 const selectedCourse = ref<Course | null>(null)
 const showProfileDialog = ref(false)
 
-// Display name: use nickname if set, else username
-const displayName = computed(() => {
-  const u = authStore.currentUser
-  return u?.displayName || u?.username || ''
-})
+const displayName = computed(() => greetingName(authStore.currentUser))
 
 // Motivational text based on progress percentage
 const motivationText = computed(() => {

@@ -161,19 +161,24 @@
     />
 
     <!-- Tab 1: Care & Progress Dashboard -->
-    <div v-if="activeMainTab === 'care'" class="dashboard-body no-print">
+    <!-- The roster has the whole width until a student's details are open beside it -->
+    <div
+      v-if="activeMainTab === 'care'"
+      class="dashboard-body care-body no-print"
+      :class="{ 'details-open': selectedStudent }"
+    >
       <!-- New parent bindings to check (with the backend) -->
       <RecentParentBindings />
       <TeacherStudentList
         :roster-state="rosterState"
         @reload-roster="reloadRoster"
-        @view-student="viewStudentDetails"
+        @view-student="showDetails"
         @manage-student="manageStudent"
         @unmanage-student="unmanageStudent"
       />
       <TeacherStudentDrawer
         :student="selectedStudent"
-        @close="chosenStudent = null"
+        @close="showDetails(null)"
         @open-notes="openNotesDialog"
       />
     </div>
@@ -294,6 +299,8 @@ import type { BookingSession } from '@/stores/bookings'
 import { DEFAULT_CHURCH } from '@/types/auth'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
+import { greetingName } from '@/utils/account'
+import { keepInPlace } from '@/utils/motion'
 import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { useNow } from '@/composables/useNow'
@@ -314,10 +321,7 @@ const { studentsList } = useStudentList()
 
 const showProfileDialog = ref(false)
 
-const teacherDisplayName = computed(() => {
-  const u = authStore.currentUser
-  return u?.displayName || u?.username || ''
-})
+const teacherDisplayName = computed(() => greetingName(authStore.currentUser))
 
 /** The student as the roster has them now (new notes after a refresh), not as they were chosen */
 const upToDate = (chosen: StudentProgressSummary | null) =>
@@ -482,8 +486,19 @@ function openNotesDialog(student: StudentProgressSummary) {
   showNotesDialog.value = true
 }
 
-function viewStudentDetails(student: StudentProgressSummary) {
-  chosenStudent.value = student
+/**
+ * Open a student's details beside the roster, or close them (null). The roster gets narrower or
+ * wider with it, and so its rows taller or lower: the student's own row stays where it was.
+ */
+function showDetails(student: StudentProgressSummary | null) {
+  const username = (student ?? chosenStudent.value)?.username
+  const row = () =>
+    [...document.querySelectorAll<HTMLElement>('.students-table tr')].find(
+      (tr) => tr.dataset.student === username
+    )
+  void keepInPlace(row, () => {
+    chosenStudent.value = student
+  })
 }
 
 // Note: getShining, isStudentManaged, getCaretakerStatusText, getCaretakerBadgeClass,

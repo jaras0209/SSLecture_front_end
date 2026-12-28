@@ -116,6 +116,7 @@ import AdminInviteCodes from '@/components/admin/AdminInviteCodes.vue'
 import AdminDataBackup from '@/components/admin/AdminDataBackup.vue'
 import { backupOverdue, lastBackupAt } from '@/utils/backup'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
+import { greetingName } from '@/utils/account'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { scrollMotion } from '@/utils/motion'
 import { combined, useLoadParts } from '@/composables/useLoadParts'
@@ -147,10 +148,7 @@ const users = computed(() => combined([parts.accounts, parts.restrictions]))
 
 const showProfileDialog = ref(false)
 
-const adminDisplayName = computed(() => {
-  const u = authStore.currentUser
-  return u?.displayName || u?.username || ''
-})
+const adminDisplayName = computed(() => greetingName(authStore.currentUser))
 
 // ── Backup reminder ──
 /** "Remind me later" lasts until the browser closes */

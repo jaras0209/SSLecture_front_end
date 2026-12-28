@@ -102,7 +102,11 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="student in shownStudents" :key="student.username">
+          <tr
+            v-for="student in shownStudents"
+            :key="student.username"
+            :data-student="student.username"
+          >
             <td>
               <div class="student-cell">
                 <img
@@ -440,6 +444,11 @@ function getCaretakerBadgeClass(studentUsername: string): string {
 </script>
 
 <style scoped>
+/* What fits depends on the panel: the whole width, or beside a student's details */
+.students-list-panel {
+  container: roster / inline-size;
+}
+
 /* Room around the tabs and search box; the table keeps the full width (narrow beside the drawer) */
 @media (min-width: 641px) {
   .panel-header-row {
@@ -476,7 +485,7 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   }
 }
 
-@media (min-width: 1240px) {
+@container roster (min-width: 640px) {
   .students-table .mentor-select {
     min-width: 8.75rem;
   }
@@ -551,15 +560,17 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   max-width: 120px;
 }
 
-/* Beside the drawer on the narrowest screens for it: the bar is only a stub, the number says it */
-@media (min-width: 1100px) and (max-width: 1239px) {
-  .table-bar {
-    display: none;
-  }
+/* Beside the details (not as cards on a phone) the bar is only a stub: the number says it */
+@media (min-width: 641px) {
+  @container roster (max-width: 760px) {
+    .table-bar {
+      display: none;
+    }
 
-  .students-table th:not(:first-child),
-  .students-table td:not(:first-child) {
-    padding-inline: 0.4rem;
+    .students-table th:not(:first-child),
+    .students-table td:not(:first-child) {
+      padding-inline: 0.4rem;
+    }
   }
 }
 

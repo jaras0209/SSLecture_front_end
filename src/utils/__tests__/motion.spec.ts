@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { prefersReducedMotion, revealIfOffscreen, scrollMotion } from '@/utils/motion'
+import { keepInPlace, prefersReducedMotion, revealIfOffscreen, scrollMotion } from '@/utils/motion'
 
 function systemReducesMotion(reduce: boolean) {
   vi.stubGlobal(
@@ -102,6 +102,33 @@ describe('motion', () => {
     it('does nothing without an element', () => {
       expect(revealIfOffscreen(null)).toBe(false)
       expect(revealIfOffscreen(undefined)).toBe(false)
+    })
+  })
+
+  describe('keepInPlace', () => {
+    /** A row that `change` moves from `before` to `after` */
+    async function move(before: number, after: number) {
+      const scrollBy = vi.fn()
+      vi.stubGlobal('scrollBy', scrollBy)
+      const row = document.createElement('tr')
+      let top = before
+      row.getBoundingClientRect = () => ({ top }) as DOMRect
+      await keepInPlace(
+        () => row,
+        () => (top = after)
+      )
+      return scrollBy
+    }
+
+    it('scrolls by as much as the row moved', async () => {
+      expect(await move(300, 420)).toHaveBeenCalledWith({ top: 120, behavior: 'instant' })
+    })
+
+    it('leaves the page as it is when the row did not move, or is not there', async () => {
+      expect(await move(300, 300)).not.toHaveBeenCalled()
+      const change = vi.fn()
+      await keepInPlace(() => undefined, change)
+      expect(change).toHaveBeenCalledOnce()
     })
   })
 })

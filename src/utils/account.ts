@@ -42,6 +42,13 @@ export function childUsernamesFrom(entries: string[]): string[] {
   return [...new Set(entries.map(normalizeUsername).filter((u) => u !== ''))]
 }
 
+/** What a person is called on their own pages: nickname, else real name, else username */
+export function greetingName(
+  user: { username: string; displayName?: string; realName?: string } | null | undefined
+): string {
+  return user?.displayName || user?.realName || user?.username || ''
+}
+
 export function isValidEmail(email: string): boolean {
   return EMAIL_PATTERN.test(email)
 }

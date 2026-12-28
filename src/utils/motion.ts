@@ -4,6 +4,8 @@
  * CSS rule in main.css covers animations and transitions).
  */
 
+import { nextTick } from 'vue'
+
 /** Whether the user asked their system to reduce motion */
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -14,6 +16,22 @@ export function prefersReducedMotion(): boolean {
 /** Smooth scrolling, unless the user asked to reduce motion: then jump straight there */
 export function scrollMotion(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth'
+}
+
+/**
+ * Make a change that moves the rows of a list, and scroll by as much, so that the row the user is
+ * at stays where it was. `find` looks the row up before and after.
+ */
+export async function keepInPlace(
+  find: () => HTMLElement | undefined,
+  change: () => void
+): Promise<void> {
+  const before = find()?.getBoundingClientRect().top
+  change()
+  await nextTick()
+  const after = find()?.getBoundingClientRect().top
+  if (before === undefined || after === undefined || after === before) return
+  window.scrollBy({ top: after - before, behavior: 'instant' })
 }
 
 /** Room left above an element brought into view, below the navbar */

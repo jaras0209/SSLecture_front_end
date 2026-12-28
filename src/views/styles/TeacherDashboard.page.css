@@ -47,6 +47,11 @@
   gap: 2rem;
 }
 
+/* The roster alone, before a student is chosen */
+:where(body:has(.teacher-dashboard)) .care-body:not(.details-open) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Below this the roster's columns don't fit beside the student's details */
 @media (max-width: 1099px) {
   :where(body:has(.teacher-dashboard)) .dashboard-body {
