@@ -366,11 +366,14 @@ test.describe('teacher', () => {
         }
       }
     })
-    await page.getByRole('button', { name: /全體學員名冊/ }).click()
     const row = page.locator('.students-table tbody tr', { hasText: 'student' })
-    await expect(row).toContainText('2 篇待回覆')
-    await row.locator('.btn-secondary').click()
-    await page.locator('.drawer-tab-btn').first().click()
+    const openNotes = async () => {
+      await page.getByRole('button', { name: /全體學員名冊/ }).click()
+      await expect(row).toContainText('2 篇待回覆')
+      await row.locator('.btn-secondary').click()
+      await page.locator('.drawer-tab-btn').first().click()
+    }
+    await openNotes()
     // every listen, newest first, not only the latest
     const listens = page.locator('.notes-text-box')
     await expect(listens).toHaveCount(2)
@@ -384,7 +387,14 @@ test.describe('teacher', () => {
     await reply.press('Enter')
     await reply.pressSequentially('繼續加油')
     await expect(page.locator('.feedback-item')).toHaveCount(0)
+
+    // Not lost when the page is loaded again before it is sent
+    await page.reload()
+    await openNotes()
+    await expect(page.locator('.draft-note')).toContainText('還沒有送出')
+    await expect(reply).toHaveValue('寫得很好，\n繼續加油')
     await page.locator('.notes-feedback-area .btn-primary').first().click()
+    await expect(page.locator('.draft-note')).toHaveCount(0)
     await expect(page.locator('.feedback-item').first()).toContainText('繼續加油')
 
     await page.keyboard.press('Escape')

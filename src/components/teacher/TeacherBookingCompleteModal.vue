@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div v-if="modelValue && session" class="modal-overlay" @click.self="close()">
       <div
-        v-dialog="() => close()"
+        v-dialog.read="() => close()"
         class="glass-panel modal-card complete-modal-card"
         role="dialog"
         aria-modal="true"

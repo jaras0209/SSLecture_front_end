@@ -826,21 +826,6 @@ function backToCourses() {
   border-color: var(--primary, #6366f1);
 }
 
-.draft-note {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.draft-discard {
-  border: none;
-  background: none;
-  padding: 0.25rem;
-  font: inherit;
-  color: var(--primary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .review-form {
   background: rgba(99, 102, 241, 0.04);
   border: 1px solid rgba(99, 102, 241, 0.12);

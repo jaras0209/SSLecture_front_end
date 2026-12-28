@@ -121,8 +121,10 @@
                   <span v-if="student.realName" class="student-id-tag"
                     >@{{ student.username }}</span
                   >
-                  <span v-if="awaitingOf(student)" class="badge badge-awaiting">
-                    {{ $t('teacher.studentList.awaitingReply', { n: awaitingOf(student) }) }}
+                  <span v-if="awaiting.get(student.username)" class="badge badge-awaiting">
+                    {{
+                      $t('teacher.studentList.awaitingReply', { n: awaiting.get(student.username) })
+                    }}
                   </span>
                 </div>
               </div>
@@ -285,6 +287,12 @@ watch(
 
 const { studentsList } = useStudentList()
 const { awaitingOf } = useAwaitingReply()
+/**
+ * Notes waiting for a reply, by username: counted when the notes or replies change, not again for
+ * every letter typed in the search (it goes through all the notes of the whole church)
+ */
+const awaiting = computed(() => new Map(studentsList.value.map((s) => [s.username, awaitingOf(s)])))
+const isAwaiting = (s: StudentProgressSummary) => !!awaiting.value.get(s.username)
 const myStudentsCount = computed(() => {
   const currentUserRole = authStore.currentUser?.role
   const currentUsername = authStore.currentUser?.username
@@ -332,7 +340,7 @@ const filter = ref<StudentFilter>('all')
 
 const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolean> = {
   all: () => true,
-  awaiting: (s) => awaitingOf(s) > 0,
+  awaiting: isAwaiting,
   // for a pastor too: mentors are what they assign
   unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
   'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
@@ -375,7 +383,7 @@ const filteredStudents = computed(() =>
         FILTERS[filter.value](s) ||
         (filter.value === 'unassigned' && justAssigned.value.has(s.username))
     )
-    .sort((a, b) => Number(awaitingOf(b) > 0) - Number(awaitingOf(a) > 0))
+    .sort((a, b) => Number(isAwaiting(b)) - Number(isAwaiting(a)))
 )
 const { shown: shownStudents, showMore } = useShowMore(filteredStudents, [
   currentTab,

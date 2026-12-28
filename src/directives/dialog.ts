@@ -6,6 +6,8 @@
  *   <div v-if="open" role="dialog" v-dialog="close">…</div>
  *
  * - 開啟時把焦點移進對話框（[autofocus] → 第一個輸入欄位 → 第一個可聚焦元素 → 對話框本身）
+ *   加上 .read（v-dialog.read）時停在對話框本身：打開後要先讀內容或做選擇的，不直接進入輸入欄位，
+ *   否則手機一打開就跳出鍵盤，蓋住要讀的內容
  * - Tab / Shift+Tab 只在對話框內循環，不會跑到背後的頁面
  * - Esc 呼叫關閉函式（與按「取消」或點背景相同）
  * - 關閉後把焦點還給開啟對話框的元素
@@ -82,7 +84,7 @@ function onKeydown(e: KeyboardEvent) {
 
 const dialogs = new WeakMap<HTMLElement, OpenDialog>()
 
-export const vDialog: Directive<HTMLElement, () => void> = {
+export const vDialog: Directive<HTMLElement, () => void, 'read'> = {
   mounted(el, binding) {
     const dialog: OpenDialog = { el, close: binding.value, returnTo: document.activeElement }
     dialogs.set(el, dialog)
@@ -90,7 +92,8 @@ export const vDialog: Directive<HTMLElement, () => void> = {
     if (stack.length === 1) document.addEventListener('keydown', onKeydown)
     // Lets the dialog itself take focus when it has nothing focusable
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
-    initialFocus(el).focus({ preventScroll: true })
+    const target = binding.modifiers.read ? el : initialFocus(el)
+    target.focus({ preventScroll: true })
   },
   updated(el, binding) {
     const dialog = dialogs.get(el)

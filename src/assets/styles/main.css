@@ -1047,3 +1047,19 @@ h6 {
     scroll-behavior: auto !important;
   }
 }
+
+/* A form filled in with what was left unsent (utils/noteDrafts.ts) */
+.draft-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.draft-discard {
+  border: none;
+  background: none;
+  padding: 0.25rem;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}

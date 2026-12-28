@@ -515,6 +515,8 @@
       "feedbackTitle": "Replies",
       "feedbackInputLabel": "Reply to the notes on {course}",
       "feedbackSaved": "Reply sent; the student can see it on that course",
+      "draftRestored": "This is the reply you were writing; it hasn't been sent yet.",
+      "draftDiscard": "Clear it",
       "replyPlaceholder": "Write a reply to the student…",
       "replyBtn": "Send reply"
     },

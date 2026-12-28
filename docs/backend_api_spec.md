@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.23.2
+> **文件版本**：v1.23.3
 > **最後更新**：2026-12-28
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -2361,7 +2361,7 @@ PATCH /bookings/sessions/:sessionId/attendees/:studentUsername
 以下只屬於這台裝置，接上後端後仍留在瀏覽器（不對應 API）：`superstart_session`（登入期限計時）、
 `superstart_lang`（語言）、`superstart_last_backup_at`（上次備份時間）；`superstart_user` 改由 `GET /auth/me` 取得。
 
-學員還沒送出的聽課心得暫存在 `sessionStorage` 的 `superstart_note_drafts`（`src/utils/noteDrafts.ts`），不送到伺服器：
+學員還沒送出的聽課心得，以及教師、牧者、管理員還沒送出的回覆，暫存在 `sessionStorage` 的 `superstart_note_drafts`（`src/utils/noteDrafts.ts`），不送到伺服器：
 只在同一個瀏覽器分頁內有效，送出、按下登出、換人登入或關閉分頁後就不在了；閒置而自動登出時保留，讓本人登入後接著寫。
 
 ### Store 函式 → API 對照表
@@ -2499,6 +2499,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.23.3（2026-12-28）還沒送出的回覆暫存在瀏覽器分頁
+
+- 說明前端的行為（API 不變）：教師、牧者、管理員寫到一半的心得回覆，和學員的心得一樣暫存在 `sessionStorage`，
+  重新整理或閒置登出後可以接著寫；送出、按下登出、換人登入或關閉分頁後就不在了
 
 ### v1.23.2（2026-12-28）暫時無法換發時保留登入
 

@@ -1,11 +1,18 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach } from 'vitest'
 import { DOMWrapper } from '@vue/test-utils'
 import TeacherNotesDialog from '@/components/teacher/TeacherNotesDialog.vue'
 import type { StudentProgressSummary } from '@/types/student'
 import type { ListenSession } from '@/types/courses'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
-import { mountWith, toastTexts, t } from '@/__tests__/helpers'
+import {
+  keepNoteDraftsOf,
+  noteDraftsOf,
+  replyDraftsOf,
+  saveEntryDraft,
+  saveReplyDraft
+} from '@/utils/noteDrafts'
+import { mountPrepared, mountWith, toastTexts, t } from '@/__tests__/helpers'
 
 const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
 const $$ = (sel: string) => new DOMWrapper(document.body).findAll(sel)
@@ -109,6 +116,12 @@ describe('TeacherNotesDialog', () => {
     wrapper.unmount()
   })
 
+  it('starts at the notes, not in the reply (a phone would cover them with its keyboard)', () => {
+    const { wrapper } = open()
+    expect(document.activeElement).toBe($('[role=dialog]').element)
+    wrapper.unmount()
+  })
+
   it('still shows the one note of a record older than listens', () => {
     const old = { ...record('c1', true, '舊的心得'), sessions: [] }
     const { wrapper } = open({ student: { ...student, records: [old] } })
@@ -206,5 +219,76 @@ describe('TeacherNotesDialog', () => {
     const { wrapper } = open({ student: null })
     expect($('[role="dialog"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+})
+
+describe('unsent replies', () => {
+  const box = () => $('.notes-feedback-area textarea')
+  const text = () => (box().element as HTMLTextAreaElement).value
+  const other = { ...student, username: 'student2', realName: '小華' }
+  const asTeacher = () => {
+    useAuthStore().currentUser = {
+      username: 'teacher',
+      role: 'teacher',
+      loginMethod: 'credentials'
+    }
+  }
+  const openAsTeacher = () =>
+    mountPrepared(TeacherNotesDialog, asTeacher, {
+      props: { modelValue: true, student, totalCourses: 4, canSendFeedback: true },
+      attachTo: document.body
+    }).wrapper
+  beforeEach(() => sessionStorage.clear())
+
+  it('are there again after another student and after a reload, and say so', async () => {
+    const wrapper = openAsTeacher()
+    await box().setValue('寫到一半')
+    expect($('.draft-note').exists()).toBe(false)
+
+    await wrapper.setProps({ student: other })
+    expect(text()).toBe('')
+    expect($('.draft-note').exists()).toBe(false)
+    await wrapper.setProps({ student })
+    expect(text()).toBe('寫到一半')
+    wrapper.unmount()
+
+    const again = openAsTeacher()
+    expect(text()).toBe('寫到一半')
+    expect($('.draft-note').text()).toContain(t('teacher.notes.draftRestored'))
+    again.unmount()
+  })
+
+  it('can be cleared, and are gone once sent', async () => {
+    saveReplyDraft('teacher', 'student', 'c1', '不要了')
+    let wrapper = openAsTeacher()
+    await $('.draft-discard').trigger('click')
+    expect(text()).toBe('')
+    expect($('.draft-note').exists()).toBe(false)
+    expect(replyDraftsOf('teacher', 'student')).toEqual({})
+    wrapper.unmount()
+
+    saveReplyDraft('teacher', 'student', 'c1', '繼續加油')
+    wrapper = openAsTeacher()
+    await $('.notes-feedback-area .btn-primary').trigger('click')
+    expect($$('.feedback-item')).toHaveLength(1)
+    expect(text()).toBe('')
+    expect($('.draft-note').exists()).toBe(false)
+    expect(replyDraftsOf('teacher', 'student')).toEqual({})
+    wrapper.unmount()
+  })
+
+  it("belong to who wrote them, and leave the writer's other drafts alone", () => {
+    saveReplyDraft('teacher', 'student', 'c1', '老師的')
+    saveReplyDraft('teacher', 'student2', 'c1', '給小華的')
+    saveEntryDraft('teacher', 'c1', { lecturer: '', listenedAt: '', notes: '心得' })
+    saveReplyDraft('teacher', 'student', 'c1', '')
+    expect(replyDraftsOf('teacher', 'student2')).toEqual({ c1: '給小華的' })
+    expect(noteDraftsOf('teacher', 'c1').entry?.notes).toBe('心得')
+    saveEntryDraft('teacher', 'c1', null)
+    expect(replyDraftsOf('teacher', 'student2')).toEqual({ c1: '給小華的' })
+
+    expect(replyDraftsOf('pastor', 'student2')).toEqual({})
+    keepNoteDraftsOf('pastor') // someone else signed in
+    expect(sessionStorage.getItem('superstart_note_drafts')).toBeNull()
   })
 })

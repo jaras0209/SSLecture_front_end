@@ -4,7 +4,7 @@
     <transition name="dialog-fade">
       <div v-if="modelValue" class="pd-overlay" @click.self="close">
         <div
-          v-dialog="close"
+          v-dialog.read="close"
           class="pd-card glass-panel"
           role="dialog"
           aria-modal="true"

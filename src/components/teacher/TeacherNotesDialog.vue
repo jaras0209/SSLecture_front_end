@@ -3,7 +3,7 @@
     <Transition name="notes-dialog-fade">
       <div v-if="modelValue && student" class="notes-dialog-overlay" @click.self="close">
         <div
-          v-dialog="close"
+          v-dialog.read="close"
           class="notes-dialog-card"
           role="dialog"
           aria-modal="true"
@@ -174,11 +174,25 @@
                     <span class="feedback-text">{{ fb.message }}</span>
                   </li>
                 </ul>
+                <p
+                  v-if="canSendFeedback && restoredDrafts.has(record.courseId)"
+                  class="draft-note"
+                  role="status"
+                >
+                  {{ $t('teacher.notes.draftRestored') }}
+                  <button
+                    type="button"
+                    class="draft-discard"
+                    @click="setDraft(record.courseId, '')"
+                  >
+                    {{ $t('teacher.notes.draftDiscard') }}
+                  </button>
+                </p>
                 <div v-if="notesCount(record) && canSendFeedback" class="feedback-input-row">
                   <!-- Enter only starts a new line: with an input method it also confirms the
                        characters being typed, and a reply can't be taken back once sent -->
                   <textarea
-                    v-model="feedbackInputs[record.courseId]"
+                    :value="feedbackInputs[record.courseId] ?? ''"
                     :maxlength="MAX_LENGTH.feedbackReply"
                     rows="3"
                     class="form-input"
@@ -187,6 +201,7 @@
                     "
                     :placeholder="$t('teacher.notes.replyPlaceholder')"
                     :aria-describedby="`reply-count-${record.courseId}`"
+                    @input="setDraft(record.courseId, ($event.target as HTMLTextAreaElement).value)"
                   ></textarea>
                   <CharCount
                     :id="`reply-count-${record.courseId}`"
@@ -227,6 +242,7 @@ import { useToast } from '@/composables/useToast'
 import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { usesBackend } from '@/utils/backendMode'
 import { notesCount } from '@/utils/listenNotes'
+import { replyDraftsOf, saveReplyDraft, type ReplyDrafts } from '@/utils/noteDrafts'
 import type { StudentProgressSummary } from '@/types/student'
 
 const { t } = useI18n()
@@ -251,8 +267,10 @@ const { awaitingOn } = useAwaitingReply()
 
 // Internal state
 const notesFilter = ref<'all' | 'completed' | 'incomplete' | 'has-notes'>('all')
-/** Draft replies, per course of the student shown */
-const feedbackInputs = ref<Record<string, string>>({})
+/** Draft replies, per course of the student shown; kept until sent (utils/noteDrafts.ts) */
+const feedbackInputs = ref<ReplyDrafts>({})
+/** Courses whose reply was filled in from a draft: say so, it looks as if it had been sent */
+const restoredDrafts = ref(new Set<string>())
 
 // Opens on the courses with notes, if there are any: most of the 30 have none
 watch(
@@ -266,11 +284,31 @@ watch(
 
 // A draft belongs to the student it was written for: never show it on another's course
 watch(
-  () => props.student?.username,
-  () => {
-    feedbackInputs.value = {}
-  }
+  () => [props.modelValue, props.student?.username] as const,
+  ([open, student]) => {
+    if (!open || !student) return
+    feedbackInputs.value = { ...replyDraftsOf(authStore.currentUser?.username ?? '', student) }
+    restoredDrafts.value = new Set(Object.keys(feedbackInputs.value))
+  },
+  { immediate: true }
 )
+
+function setDraft(courseId: string, text: string) {
+  feedbackInputs.value[courseId] = text
+  if (!text) restoredDrafts.value.delete(courseId)
+  saveReplyDraft(
+    authStore.currentUser?.username ?? '',
+    props.student?.username ?? '',
+    courseId,
+    text
+  )
+}
+
+/** Sent: nothing left to keep, also if another student is shown by now */
+function forgetDraft(student: string, courseId: string) {
+  if (props.student?.username === student) setDraft(courseId, '')
+  else saveReplyDraft(authStore.currentUser?.username ?? '', student, courseId, '')
+}
 
 function close() {
   emit('update:modelValue', false)
@@ -306,7 +344,7 @@ async function sendReply(courseId: string) {
       if (result.message) toast(result.message, 'error')
       return
     }
-    feedbackInputs.value[courseId] = ''
+    forgetDraft(student, courseId)
     toast(t('teacher.notes.feedbackSaved'), 'success')
     return
   }
@@ -316,7 +354,7 @@ async function sendReply(courseId: string) {
       toast(t('stores.courses.replyTooLong', { max: MAX_LENGTH.feedbackReply }), 'error')
     return
   }
-  feedbackInputs.value[courseId] = ''
+  forgetDraft(student, courseId)
   toast(t('teacher.notes.feedbackSaved'), 'success')
 }
 </script>

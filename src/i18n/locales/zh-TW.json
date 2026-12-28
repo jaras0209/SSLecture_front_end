@@ -515,6 +515,8 @@
       "feedbackTitle": "輔導回覆",
       "feedbackInputLabel": "回覆「{course}」的心得",
       "feedbackSaved": "已送出回覆，學員可在該課程看到",
+      "draftRestored": "這是上次寫到一半的回覆，還沒有送出。",
+      "draftDiscard": "清除",
       "replyPlaceholder": "寫下給學員的回覆…",
       "replyBtn": "送出回覆"
     },
