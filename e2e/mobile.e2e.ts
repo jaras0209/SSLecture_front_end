@@ -155,6 +155,25 @@ test.describe('on a phone', () => {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([])
   })
 
+  test("fits an admin's members on short cards, every control on screen and named", async ({
+    page,
+    openWith
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 360, height: 664 })
+    await openWith('admin', { superstart_user: users.admin })
+    // A student or teacher: the longest card, with a gender
+    const card = page
+      .locator('.member-table tbody tr', { has: page.locator('.gender-select') })
+      .first()
+    await expect(card).toBeVisible()
+    expect((await card.boundingBox())!.height).toBeLessThan(664 / 2.4)
+    for (const control of await card.locator('select, button, .checkmark').all())
+      expect(await withinWidth(control)).toBe(true)
+    await expect(card.locator('.gender-label')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  })
+
   test("tapping a student's progress shows their details", async ({ page, openWith }) => {
     await openWith('teacher', { superstart_user: users.pastor })
     const view = page.locator('.students-table tbody tr button').first()

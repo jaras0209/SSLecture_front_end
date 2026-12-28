@@ -47,7 +47,7 @@
       role="region"
       :aria-label="$t('a11y.tableScroll', { title: $t('admin.userList.tableCaption') })"
     >
-      <table class="admin-table stack-on-phone">
+      <table class="admin-table member-table stack-on-phone">
         <caption class="sr-only">
           {{
             $t('admin.userList.tableCaption')
@@ -87,7 +87,7 @@
                 }}</span>
               </div>
             </td>
-            <td :data-label="`${$t('admin.userList.colRole')} / ${$t('gender.label')}`">
+            <td :data-label="$t('admin.userList.colRole')">
               <!-- Dynamic Role Selector -->
               <select
                 v-model="user.role"
@@ -102,11 +102,11 @@
                 <option value="pastor">{{ $t('admin.roles.pastor') }}</option>
                 <option value="admin">{{ $t('admin.roles.admin') }}</option>
               </select>
-              <GenderSelect
-                v-if="authStore.hasGender(user.username)"
-                :username="user.username"
-                class="table-select-input mt-1"
-              />
+              <template v-if="authStore.hasGender(user.username)">
+                <!-- On phones the select has a line of its own; it is named for screen readers -->
+                <span class="gender-label" aria-hidden="true">{{ $t('gender.label') }}</span>
+                <GenderSelect :username="user.username" class="table-select-input mt-1" />
+              </template>
             </td>
             <td class="text-center" :data-label="$t('admin.userList.colRestrictStudent')">
               <!-- Checkbox to restrict student dashboard -->
@@ -381,6 +381,54 @@ function getAvatarClass(role: UserRole) {
 .password-col:not(:lang(en)) {
   display: inline-block;
   width: 2.1em;
+}
+
+.gender-label {
+  display: none;
+}
+
+/*
+ * Phones: a member's card (.stack-on-phone, main.css) in two columns, so it isn't half a screen
+ * tall: who, role and gender across it, then the two pages and the two buttons side by side
+ */
+@media (max-width: 640px) {
+  table.member-table.stack-on-phone.stack-on-phone tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+  }
+
+  .member-table td:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+
+  table.member-table.stack-on-phone.stack-on-phone td:nth-child(n + 3) {
+    /* Each control right after its own name, not against the next one's */
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+  }
+
+  table.member-table.stack-on-phone.stack-on-phone td:nth-child(n + 3)::before {
+    flex: 0 1 auto;
+  }
+
+  /* Short names: the selects fit beside them on a 360px phone */
+  table.member-table.stack-on-phone.stack-on-phone td:nth-child(2)::before {
+    flex-basis: 5rem;
+  }
+
+  /* As the names of the other cells */
+  .gender-label {
+    display: block;
+    flex: 0 0 5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .member-table .table-select-input {
+    margin-top: 0;
+  }
 }
 
 .user-filters {
