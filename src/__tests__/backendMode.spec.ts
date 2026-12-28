@@ -1101,17 +1101,19 @@ describe('replies to notes with the backend', () => {
         return { success: true, message: '' }
       })
     const $ = (sel: string) => new DOMWrapper(document.body).find(sel)
-    await $('.notes-feedback-area input').setValue('寫得很好')
+    await $('.notes-feedback-area textarea').setValue('寫得很好')
     await $('.notes-feedback-area .btn-primary').trigger('click')
     await flushPromises()
     expect(send).toHaveBeenCalledWith('student', 'c1', '寫得很好')
     expect(toastTexts()).toContain('權限不足')
-    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('寫得很好')
+    expect(($('.notes-feedback-area textarea').element as HTMLTextAreaElement).value).toBe(
+      '寫得很好'
+    )
 
     await $('.notes-feedback-area .btn-primary').trigger('click')
     await flushPromises()
     expect(toastTexts()).toContain(t('teacher.notes.feedbackSaved'))
-    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('')
+    expect(($('.notes-feedback-area textarea').element as HTMLTextAreaElement).value).toBe('')
     // The name the server gave (this browser doesn't know that account)
     expect($('.feedback-item').text()).toContain('王老師')
     wrapper.unmount()

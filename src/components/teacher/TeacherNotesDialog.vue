@@ -175,16 +175,23 @@
                   </li>
                 </ul>
                 <div v-if="notesCount(record) && canSendFeedback" class="feedback-input-row">
-                  <input
+                  <!-- Enter only starts a new line: with an input method it also confirms the
+                       characters being typed, and a reply can't be taken back once sent -->
+                  <textarea
                     v-model="feedbackInputs[record.courseId]"
                     :maxlength="MAX_LENGTH.feedbackReply"
-                    type="text"
+                    rows="3"
                     class="form-input"
                     :aria-label="
                       $t('teacher.notes.feedbackInputLabel', { course: record.courseTitle })
                     "
                     :placeholder="$t('teacher.notes.replyPlaceholder')"
-                    @keydown.enter.prevent="onSendFeedback(record.courseId)"
+                    :aria-describedby="`reply-count-${record.courseId}`"
+                  ></textarea>
+                  <CharCount
+                    :id="`reply-count-${record.courseId}`"
+                    :length="(feedbackInputs[record.courseId] ?? '').length"
+                    :max="MAX_LENGTH.feedbackReply"
                   />
                   <BusyButton
                     :busy="isBusy(record.courseId)"
@@ -205,6 +212,7 @@
 
 <script setup lang="ts">
 import BusyButton from '@/components/shared/BusyButton.vue'
+import CharCount from '@/components/shared/CharCount.vue'
 import { useBusy } from '@/composables/useBusy'
 import AppIcon from '@/components/shared/AppIcon.vue'
 import { MAX_LENGTH } from '@/utils/limits'
@@ -629,7 +637,15 @@ async function sendReply(courseId: string) {
 
 .feedback-input-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+}
+
+.feedback-input-row textarea {
+  flex: 1 0 100%;
+  resize: vertical;
 }
 
 .feedback-input-row .btn {

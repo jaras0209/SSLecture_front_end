@@ -7,8 +7,8 @@
  *   1. 統一 base URL（從 VITE_API_BASE_URL 環境變數讀取）
  *   2. 自動注入 JWT Authorization header
  *   3. 統一錯誤格式解析（ApiError），前端產生的錯誤訊息走 i18n
- *   4. 401 時以 Refresh Token 換發一次再重試（接上後端時，見 utils/backendMode.ts）；換發失敗時通知
- *      onSessionExpired() 註冊的處理（App.vue：登出並回到登入頁）
+ *   4. 401 時以 Refresh Token 換發一次再重試（接上後端時，見 utils/backendMode.ts）；後端說登入已失效時通知
+ *      onSessionExpired() 註冊的處理（App.vue：登出並回到登入頁）。伺服器暫時無法換發時保留登入，回報那個錯誤
  *   5. 逾時（預設 DEFAULT_TIMEOUT_MS）與呼叫端取消（AbortSignal）
  *   6. 204 No Content / 空 body 回傳 undefined
  *
@@ -130,16 +130,19 @@ export function onSessionExpired(handler: () => void): () => void {
 // ─── Refresh Token 機制 ───────────────────────────────────────────────────────
 
 let _isRefreshing = false
-let _refreshPromise: Promise<boolean> | null = null
+let _refreshPromise: Promise<ApiError | null> | null = null
+
+const signInEnded = () => new ApiError(401, 'UNAUTHORIZED', t('api.errors.unauthorized'))
 
 /**
- * 以 Refresh Token 向後端換發新的 Token（POST /auth/refresh）。換發失敗（過期、已撤銷、帳號已變更）時清除 Token。
- * 示範模式沒有後端，一律失敗。
+ * 以 Refresh Token 向後端換發新的 Token（POST /auth/refresh）。成功時回傳 null，否則回傳原因。
+ * 後端說登入已失效（過期、已撤銷、帳號已變更或停用）時清除 Token；連不上、伺服器重啟或忙碌（5xx、429）
+ * 不代表登入失效，保留 Token，下一個請求再試。示範模式沒有後端，一律失敗。
  */
-async function refreshToken(): Promise<boolean> {
-  if (!usesBackend()) return false
+async function refreshToken(): Promise<ApiError | null> {
+  if (!usesBackend()) return signInEnded()
   const refresh = safeGet<string>(REFRESH_KEY, '')
-  if (!refresh) return false
+  if (!refresh) return signInEnded()
   try {
     const { res, text } = await send(
       API_BASE + '/auth/refresh',
@@ -152,18 +155,16 @@ async function refreshToken(): Promise<boolean> {
     )
     const tokens = parseResponse<{ accessToken: string; refreshToken: string }>(res, text)
     saveTokens(tokens.accessToken, tokens.refreshToken)
-    return true
+    return null
   } catch (err) {
-    // The server can't be reached: keep the tokens and try again on the next request
-    if (err instanceof ApiError && (err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT')) {
-      return false
-    }
+    if (!(err instanceof ApiError)) throw err
+    if (err.status !== 401 && err.code !== 'ACCOUNT_DISABLED') return err
     clearTokens()
-    return false
+    return signInEnded()
   }
 }
 
-async function ensureTokenRefreshed(): Promise<boolean> {
+async function ensureTokenRefreshed(): Promise<ApiError | null> {
   if (_isRefreshing && _refreshPromise) return _refreshPromise
   _isRefreshing = true
   _refreshPromise = refreshToken().finally(() => {
@@ -235,13 +236,13 @@ async function requestOnce<T>(
     !options.isRetry
   ) {
     const hadSignIn = hasTokens()
-    const refreshed = await ensureTokenRefreshed()
-    if (refreshed) {
+    const problem = await ensureTokenRefreshed()
+    if (!problem) {
       return requestOnce<T>(method, path, body, { ...options, isRetry: true })
     }
-    // The sign-in ended on the server (not just an unreachable server: the tokens are gone)
+    // The sign-in ended on the server (not just a server in trouble: the tokens are gone)
     if (hadSignIn && !hasTokens()) sessionExpiredHandler?.()
-    throw new ApiError(401, 'UNAUTHORIZED', t('api.errors.unauthorized'))
+    throw problem
   }
 
   return parseResponse<T>(res, text)

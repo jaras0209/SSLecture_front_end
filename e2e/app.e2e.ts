@@ -378,10 +378,14 @@ test.describe('teacher', () => {
     await expect(listens.nth(0)).toContainText('再聽一次的心得')
     await expect(listens.nth(1)).toContainText('張牧師')
     await expect(listens.nth(1)).toContainText('我的心得')
-    const reply = page.locator('.notes-feedback-area input').first()
-    await reply.fill('寫得很好，繼續加油')
+    // Enter starts a new line; only the button sends
+    const reply = page.locator('.notes-feedback-area textarea').first()
+    await reply.fill('寫得很好，')
     await reply.press('Enter')
-    await expect(page.locator('.feedback-item').first()).toContainText('寫得很好，繼續加油')
+    await reply.pressSequentially('繼續加油')
+    await expect(page.locator('.feedback-item')).toHaveCount(0)
+    await page.locator('.notes-feedback-area .btn-primary').first().click()
+    await expect(page.locator('.feedback-item').first()).toContainText('繼續加油')
 
     await page.keyboard.press('Escape')
     await expect(row).not.toContainText('待回覆')
@@ -396,7 +400,8 @@ test.describe('teacher', () => {
     await page.locator('.course-card').first().click()
     const item = page.locator('.course-feedback-item')
     await expect(item).toContainText('王老師')
-    await expect(item).toContainText('寫得很好，繼續加油')
+    const text = item.locator('.course-feedback-text')
+    expect(await text.innerText()).toBe('寫得很好，\n繼續加油') // on two lines, as written
     await expect(item.locator('.course-feedback-new')).toBeVisible()
     // opening the course counts as reading it
     await expect(page.locator('#tab-sermons .booking-badge')).toHaveCount(0)

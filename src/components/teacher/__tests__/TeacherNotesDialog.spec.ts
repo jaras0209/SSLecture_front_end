@@ -131,9 +131,9 @@ describe('TeacherNotesDialog', () => {
 
   it("does not carry a draft reply over to another student's course", async () => {
     const { wrapper } = open()
-    await $('.notes-feedback-area input').setValue('寫給小明的')
+    await $('.notes-feedback-area textarea').setValue('寫給小明的')
     await wrapper.setProps({ student: { ...student, username: 'other', realName: '小華' } })
-    expect(($('.notes-feedback-area input').element as HTMLInputElement).value).toBe('')
+    expect(($('.notes-feedback-area textarea').element as HTMLTextAreaElement).value).toBe('')
     wrapper.unmount()
   })
 
@@ -152,7 +152,7 @@ describe('TeacherNotesDialog', () => {
     auth.currentUser = { username: 'teacher', role: 'teacher', loginMethod: 'credentials' }
     auth.usersDb.teacher.realName = '王老師'
     const courses = useCoursesStore()
-    const input = $('.notes-feedback-area input')
+    const input = $('.notes-feedback-area textarea')
     const send = $('.notes-feedback-area .btn-primary')
     expect(input.attributes('aria-label')).toBe(
       t('teacher.notes.feedbackInputLabel', { course: '課程 c1' })
@@ -166,11 +166,14 @@ describe('TeacherNotesDialog', () => {
     expect(courses.getFeedback('student', 'c1')).toMatchObject([
       { author: 'teacher', message: '寫得很好' }
     ])
-    expect((input.element as HTMLInputElement).value).toBe('')
+    expect((input.element as HTMLTextAreaElement).value).toBe('')
     expect(toastTexts().at(-1)).toBe(t('teacher.notes.feedbackSaved'))
 
+    // Enter doesn't send: an input method uses it to confirm what is being typed
     await input.setValue('繼續加油')
     await input.trigger('keydown', { key: 'Enter' })
+    expect($$('.feedback-item')).toHaveLength(1)
+    await send.trigger('click')
     const items = $$('.feedback-item').map((i) => i.text())
     expect(items).toHaveLength(2)
     expect(items[0]).toContain('王老師')
@@ -187,7 +190,7 @@ describe('TeacherNotesDialog', () => {
     useCoursesStore().addFeedback('student', 'c1', 'teacher', '寫得很好')
     await wrapper.vm.$nextTick()
     expect($('.notes-feedback-area').text()).toContain('寫得很好')
-    expect($('.notes-feedback-area input').exists()).toBe(false)
+    expect($('.notes-feedback-area textarea').exists()).toBe(false)
     wrapper.unmount()
   })
 

@@ -265,7 +265,10 @@ describe('auth store with the backend', () => {
     expect(auth.currentUser?.church).toBe('愛與話語')
   })
 
-  it('ends the sign-in when the server will not renew it', async () => {
+  it.each([
+    [401, 'REFRESH_TOKEN_EXPIRED'],
+    [403, 'ACCOUNT_DISABLED']
+  ])('ends the sign-in when the server will not renew it (%i %s)', async (status, code) => {
     localStorage.setItem('superstart_access_token', JSON.stringify('old'))
     localStorage.setItem('superstart_refresh_token', JSON.stringify('refresh-1'))
     localStorage.setItem(
@@ -273,7 +276,7 @@ describe('auth store with the backend', () => {
       JSON.stringify({ username: 'student', role: 'student' })
     )
     routes['GET /auth/me'] = () => fail(401, 'TOKEN_EXPIRED')
-    routes['POST /auth/refresh'] = () => fail(401, 'REFRESH_TOKEN_EXPIRED')
+    routes['POST /auth/refresh'] = () => fail(status, code)
     const expired = vi.fn()
     const stop = onSessionExpired(expired)
     const auth = useAuthStore()
@@ -286,7 +289,18 @@ describe('auth store with the backend', () => {
     stop()
   })
 
-  it('keeps the sign-in when the server is only unreachable', async () => {
+  // A restart, an update or a busy server must not sign out everyone whose access token just ran out
+  it.each<[string, () => Response]>([
+    [
+      'is unreachable',
+      () => {
+        throw new TypeError('Failed to fetch')
+      }
+    ],
+    ['restarts behind its proxy (502)', () => new Response('Bad Gateway', { status: 502 })],
+    ['has an error of its own (500)', () => fail(500, 'INTERNAL_ERROR')],
+    ['is busy (429)', () => new Response('', { status: 429 })]
+  ])('keeps the sign-in when the server %s', async (_, answer) => {
     localStorage.setItem('superstart_access_token', JSON.stringify('old'))
     localStorage.setItem('superstart_refresh_token', JSON.stringify('refresh-1'))
     localStorage.setItem(
@@ -294,9 +308,7 @@ describe('auth store with the backend', () => {
       JSON.stringify({ username: 'student', role: 'student' })
     )
     routes['GET /auth/me'] = () => fail(401, 'TOKEN_EXPIRED')
-    routes['POST /auth/refresh'] = () => {
-      throw new TypeError('Failed to fetch')
-    }
+    routes['POST /auth/refresh'] = answer
     const expired = vi.fn()
     const stop = onSessionExpired(expired)
     const auth = useAuthStore()

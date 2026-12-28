@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.23.1
+> **文件版本**：v1.23.2
 > **最後更新**：2026-12-28
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -2439,7 +2439,8 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 1. 登入 → 取得 accessToken + refreshToken，存入 localStorage
 2. 每次 API 請求，由前端 `src/utils/api.ts` 自動帶入 Authorization header
 3. 若收到 401 TOKEN_EXPIRED，自動呼叫 POST /auth/refresh 換發新 Token
-4. 若換發失敗（REFRESH_TOKEN_EXPIRED），清除 Token，導向登入頁
+4. 若後端不再換發（401 REFRESH_TOKEN_EXPIRED、403 ACCOUNT_DISABLED），清除 Token，導向登入頁
+5. 若暫時無法換發（連不上、5xx、429），保留 Token 與登入，下一個請求再試
 ```
 
 #### 記住我與閒置登出
@@ -2477,8 +2478,9 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 
 1. **設定 API 網址**：在 `.env.production` 設定 `VITE_API_BASE_URL` 並**重新建置**（網站的 CSP 只允許連線到這個網址），
    並把 `VITE_DEMO_MODE` 設為 `false`：前端以這兩個設定判斷是否接上後端（`src/utils/backendMode.ts`）
-2. **Token 換發**（已完成）：`src/utils/api.ts` 遇到 `401` 時以 `POST /auth/refresh` 換發一次再重試；換發失敗時
-   App 登出並回到登入頁，登入頁說明「登入已過期，或帳號已有變更」。登入、註冊等不帶 Token 的請求不換發
+2. **Token 換發**（已完成）：`src/utils/api.ts` 遇到 `401` 時以 `POST /auth/refresh` 換發一次再重試；後端回 `401` 或
+   `403 ACCOUNT_DISABLED` 時 App 登出並回到登入頁，登入頁說明「登入已過期，或帳號已有變更」；
+   連不上、`5xx`、`429` 時保留登入，下一個請求再試（後端重啟或更新時，不會把使用中的人登出）。登入、註冊等不帶 Token 的請求不換發
 3. **登入、註冊、登出、修改密碼、個人資料**（已完成）：`src/stores/parts/authBackend.ts`，由 auth store 的
    `signIn()` / `signUp()` / `signOut()` / `changeOwnPassword()` / `saveProfile()` / `refreshCurrentUser()` 提供，
    接上後端時畫面改用這幾個（示範模式仍用 `login()` 等）。帶邀請碼註冊時由後端決定角色與教會；
@@ -2497,6 +2499,11 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.23.2（2026-12-28）暫時無法換發時保留登入
+
+- 說明前端的行為（API 不變）：`POST /auth/refresh` 只有回 `401` 或 `403 ACCOUNT_DISABLED` 時才結束登入；
+  連不上、`5xx`、`429` 時保留登入，下一個請求再試。之前除了連不上與逾時以外，一律登出
 
 ### v1.23.1（2026-12-28）沒有說明的課程
 

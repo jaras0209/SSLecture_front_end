@@ -43,7 +43,7 @@ test.describe('a page that was left open', () => {
     await page.locator('.drawer-tab-btn').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('第一篇心得')
-    const reply = dialog.locator('.feedback-input-row').first().locator('textarea, input')
+    const reply = dialog.locator('.feedback-input-row').first().locator('textarea')
     await reply.fill('寫到一半的回覆')
 
     await listen(api, student, token, 'bible-02', '第二篇心得')
