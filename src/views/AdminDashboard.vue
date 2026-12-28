@@ -278,12 +278,14 @@ function reloadWithRestoredData() {
 .dashboard-body {
   display: grid;
   /* minmax(0, …): let columns shrink below their tables' width (the tables scroll in
-     their own wrappers) instead of widening the page */
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+     their own wrappers) instead of widening the page. The form needs no more than 20rem;
+     the table needs the rest for its last columns, in English most of all */
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
   gap: 2rem;
 }
 
-@media (max-width: 900px) {
+/* Narrower than this the table beside the form would lose its last columns (its own scroll) */
+@media (max-width: 1200px) {
   .dashboard-body {
     grid-template-columns: minmax(0, 1fr);
   }

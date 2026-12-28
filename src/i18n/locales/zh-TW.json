@@ -990,6 +990,8 @@
       "all": "全部",
       "bible": "聖經課程",
       "topic": "專題課",
+      "notHeard": "還沒聽",
+      "allHeard": "每一門課都聽過了！",
       "bibleBadge": "聖經",
       "topicBadge": "課"
     },

@@ -399,7 +399,7 @@ describe('listening records and lecturers with the backend', () => {
     // a course added on the server shows; one no longer listed goes
     expect(courses.courses.map((c) => c.id)).toEqual(['bible-01', 'lecture-31'])
     const [first, added] = courses.courses
-    expect(first.description).toContain('聖經時觀')
+    expect(first.description).toBe('') // none of its own
     expect(first.coverColor).toContain('linear-gradient')
     expect(added).toMatchObject({
       title: '新的課',

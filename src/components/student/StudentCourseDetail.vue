@@ -40,7 +40,10 @@
         </h4>
         <!-- Fully white: the cover colours are dark enough for white (mocks/courses.ts), not for
              white let through at 85% (4.2:1 on the blue cover) -->
-        <p style="color: white; font-size: 0.9rem; margin-bottom: 0">
+        <p
+          v-if="selectedCourse.description"
+          style="color: white; font-size: 0.9rem; margin-bottom: 0"
+        >
           {{ selectedCourse.description }}
         </p>
       </div>

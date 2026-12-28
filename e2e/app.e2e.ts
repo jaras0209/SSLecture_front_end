@@ -682,6 +682,21 @@ test.describe('social sign-in', () => {
 })
 
 test.describe('admin', () => {
+  test('sees every column of the member table, on a tablet too and in English', async ({
+    page,
+    openWith
+  }) => {
+    await openWith('admin', { superstart_user: users.admin, superstart_lang: 'en' })
+    const table = page.locator('.admin-main .table-container')
+    await expect(table.locator('tbody tr').first()).toBeVisible()
+    for (const width of [768, 1100, 1200, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect
+        .poll(() => table.evaluate((e) => e.scrollWidth - e.clientWidth), `at ${width}px`)
+        .toBe(0)
+    }
+  })
+
   test('sees the bookings of every church and can narrow to one', async ({ page, openWith }) => {
     const session = (id: string, church: string) => ({
       id,

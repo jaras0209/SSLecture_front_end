@@ -990,6 +990,8 @@
       "all": "All",
       "bible": "Bible Courses",
       "topic": "Topic Courses",
+      "notHeard": "Not Heard",
+      "allHeard": "You have heard every course!",
       "bibleBadge": "Bible",
       "topicBadge": "Course"
     },

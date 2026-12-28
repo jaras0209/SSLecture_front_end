@@ -14,7 +14,7 @@ export interface Course {
   category: 'bible' | 'lecture'
   speaker: string
   duration: number // 秒數
-  description: string
+  description: string // 沒有介紹時是空字串
   coverColor: string // CSS color code 或 gradient（卡片樣式用）
 }
 

@@ -158,6 +158,23 @@ async function sendUser() {
   width: 100%;
 }
 
+/* Above the table (AdminDashboard.vue) and wide: the fields side by side, to stay short */
+@media (min-width: 641px) and (max-width: 1200px) {
+  .create-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0 1.25rem;
+    align-items: start;
+  }
+
+  .create-form .btn-block {
+    /* The last column, beside the last field when there is room */
+    grid-column: -2 / -1;
+    align-self: end;
+    margin-bottom: 1.25rem;
+  }
+}
+
 /* Alert styles */
 .alert-box {
   padding: 0.6rem 1rem;

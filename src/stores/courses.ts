@@ -7,7 +7,7 @@ import { persistUnlessBackend } from '@/utils/persist'
 import { usesBackend } from '@/utils/backendMode'
 import { toLocalDateTimeInput, nowIso, normalizeLegacyDateTime } from '@/utils/datetime'
 import { createId } from '@/utils/id'
-import { buildMockCourses, coverColorAt, defaultDescription, demoCourseId } from '@/mocks/courses'
+import { buildMockCourses, coverColorAt, demoCourseId } from '@/mocks/courses'
 import { createCourseLecturers } from '@/stores/parts/courseLecturers'
 import { createCourseFeedback } from '@/stores/parts/courseFeedback'
 import { createShiningProject, withShiningDefaults } from '@/stores/parts/shiningProject'
@@ -490,8 +490,8 @@ export const useCoursesStore = defineStore('courses', () => {
   /**
    * With the backend: the course catalog from the server (GET /courses), in its order. A course
    * added to the database shows without rebuilding the site; one that is no longer active goes.
-   * Without a cover colour or description of its own a course keeps the built-in card look. If it
-   * can't be loaded the built-in list stays (the same as the database's seed).
+   * Without a cover colour of its own a course keeps the built-in one. If it can't be loaded the
+   * built-in list stays (the same as the database's seed).
    */
   async function loadCourses(): Promise<{ success: boolean; message: string }> {
     try {
@@ -511,7 +511,7 @@ export const useCoursesStore = defineStore('courses', () => {
         category: c.category,
         speaker: '',
         duration: c.duration,
-        description: c.description?.trim() || defaultDescription(c.title),
+        description: c.description?.trim() ?? '',
         coverColor: c.coverColor?.trim() || coverColorAt(index)
       }))
       return { success: true, message: '' }

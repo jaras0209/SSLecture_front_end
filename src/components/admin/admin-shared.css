@@ -59,6 +59,14 @@
   font-size: 0.9rem;
 }
 
+/* Tablets: closer columns, so the last ones aren't scrolled out of sight */
+@media (min-width: 641px) and (max-width: 900px) {
+  .admin-table th,
+  .admin-table td {
+    padding-inline: 0.5rem;
+  }
+}
+
 .username-cell {
   display: flex;
   align-items: center;

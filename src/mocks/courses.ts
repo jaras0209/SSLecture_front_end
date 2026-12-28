@@ -8,8 +8,8 @@
  * server's list arrives, or when it can't be loaded. The 15 lecture courses are lecture-16 to
  * lecture-30 in the demo and lecture-01 to lecture-15 in the database: with the backend, build the
  * list with the database's ids, as the student's records and the lecturers use those
- * (scripts/backup-to-sql.py converts the demo's). The server keeps no cover colour or description
- * for the seeded courses, so the cards keep these (coverColorAt(), defaultDescription()).
+ * (scripts/backup-to-sql.py converts the demo's). The server keeps no cover colour for
+ * the seeded courses, so the cards keep these (coverColorAt()).
  */
 import type { Course } from '@/types/courses'
 
@@ -65,11 +65,6 @@ export function coverColorAt(index: number): string {
   return COVER_COLORS[index % COVER_COLORS.length]
 }
 
-/** The text a course card shows when the course has no description of its own */
-export function defaultDescription(title: string): string {
-  return `精選聖經專題，帶您深入探討「${title}」的屬靈含義、歷史背景與信仰實踐。`
-}
-
 /**
  * The demo's id for a course id saved with a lecturer. The default lecturers used to be saved with
  * the database's ids for the lecture courses (lecture-01 to lecture-15), which no course here has.
@@ -98,7 +93,7 @@ export function buildMockCourses(ids: 'demo' | 'database' = 'demo'): Course[] {
       category: item.category,
       speaker: MOCK_SPEAKERS[index % MOCK_SPEAKERS.length],
       duration: MOCK_DURATIONS[index % MOCK_DURATIONS.length],
-      description: defaultDescription(item.title),
+      description: '',
       coverColor: coverColorAt(index)
     }
   })

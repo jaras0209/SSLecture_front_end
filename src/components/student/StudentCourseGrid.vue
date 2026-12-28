@@ -8,15 +8,10 @@
           v-for="tab in filterTabs"
           :key="tab"
           :class="['filter-btn', { active: currentFilter === tab }]"
-          @click="currentFilter = tab"
+          :aria-pressed="currentFilter === tab"
+          @click="chooseFilter(tab)"
         >
-          {{
-            tab === 'all'
-              ? $t('profile.course.all')
-              : tab === 'bible'
-                ? $t('profile.course.bible')
-                : $t('profile.course.topic')
-          }}
+          {{ $t(FILTER_LABELS[tab]) }}
         </button>
       </div>
     </div>
@@ -47,7 +42,7 @@
         </div>
         <div class="card-content">
           <h4 aria-level="3" class="course-title">{{ course.title }}</h4>
-          <p class="course-desc">{{ course.description }}</p>
+          <p v-if="course.description" class="course-desc">{{ course.description }}</p>
 
           <!-- Status info on card -->
           <div class="card-status-info mt-2">
@@ -78,6 +73,9 @@
           </div>
         </div>
       </div>
+      <p v-if="courseCards.length === 0" class="all-heard text-muted text-center">
+        {{ $t('profile.course.allHeard') }}
+      </p>
     </div>
   </section>
 </template>
@@ -106,13 +104,34 @@ const coursesStore = useCoursesStore()
 
 // ── Filter State ──────────────────────────────────────────────────────────────
 
-const currentFilter = ref<'all' | 'bible' | 'lecture'>('all')
-const filterTabs = ['all', 'bible', 'lecture'] as const
+const filterTabs = ['all', 'bible', 'lecture', 'not-heard'] as const
+type CourseFilter = (typeof filterTabs)[number]
+const FILTER_LABELS: Record<CourseFilter, string> = {
+  all: 'profile.course.all',
+  bible: 'profile.course.bible',
+  lecture: 'profile.course.topic',
+  'not-heard': 'profile.course.notHeard'
+}
+const currentFilter = ref<CourseFilter>('all')
+/** The courses already heard when 「還沒聽」 was pressed: one recorded since stays in the list */
+const heardBefore = ref<ReadonlySet<string>>(new Set())
+
+function chooseFilter(filter: CourseFilter) {
+  currentFilter.value = filter
+  const username = authStore.currentUser?.username || ''
+  heardBefore.value = new Set(
+    coursesStore.courses
+      .filter((c) => coursesStore.getStudentProgress(username, c.id).sessions.length > 0)
+      .map((c) => c.id)
+  )
+}
 
 // ── Course Data ───────────────────────────────────────────────────────────────
 
 const filteredCourses = computed(() => {
   if (currentFilter.value === 'all') return coursesStore.courses
+  if (currentFilter.value === 'not-heard')
+    return coursesStore.courses.filter((c) => !heardBefore.value.has(c.id))
   return coursesStore.courses.filter((c) => c.category === currentFilter.value)
 })
 
@@ -203,6 +222,10 @@ const courseCards = computed(() => {
   justify-content: space-between;
 }
 
+.all-heard {
+  padding: 2rem 1rem;
+}
+
 .course-title {
   font-size: 1.15rem;
   color: var(--text-primary);
@@ -221,7 +244,7 @@ const courseCards = computed(() => {
 
 /*
  * Phones: a compact row (a colour strip, then title and status) so several courses fit on a
- * screen; the description is left out, it is shown with the course once it is chosen
+ * screen; a description is left out, it is shown with the course once it is chosen
  */
 @media (max-width: 640px) {
   .courses-grid {
