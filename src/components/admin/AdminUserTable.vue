@@ -63,7 +63,9 @@
             <th>
               <span class="page-col">{{ $t('admin.userList.colRestrictTeacher') }}</span>
             </th>
-            <th>{{ $t('admin.userList.colResetPwd') }}</th>
+            <th>
+              <span class="password-col">{{ $t('admin.userList.colResetPwd') }}</span>
+            </th>
             <th>{{ $t('admin.userList.colDelete') }}</th>
           </tr>
         </thead>
@@ -373,6 +375,12 @@ function getAvatarClass(role: UserRole) {
 .page-col:not(:lang(en)) {
   display: inline-block;
   width: 3.1em;
+}
+
+/* 「重設／密碼」 */
+.password-col:not(:lang(en)) {
+  display: inline-block;
+  width: 2.1em;
 }
 
 .user-filters {
