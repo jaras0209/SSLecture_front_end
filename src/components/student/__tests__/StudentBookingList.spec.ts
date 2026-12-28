@@ -1,10 +1,34 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import StudentBookingList from '../StudentBookingList.vue'
 import i18n from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
+
+/** Sign the student in; returns what books them for a lecture at a time */
+function signedInBooking() {
+  useAuthStore().currentUser = {
+    username: 'student',
+    role: 'student',
+    loginMethod: 'credentials'
+  }
+  const bookings = useBookingsStore()
+  return (proposedAt: string) =>
+    bookings.createSession({
+      courseId: 'bible-01',
+      courseTitle: '聖經時觀',
+      lecturerId: 'l1',
+      lecturerName: '張牧師',
+      lecturerTitle: 'pastor',
+      teacherUsername: 'teacher',
+      proposedAt,
+      durationMinutes: 90,
+      prep: { scriptures: [], readingNotes: '', materials: '' },
+      studentUsernames: ['student'],
+      church: '愛與話語'
+    })
+}
 
 describe('StudentBookingList', () => {
   beforeEach(() => {
@@ -26,26 +50,7 @@ describe('StudentBookingList', () => {
   })
 
   it('shows the past bookings ten at a time, latest first, and every upcoming one', async () => {
-    useAuthStore().currentUser = {
-      username: 'student',
-      role: 'student',
-      loginMethod: 'credentials'
-    }
-    const bookings = useBookingsStore()
-    const book = (proposedAt: string) =>
-      bookings.createSession({
-        courseId: 'bible-01',
-        courseTitle: '聖經時觀',
-        lecturerId: 'l1',
-        lecturerName: '張牧師',
-        lecturerTitle: 'pastor',
-        teacherUsername: 'teacher',
-        proposedAt,
-        durationMinutes: 90,
-        prep: { scriptures: [], readingNotes: '', materials: '' },
-        studentUsernames: ['student'],
-        church: '愛與話語'
-      })
+    const book = signedInBooking()
     const day = (n: number) => String(n).padStart(2, '0')
     for (let n = 1; n <= 12; n++) {
       book(`2020-01-${day(n)}T10:00`)
@@ -64,5 +69,36 @@ describe('StudentBookingList', () => {
     expect(cards()).toHaveLength(12)
     expect(cards()[11].text()).toContain('2020/01/01')
     expect(past.find('.show-more button').exists()).toBe(false)
+  })
+
+  it('lists the lectures not written about yet alone, until the last is written', async () => {
+    const book = signedInBooking()
+    const bookings = useBookingsStore()
+    /** A lecture that is over, with the student there or not, and what they wrote */
+    const held = (at: string, attendanceStatus: 'attended' | 'absent', studentFeedback = '') => {
+      const { id } = book(at)
+      bookings.updateSessionStatus(id, 'completed')
+      bookings.updateAttendee(id, 'student', { attendanceStatus, studentFeedback })
+      return id
+    }
+    for (let n = 10; n < 21; n++) held(`2020-02-${n}T10:00`, 'attended', '很有收穫')
+    held('2020-03-01T10:00', 'absent')
+    const wrapper = mount(StudentBookingList, { global: { plugins: [i18n] } })
+    const buttons = () => wrapper.findAll('.past-filters button')
+    const cards = () => wrapper.findAll('.booking-section')[1].findAll('.student-booking-card')
+    expect(buttons()).toHaveLength(0) // nothing to write
+
+    const older = held('2020-01-02T10:00', 'attended')
+    await flushPromises()
+    expect(buttons().map((b) => b.text())).toEqual(['全部 13', '還沒寫心得 1'])
+    expect(cards()).toHaveLength(10) // and the one to write is further down
+    await buttons()[1].trigger('click')
+    expect(cards().map((c) => c.text())).toEqual([expect.stringContaining('2020/01/02')])
+    expect(wrapper.find('.show-more').exists()).toBe(false)
+
+    bookings.updateAttendee(older, 'student', { studentFeedback: '謝謝' })
+    await flushPromises()
+    expect(buttons()).toHaveLength(0)
+    expect(cards()).toHaveLength(10)
   })
 })

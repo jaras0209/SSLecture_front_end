@@ -94,6 +94,13 @@
         <h4 aria-level="3" class="booking-section-title">
           {{ $t('student.course.pastTitle') }}
         </h4>
+        <FilterButtons
+          v-if="notWritten.length > 0"
+          v-model="pastFilter"
+          :options="pastFilters"
+          :label="$t('student.attendance.filterLabel')"
+          class="past-filters"
+        />
         <div class="booking-list">
           <div
             v-for="item in shownPast"
@@ -170,7 +177,7 @@
         </div>
         <ShowMore
           :shown="shownPast.length"
-          :total="studentPastSessions.length"
+          :total="listedPast.length"
           :step="BOOKINGS_PER_STEP"
           @more="showMore"
         />
@@ -181,8 +188,9 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
+import FilterButtons from '@/components/shared/FilterButtons.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
@@ -217,8 +225,41 @@ const studentPastSessions = computed(() => {
   if (!me) return []
   return bookingsStore.getPastSessions(me.username)
 })
+/** Lectures the student went to and hasn't written about (one they missed isn't asked for) */
+const notWritten = computed(() =>
+  studentPastSessions.value.filter(
+    ({ session, attendee }) =>
+      session.status === 'completed' &&
+      attendee.attendanceStatus !== 'absent' &&
+      !attendee.studentFeedback
+  )
+)
+// Older ones wait behind "show more": these can be listed alone
+const pastFilter = ref<'all' | 'not-written'>('all')
+const pastFilters = computed(() => [
+  {
+    value: 'all' as const,
+    label: t('student.attendance.filterAll'),
+    count: studentPastSessions.value.length
+  },
+  {
+    value: 'not-written' as const,
+    label: t('student.attendance.filterNotWritten'),
+    count: notWritten.value.length
+  }
+])
+// The last one written: back to all of them
+watch(
+  () => notWritten.value.length,
+  (left) => {
+    if (left === 0) pastFilter.value = 'all'
+  }
+)
+const listedPast = computed(() =>
+  pastFilter.value === 'not-written' ? notWritten.value : studentPastSessions.value
+)
 // Latest first; the upcoming ones are all shown, being what the student prepares for
-const { shown: shownPast, showMore } = useShowMore(studentPastSessions, [], BOOKINGS_PER_STEP)
+const { shown: shownPast, showMore } = useShowMore(listedPast, [pastFilter], BOOKINGS_PER_STEP)
 
 // ── Display Helpers ───────────────────────────────────────────────────────────
 
@@ -251,6 +292,10 @@ function bookingStatusLabel(status: string): string {
   margin-bottom: 0.75rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+}
+
+.past-filters {
+  margin-bottom: 0.75rem;
 }
 
 .student-booking-card.card-completed {

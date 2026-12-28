@@ -219,6 +219,9 @@
       "invited": "Invited",
       "writeFeedback": "Write Reflection",
       "viewFeedback": "View / Edit Reflection",
+      "filterLabel": "Filter past bookings",
+      "filterAll": "All",
+      "filterNotWritten": "No reflection yet",
       "teacherFeedback": "Teacher Feedback",
       "myFeedback": "My Reflection",
       "proposed": " (Proposed)"
@@ -589,7 +592,7 @@
     },
     "drawer": {
       "emptyTitle": "Student Progress & Records",
-      "emptyDesc": "Click \"View Progress\" on any student to see detailed listening time, devotional notes and feedback.",
+      "emptyDesc": "Click \"View Progress\" on any student to see when they listened, their notes, Shining Plan and bookings, and to reply to notes.",
       "printBtn": "Export PDF/Print",
       "openNotesBtn": "View Notes",
       "shiningAuditBtn": "Shining Plan Review",
@@ -611,7 +614,7 @@
         "empty": "No bookings yet"
       },
       "emptyTitleParent": "Your child's progress and records",
-      "emptyDescParent": "Tap \"View progress\" on your child's row to see their listening time and notes."
+      "emptyDescParent": "Tap \"View progress\" on your child's row to see when they listened and their notes."
     },
     "lecture": {
       "title": "My Lectures",
@@ -688,7 +691,7 @@
       "firstPasswordNote": "They will be asked to replace it with their own password when they first sign in"
     },
     "userList": {
-      "title": "Member List & Permission Matrix",
+      "title": "Members & Permissions",
       "count": "{n} members",
       "countShown": "{shown} of {n} found",
       "search": "Search name, nickname or username",
@@ -700,8 +703,8 @@
       "tableCaption": "Member List & Permission Settings Table",
       "colName": "Name / Account",
       "colRole": "Role Change",
-      "colRestrictStudent": "Restrict /student",
-      "colRestrictTeacher": "Restrict /teacher",
+      "colRestrictStudent": "No Student Page",
+      "colRestrictTeacher": "No Teacher Page",
       "colResetPwd": "Reset Password",
       "noPasswordToReset": "Signs in with {method}: no password to reset",
       "colDelete": "Delete",
@@ -1054,8 +1057,8 @@
     "roleFor": "Role for {username}",
     "resetPasswordFor": "Reset the password of {username}",
     "deleteUser": "Delete the account {username}",
-    "restrictStudentFor": "Restrict /student for {username}",
-    "restrictTeacherFor": "Restrict /teacher for {username}",
+    "restrictStudentFor": "Keep {username} off the student page",
+    "restrictTeacherFor": "Keep {username} off the teacher page",
     "statsYear": "Statistics year",
     "caretakerFor": "{role} for {student}",
     "tableScroll": "{title} (table)",

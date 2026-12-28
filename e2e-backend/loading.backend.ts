@@ -41,7 +41,7 @@ test.describe('a staff page that could not load everything', () => {
     await signIn(page, 'admin', DEMO_PASSWORD)
     const notice = page.locator('.section-notice[role=alert]')
     await expect(notice).toHaveCount(1)
-    await expect(notice).toContainText('無法載入「成員清單與權限設定矩陣」')
+    await expect(notice).toContainText('無法載入「成員與權限」')
     await expect(page.locator('.admin-main')).toHaveCount(0)
     await expect(page.locator('#btn-generate-invite')).toBeVisible()
 

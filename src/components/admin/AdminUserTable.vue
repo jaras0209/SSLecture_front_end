@@ -57,8 +57,12 @@
           <tr>
             <th>{{ $t('admin.userList.colName') }}</th>
             <th>{{ $t('admin.userList.colRole') }} / {{ $t('gender.label') }}</th>
-            <th>{{ $t('admin.userList.colRestrictStudent') }}</th>
-            <th>{{ $t('admin.userList.colRestrictTeacher') }}</th>
+            <th>
+              <span class="page-col">{{ $t('admin.userList.colRestrictStudent') }}</span>
+            </th>
+            <th>
+              <span class="page-col">{{ $t('admin.userList.colRestrictTeacher') }}</span>
+            </th>
             <th>{{ $t('admin.userList.colResetPwd') }}</th>
             <th>{{ $t('admin.userList.colDelete') }}</th>
           </tr>
@@ -365,6 +369,12 @@ function getAvatarClass(role: UserRole) {
 <style scoped src="./admin-shared.css"></style>
 
 <style scoped>
+/* 「不能看／學員頁」: two lines of three characters, not three of two */
+.page-col:not(:lang(en)) {
+  display: inline-block;
+  width: 3.1em;
+}
+
 .user-filters {
   display: flex;
   flex-wrap: wrap;

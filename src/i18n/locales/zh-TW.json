@@ -219,6 +219,9 @@
       "invited": "已邀請",
       "writeFeedback": "填寫心得",
       "viewFeedback": "查看/修改心得",
+      "filterLabel": "篩選過去的預約",
+      "filterAll": "全部",
+      "filterNotWritten": "還沒寫心得",
       "teacherFeedback": "教師回饋",
       "myFeedback": "我的心得",
       "proposed": "（提議）"
@@ -589,7 +592,7 @@
     },
     "drawer": {
       "emptyTitle": "學員進度與紀錄詳細資訊",
-      "emptyDesc": "點學員清單的「檢視進度」按鈕，可以查看詳細的聽課時長、靈修心得與對其進行回饋。",
+      "emptyDesc": "點學員清單的「檢視進度」按鈕，可以查看聽課時間、心得、閃耀計畫與預約，並回覆心得。",
       "printBtn": "匯出 PDF/列印",
       "openNotesBtn": "查看心得與筆記",
       "shiningAuditBtn": "閃耀計畫審查",
@@ -611,7 +614,7 @@
         "empty": "目前沒有任何預約"
       },
       "emptyTitleParent": "孩子的進度與紀錄",
-      "emptyDescParent": "點孩子那一列的「檢視進度」，可以看到聽課時長和心得筆記。"
+      "emptyDescParent": "點孩子那一列的「檢視進度」，可以看到聽課時間和心得筆記。"
     },
     "lecture": {
       "title": "我的授課",
@@ -688,7 +691,7 @@
       "firstPasswordNote": "使用者第一次登入時會被要求改成自己的密碼"
     },
     "userList": {
-      "title": "成員清單與權限設定矩陣",
+      "title": "成員與權限",
       "count": "共 {n} 名成員",
       "countShown": "找到 {shown} / {n} 名",
       "search": "搜尋姓名、暱稱或帳號",
@@ -700,8 +703,8 @@
       "tableCaption": "成員清單與存取權限表",
       "colName": "姓名 / 帳號",
       "colRole": "角色身分變更",
-      "colRestrictStudent": "限制瀏覽 /student",
-      "colRestrictTeacher": "限制瀏覽 /teacher",
+      "colRestrictStudent": "不能看學員頁",
+      "colRestrictTeacher": "不能看教師頁",
       "colResetPwd": "重設密碼",
       "noPasswordToReset": "此帳號以 {method} 登入，沒有密碼可以重設",
       "colDelete": "刪除",
@@ -1054,8 +1057,8 @@
     "roleFor": "{username} 的角色",
     "resetPasswordFor": "重設 {username} 的密碼",
     "deleteUser": "刪除帳號 {username}",
-    "restrictStudentFor": "限制 {username} 瀏覽 /student",
-    "restrictTeacherFor": "限制 {username} 瀏覽 /teacher",
+    "restrictStudentFor": "不讓 {username} 看學員頁",
+    "restrictTeacherFor": "不讓 {username} 看教師頁",
     "statsYear": "統計年度",
     "caretakerFor": "{student} 的{role}",
     "tableScroll": "{title}（表格）",

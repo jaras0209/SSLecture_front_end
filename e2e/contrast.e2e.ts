@@ -171,6 +171,12 @@ for (const width of [1280, 375]) {
       await page.click('#tab-my-bookings')
       await expect(page.locator('#tabpanel-bookings')).toBeVisible()
       expect(await violations(page)).toEqual([])
+
+      // The one not written about yet, alone
+      await page.locator('.past-filters button', { hasText: '還沒寫心得' }).click()
+      await expect(page.locator('#btn-feedback-done')).toBeVisible()
+      await expect(page.locator('#tabpanel-bookings .status-cancelled')).toHaveCount(0)
+      expect(await violations(page)).toEqual([])
     })
 
     test("the teacher's pages: a pending booking on the tab, the bookings in each state", async ({
