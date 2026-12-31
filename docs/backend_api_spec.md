@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.23.3
+> **文件版本**：v1.24.0
 > **最後更新**：2026-12-28
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -1023,11 +1023,15 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
       "avatarUrl": null,
       "loginMethod": "credentials",
       "childUsernames": null,
-      "lastLoginAt": null
+      "lastLoginAt": null,
+      "lastActiveAt": null
     }
   ]
 }
 ```
+
+- `lastActiveAt`：最近一次使用網站的時間（換發 Access Token 時更新，沒有時同 `lastLoginAt`；從未登入為 `null`）。勾選「記住我」
+  的人可以很久不必重新登入，所以牧者頁面以它、而不是 `lastLoginAt`，顯示教師多久沒有使用
 
 ---
 
@@ -2499,6 +2503,12 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.24.0（2026-12-31）最近使用的時間
+
+- `GET /users` 的帳號新增 `lastActiveAt`（最近一次使用網站的時間），牧者頁面用來顯示教師多久沒有使用
+- 說明前端的行為：學員超過 14 天沒有登記聽課時，教師、牧者的名冊會標示並可篩選，學員自己的頁面也會問候
+  （依聽課紀錄的 `lastUpdated` 計算，不需要新的 API）
 
 ### v1.23.3（2026-12-28）還沒送出的回覆暫存在瀏覽器分頁
 

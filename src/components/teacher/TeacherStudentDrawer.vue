@@ -22,6 +22,13 @@
             <span v-if="student.realName" class="student-id-tag-sm">@{{ student.username }}</span>
           </h4>
           <p>{{ $t('teacher.studentList.progress') }}：{{ student.totalProgressPercent }}%</p>
+          <p v-if="student.lastActive" class="last-active">
+            {{
+              $t('teacher.studentList.lastUpdate', {
+                when: `${tDate(student.lastActive)} · ${tDaysAgo(Date.parse(student.lastActive))}`
+              })
+            }}
+          </p>
         </div>
       </div>
       <button class="close-btn" @click="emit('close')">×</button>
@@ -179,6 +186,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { StudentProgressSummary } from './TeacherStudentList.vue'
 import { useAwaitingReply } from '@/composables/useAwaitingReply'
+import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useShiningProject } from '@/composables/useShiningProject'
 import { SHINING_FORM, hasShortItems, sectionsOf } from '@/utils/shiningForm'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
@@ -201,6 +209,7 @@ const emit = defineEmits<{
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { awaitingOf } = useAwaitingReply()
+const { tDate, tDaysAgo } = useI18nHelper()
 
 // ── Drawer State ──────────────────────────────────────────────────────────────
 

@@ -247,4 +247,25 @@ describe('StudentDashboard', () => {
     expect(marks).toEqual([true, true, false])
     expect(useCoursesStore().unreadFeedback('student', courseId)).toEqual([])
   })
+
+  it('asks how a student is who has not recorded a lecture for a while', async () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+    const { wrapper } = await mountStudent(() => {
+      const courses = useCoursesStore()
+      courses.addListenSession('student', 'bible-01', listen)
+      courses.progressDb.student['bible-01'].lastUpdated = daysAgo(21)
+    })
+    const notice = () => wrapper.find('.quiet-notice')
+    expect(notice().text()).toContain(t('student.quiet.title', { n: 21 }))
+
+    useCoursesStore().addListenSession('student', 'bible-02', listen)
+    await wrapper.vm.$nextTick()
+    expect(notice().exists()).toBe(false)
+  })
+
+  it('does not ask a student who has not started: they get the guide', async () => {
+    const { wrapper } = await mountStudent()
+    expect(wrapper.find('.quiet-notice').exists()).toBe(false)
+    expect(wrapper.find('.getting-started').exists()).toBe(true)
+  })
 })

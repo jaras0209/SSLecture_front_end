@@ -629,6 +629,20 @@ h6 {
   white-space: nowrap;
 }
 
+/* Someone not heard of for a while (utils/activity.ts): worth asking how they are */
+.badge-quiet {
+  align-self: flex-start;
+  flex-shrink: 0;
+  background: #ffe4e6;
+  color: #9f1239;
+  white-space: nowrap;
+}
+
+.last-active {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 .badge-admin {
   background-color: #f3e8ff;
   color: #6b21a8;

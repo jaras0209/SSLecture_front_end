@@ -324,6 +324,11 @@
       "step3NoCaretaker": "Your notes are kept; once your church assigns a teacher to look after you, they can read them and reply.",
       "more": "You can also fill in your profile and faith challenges under \"Shining Plan\".",
       "dismiss": "Got it"
+    },
+    "quiet": {
+      "title": "It has been {n} days since you last recorded a lecture. How are you?",
+      "record": "If you have listened to one since, choose that course and record it.",
+      "talkTo": "Busy lately, or something on your mind? You can always talk to {name}."
     }
   },
   "care": {
@@ -429,7 +434,10 @@
       "filterAll": "All",
       "filterAwaiting": "To answer",
       "filterUnassigned": "No mentor",
-      "filterNotStarted": "Not started"
+      "filterNotStarted": "Not started",
+      "filterQuiet": "Quiet lately",
+      "quietFor": "No update for {n} days",
+      "lastUpdate": "Last update: {when}"
     },
     "booking": {
       "dueToRecord": "{n} lecture(s) have taken place: choose \"Mark Complete\" to record attendance, or cancel them if they weren't held.",
@@ -590,7 +598,11 @@
       "bindParent": "+ Bind a parent",
       "unbindParent": "Unbind {parent} from {student}",
       "unbindConfirm": "Unbind {parent} from “{student}”? This parent will no longer see their child's records; you can bind them again here.",
-      "unbound": "{parent} is no longer bound to “{student}”"
+      "unbound": "{parent} is no longer bound to “{student}”",
+      "colRecent": "Lately",
+      "quietFor": "Not used for {n} days",
+      "lastUsed": "Last used: {when}",
+      "neverUsed": "Never signed in"
     },
     "drawer": {
       "emptyTitle": "Student Progress & Records",

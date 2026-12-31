@@ -324,6 +324,11 @@
       "step3NoCaretaker": "心得會先存起來；等教會為你安排關懷的老師後，老師就看得到並回覆你。",
       "more": "也可以到「閃耀計畫」填寫個人資料與信仰挑戰。",
       "dismiss": "知道了"
+    },
+    "quiet": {
+      "title": "距離上次登記聽課已經 {n} 天了，最近好嗎？",
+      "record": "這段時間有聽課的話，記得選那一堂課登記下來。",
+      "talkTo": "最近比較忙，或有想聊的事，都可以找{name}說說。"
     }
   },
   "care": {
@@ -429,7 +434,10 @@
       "filterAll": "全部",
       "filterAwaiting": "待回覆",
       "filterUnassigned": "未指派輔導",
-      "filterNotStarted": "尚未開始"
+      "filterNotStarted": "尚未開始",
+      "filterQuiet": "久未更新",
+      "quietFor": "{n} 天沒更新",
+      "lastUpdate": "最近更新：{when}"
     },
     "booking": {
       "dueToRecord": "有 {n} 堂課的時間已過，請按「標記完成」記錄出席；沒有上課請按「取消」。",
@@ -590,7 +598,11 @@
       "bindParent": "＋ 綁定家長",
       "unbindParent": "解除 {parent} 與 {student} 的綁定",
       "unbindConfirm": "解除 {parent} 與「{student}」的綁定？這位家長將看不到孩子的資料，之後可以在這裡重新綁定。",
-      "unbound": "已解除 {parent} 與「{student}」的綁定"
+      "unbound": "已解除 {parent} 與「{student}」的綁定",
+      "colRecent": "近況",
+      "quietFor": "{n} 天沒使用",
+      "lastUsed": "最近使用：{when}",
+      "neverUsed": "還沒有登入過"
     },
     "drawer": {
       "emptyTitle": "學員進度與紀錄詳細資訊",

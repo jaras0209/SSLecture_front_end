@@ -21,6 +21,7 @@ export interface MemberView {
   loginMethod: LoginMethod
   childUsernames?: string[] | null
   lastLoginAt?: string | null
+  lastActiveAt?: string | null
 }
 
 interface AssignmentView {
@@ -61,7 +62,8 @@ export function memberRecord(m: MemberView) {
     gender: m.gender ?? undefined,
     avatarUrl: m.avatarUrl ?? undefined,
     loginMethod: m.loginMethod,
-    lastLoginAt: m.lastLoginAt ?? undefined
+    lastLoginAt: m.lastLoginAt ?? undefined,
+    lastActiveAt: m.lastActiveAt ?? undefined
   }
 }
 

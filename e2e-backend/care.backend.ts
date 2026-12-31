@@ -30,6 +30,7 @@ test.describe('care with the backend', () => {
 
   test('a pastor assigns a mentor, which the server keeps', async ({ page, api }) => {
     const student = await api.student('mentee', 'male', adminToken)
+    await api.token('teacher', DEMO_PASSWORD)
     await signIn(page, 'pastor', DEMO_PASSWORD)
     // Right in the roster, where students without a mentor are found
     await page.getByRole('button', { name: /^未指派輔導/ }).click()
@@ -57,6 +58,10 @@ test.describe('care with the backend', () => {
 
     // The church overview's pairing board shows the same, and can take it back
     await page.getByRole('button', { name: /分區教會總覽/ }).click()
+    // The teacher has just been here
+    await expect(
+      page.locator('.pastor-teacher-panel tbody tr', { hasText: '輔導教師' }).first()
+    ).toContainText('最近使用：今天')
     await page.fill('#match-search', student)
     const mentor = page.locator('.match-table tbody tr', { hasText: student })
     await expect(mentor.locator('.mentor-select')).toHaveValue('teacher')

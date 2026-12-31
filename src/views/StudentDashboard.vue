@@ -162,6 +162,7 @@
             !caretakersKnown || !!(assignedTeacher || assignedPastor || assignedParent)
           "
         />
+        <StudentQuietNotice :mentor="assignedTeacher || assignedPastor" />
         <StudentCourseGrid
           :selected-course-id="selectedCourse?.id"
           @select-course="selectedCourse = $event"
@@ -240,6 +241,7 @@ import { useStudentRecords } from '@/composables/useStudentRecords'
 import { usesBackend } from '@/utils/backendMode'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
 import StudentGettingStarted from '@/components/student/StudentGettingStarted.vue'
+import StudentQuietNotice from '@/components/student/StudentQuietNotice.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 import { defineAsyncComponent } from 'vue'
 import type { FeedbackItem } from '@/components/student/StudentBookingList.vue'

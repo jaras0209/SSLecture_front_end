@@ -193,6 +193,7 @@
               <tr>
                 <th>{{ $t('teacher.pastor.colTeacherName') }}</th>
                 <th>{{ $t('gender.label') }}</th>
+                <th>{{ $t('teacher.pastor.colRecent') }}</th>
                 <th>{{ $t('teacher.pastor.colStudentCount') }}</th>
                 <th>{{ $t('teacher.pastor.colStudents') }}</th>
               </tr>
@@ -229,6 +230,25 @@
                   </div>
                 </td>
                 <td :data-label="$t('gender.label')"><GenderSelect :username="teacher" /></td>
+                <td :data-label="$t('teacher.pastor.colRecent')">
+                  <div class="teacher-recent">
+                    <span v-if="recentOf(teacher).quiet" class="badge badge-quiet">
+                      {{ $t('teacher.pastor.quietFor', { n: recentOf(teacher).days }) }}
+                    </span>
+                    <span v-else class="last-active">
+                      {{
+                        recentOf(teacher).days === null
+                          ? $t('teacher.pastor.neverUsed')
+                          : $t('teacher.pastor.lastUsed', { when: recentOf(teacher).when })
+                      }}
+                    </span>
+                    <span v-if="recentOf(teacher).awaiting" class="badge badge-awaiting">
+                      {{
+                        $t('teacher.studentList.awaitingReply', { n: recentOf(teacher).awaiting })
+                      }}
+                    </span>
+                  </div>
+                </td>
                 <td :data-label="$t('teacher.pastor.colStudentCount')">
                   <span class="badge badge-teacher">{{
                     $t('teacher.pastor.countSuffix', {
@@ -260,7 +280,7 @@
                 </td>
               </tr>
               <tr v-if="pastorChurchTeachers.length === 0">
-                <td colspan="4" class="text-center empty-row">
+                <td colspan="5" class="text-center empty-row">
                   {{ $t('teacher.pastor.noTeachers') }}
                 </td>
               </tr>
@@ -338,6 +358,10 @@ import { useToast } from '@/composables/useToast'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { useShowMore } from '@/composables/useShowMore'
 import { useI18n } from 'vue-i18n'
+import { useI18nHelper } from '@/composables/useI18nHelper'
+import { useAwaitingReply } from '@/composables/useAwaitingReply'
+import { useNow } from '@/composables/useNow'
+import { daysSince, QUIET_DAYS } from '@/utils/activity'
 import ChurchBookings from '@/components/shared/ChurchBookings.vue'
 
 /** With the backend: whether the roster has come from the server (TeacherDashboard) */
@@ -348,6 +372,7 @@ const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { toast, confirm } = useToast()
 const { t } = useI18n()
+const { tDaysAgo } = useI18nHelper()
 
 const pastorChurch = computed(() => authStore.currentUser?.church || '')
 
@@ -420,6 +445,32 @@ const genderMissingCount = computed(
 function getTeacherManagedStudents(teacherUsername: string): string[] {
   return coursesStore.getStudentsManagedByTeacher(teacherUsername)
 }
+
+/** How a teacher has been lately: when they last used the site, and the notes left to answer */
+const { awaitingFor } = useAwaitingReply()
+const now = useNow()
+const today = computed(() => now.value.slice(0, 10))
+const recent = computed(
+  () =>
+    new Map(
+      pastorChurchTeachers.value.map((teacher) => {
+        const account = authStore.usersDb[teacher]
+        // Someone who stays signed in ("remember me") can go for weeks without signing in again
+        const at = account?.lastActiveAt || account?.lastLoginAt
+        const days = daysSince(at, `${today.value}T00:00`)
+        return [
+          teacher,
+          {
+            days,
+            quiet: days !== null && days >= QUIET_DAYS,
+            when: at ? tDaysAgo(Date.parse(at), Date.parse(`${today.value}T00:00`)) : '',
+            awaiting: getTeacherManagedStudents(teacher).reduce((n, s) => n + awaitingFor(s), 0)
+          }
+        ]
+      })
+    )
+)
+const recentOf = (teacher: string) => recent.value.get(teacher)!
 
 /** With the backend (utils/backendMode.ts) the server checks and keeps these changes */
 const backend = usesBackend()
@@ -537,6 +588,13 @@ async function onBindParent(studentUsername: string, select: HTMLSelectElement) 
   display: flex;
   gap: 1.5rem;
   flex-wrap: wrap;
+}
+
+.teacher-recent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
 }
 
 .managed-students-list {

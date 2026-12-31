@@ -189,4 +189,40 @@ describe('TeacherPastorOverview', () => {
     await wrapper.setProps({ rosterState: 'ready' })
     expect(wrapper.find('.roster-notice').exists()).toBe(false)
   })
+
+  it('shows how each teacher has been lately', async () => {
+    const { wrapper, auth } = mountAsPastor()
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+    const row = (name: string) =>
+      wrapper.findAll('.pastor-teacher-panel tbody tr').find((r) => r.text().includes(name))!
+    auth.usersDb.teacher.lastLoginAt = daysAgo(20)
+    await wrapper.vm.$nextTick()
+    expect(row('teacher').find('.badge-quiet').text()).toBe(t('teacher.pastor.quietFor', { n: 20 }))
+    expect(row('t2').find('.last-active').text()).toBe(t('teacher.pastor.neverUsed'))
+
+    // still signed in from back then, and using the site
+    auth.usersDb.teacher.lastActiveAt = daysAgo(1)
+    await wrapper.vm.$nextTick()
+    expect(row('teacher').find('.badge-quiet').exists()).toBe(false)
+    expect(row('teacher').find('.last-active').text()).toBe(
+      t('teacher.pastor.lastUsed', { when: '昨天' })
+    )
+
+    // notes of the students they look after that nobody has answered
+    const courses = useCoursesStore()
+    expect(row('t2').find('.badge-awaiting').exists()).toBe(false)
+    courses.assignStudentCaretaker('s2', 'teacher', 't2')
+    courses.addListenSession('s2', 'bible-01', {
+      lecturer: '張牧師',
+      listenedAt: '2026-01-01T10:00',
+      notes: '很有收穫'
+    })
+    await wrapper.vm.$nextTick()
+    expect(row('t2').find('.badge-awaiting').text()).toBe(
+      t('teacher.studentList.awaitingReply', { n: 1 })
+    )
+    courses.addFeedback('s2', 'bible-01', 'pastor', '寫得很好')
+    await wrapper.vm.$nextTick()
+    expect(row('t2').find('.badge-awaiting').exists()).toBe(false)
+  })
 })

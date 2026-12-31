@@ -95,6 +95,7 @@ describe('TeacherStudentList', () => {
     expect(buttons()).toEqual([
       `${t('teacher.studentList.filterAll')} 3`,
       `${t('teacher.studentList.filterAwaiting')} 1`,
+      `${t('teacher.studentList.filterQuiet')} 0`,
       `${t('teacher.studentList.filterUnassigned')} 2`,
       `${t('teacher.studentList.filterNotStarted')} 2`
     ])
@@ -121,7 +122,7 @@ describe('TeacherStudentList', () => {
     await wrapper.findAll('.tab-btn')[1].trigger('click')
     useCoursesStore().feedbackOverviewReady = false
     await wrapper.vm.$nextTick()
-    expect(wrapper.findAll('.status-filter-btn')).toHaveLength(3)
+    expect(wrapper.findAll('.status-filter-btn')).toHaveLength(4)
     expect(mountList('parent').wrapper.find('.status-filter-btn').exists()).toBe(false)
   })
 
@@ -148,7 +149,7 @@ describe('TeacherStudentList', () => {
         .map((o) => o.text())
     ).toEqual([t('teacher.pastor.noAssigned'), '李老師「Amy」'])
 
-    const unassigned = () => wrapper.findAll('.student-filters button')[2]
+    const unassigned = () => wrapper.findAll('.student-filters button')[3]
     await unassigned().trigger('click')
     expect(names()).toHaveLength(3)
     await mentor('小明').setValue('amy')
@@ -245,5 +246,70 @@ describe('TeacherStudentList', () => {
     expect(wrapper.find('.show-more').exists()).toBe(false)
     await wrapper.find('.search-input').setValue('')
     expect(names()).toHaveLength(30)
+  })
+
+  describe('students not heard of for a while', () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+    /** s1 was last heard of 20 days ago, s2 40 days ago; s3 today, s4 never */
+    async function mountQuiet(role: 'teacher' | 'parent' = 'teacher') {
+      const result = mountList(role)
+      const courses = useCoursesStore()
+      const auth = useAuthStore()
+      auth.usersDb.s4 = { ...auth.usersDb.s1, realName: '小新' }
+      for (const [who, days] of [
+        ['s1', 20],
+        ['s2', 40]
+      ] as const) {
+        courses.addListenSession(who, 'bible-01', {
+          lecturer: '張牧師',
+          listenedAt: '2026-01-01T10:00',
+          notes: ''
+        })
+        courses.progressDb[who]['bible-01'].lastUpdated = daysAgo(days)
+      }
+      if (role === 'teacher') await result.wrapper.findAll('.tab-btn')[1].trigger('click')
+      return result
+    }
+    const filterButton = (wrapper: ReturnType<typeof mountList>['wrapper']) =>
+      wrapper
+        .findAll('.student-filters button')
+        .find((b) => b.text().includes(t('teacher.studentList.filterQuiet')))!
+
+    it('are marked, and can be listed with the longest first', async () => {
+      const { wrapper, names } = await mountQuiet()
+      const row = (name: string) =>
+        wrapper.findAll('tbody tr').find((r) => r.text().includes(name))!
+      expect(row('小明').find('.badge-quiet').text()).toBe(
+        t('teacher.studentList.quietFor', { n: 20 })
+      )
+      expect(row('小華').find('.badge-quiet').exists()).toBe(false)
+      expect(row('小華').find('.last-active').text()).toContain('今天')
+      // not started: nothing to count from, and a filter of their own
+      expect(row('小新').find('.badge-quiet').exists()).toBe(false)
+      expect(row('小新').find('.last-active').exists()).toBe(false)
+
+      expect(filterButton(wrapper).text()).toContain('2')
+      await filterButton(wrapper).trigger('click')
+      expect(names()).toEqual(['小美', '小明'])
+    })
+
+    it('are no longer marked once they record a lecture', async () => {
+      const { wrapper, names } = await mountQuiet()
+      await filterButton(wrapper).trigger('click')
+      useCoursesStore().addListenSession('s2', 'bible-02', {
+        lecturer: '張牧師',
+        listenedAt: '2026-01-02T10:00',
+        notes: ''
+      })
+      await wrapper.vm.$nextTick()
+      expect(names()).toEqual(['小明'])
+    })
+
+    it('are not pointed out to parents', async () => {
+      const { wrapper } = await mountQuiet('parent')
+      useCoursesStore().progressDb.s3['bible-01'].lastUpdated = daysAgo(50)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.badge-quiet').exists()).toBe(false)
+    })
   })
 })

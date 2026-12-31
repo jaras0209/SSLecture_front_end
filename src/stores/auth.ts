@@ -93,6 +93,8 @@ export const useAuthStore = defineStore('auth', () => {
         displayName?: string
         realName?: string
         lastLoginAt?: string
+        /** With the backend: last used the site (later than the sign-in for who stays signed in) */
+        lastActiveAt?: string
         avatarUrl?: string
         gender?: Gender
         /** How the account signs in; missing means a password ('credentials') */

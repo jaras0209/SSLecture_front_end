@@ -126,6 +126,18 @@
                       $t('teacher.studentList.awaitingReply', { n: awaiting.get(student.username) })
                     }}
                   </span>
+                  <template v-if="!isParent">
+                    <span v-if="quiet.get(student.username)" class="badge badge-quiet">
+                      {{ $t('teacher.studentList.quietFor', { n: quiet.get(student.username) }) }}
+                    </span>
+                    <span v-else-if="student.lastActive" class="last-active">
+                      {{
+                        $t('teacher.studentList.lastUpdate', {
+                          when: tDaysAgo(Date.parse(student.lastActive), Date.parse(now))
+                        })
+                      }}
+                    </span>
+                  </template>
                 </div>
               </div>
             </td>
@@ -225,6 +237,9 @@ import { isCaretakerRole } from '@/types/courses'
 import { useStudentList } from '@/composables/useStudentList'
 import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { useShowMore } from '@/composables/useShowMore'
+import { useI18nHelper } from '@/composables/useI18nHelper'
+import { useNow } from '@/composables/useNow'
+import { quietDays } from '@/utils/activity'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -253,6 +268,7 @@ const emit = defineEmits<{
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const { t } = useI18n()
+const { tDaysAgo } = useI18nHelper()
 
 const isParent = computed(() => authStore.currentUser?.role === 'parent')
 const isPastor = computed(() => authStore.currentUser?.role === 'pastor')
@@ -292,6 +308,18 @@ const { awaitingOf } = useAwaitingReply()
  * every letter typed in the search (it goes through all the notes of the whole church)
  */
 const awaiting = computed(() => new Map(studentsList.value.map((s) => [s.username, awaitingOf(s)])))
+/** Students who haven't recorded a lecture for a while: for how many days, by username */
+const now = useNow()
+const today = computed(() => now.value.slice(0, 10))
+const quiet = computed(
+  () =>
+    new Map(
+      studentsList.value.map((s) => [
+        s.username,
+        quietDays(s, coursesStore.courses.length, `${today.value}T00:00`)
+      ])
+    )
+)
 const isAwaiting = (s: StudentProgressSummary) => !!awaiting.value.get(s.username)
 const myStudentsCount = computed(() => {
   const currentUserRole = authStore.currentUser?.role
@@ -335,12 +363,13 @@ const foundStudents = computed(() =>
 )
 
 // Who needs something: the filter buttons, with how many of the students found each would show
-type StudentFilter = 'all' | 'awaiting' | 'unassigned' | 'not-started'
+type StudentFilter = 'all' | 'awaiting' | 'quiet' | 'unassigned' | 'not-started'
 const filter = ref<StudentFilter>('all')
 
 const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolean> = {
   all: () => true,
   awaiting: isAwaiting,
+  quiet: (s) => !!quiet.value.get(s.username),
   // for a pastor too: mentors are what they assign
   unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
   'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
@@ -353,6 +382,7 @@ const filters = computed(() => {
   if (coursesStore.feedbackOverviewReady) {
     offered.push({ value: 'awaiting', label: t('teacher.studentList.filterAwaiting') })
   }
+  offered.push({ value: 'quiet', label: t('teacher.studentList.filterQuiet') })
   // everyone in "my students" has a mentor
   if (currentTab.value === 'all-students') {
     offered.push({ value: 'unassigned', label: t('teacher.studentList.filterUnassigned') })
@@ -376,14 +406,19 @@ const justAssigned = ref(new Set<string>())
 watch([currentTab, searchQuery, filter], () => justAssigned.value.clear())
 
 const filteredStudents = computed(() =>
-  // Students whose notes wait for a reply come first; otherwise the order stays
+  // Students whose notes wait for a reply come first; otherwise the order stays. Among those not
+  // heard of for a while, the longest first.
   foundStudents.value
     .filter(
       (s) =>
         FILTERS[filter.value](s) ||
         (filter.value === 'unassigned' && justAssigned.value.has(s.username))
     )
-    .sort((a, b) => Number(isAwaiting(b)) - Number(isAwaiting(a)))
+    .sort((a, b) =>
+      filter.value === 'quiet'
+        ? (quiet.value.get(b.username) ?? 0) - (quiet.value.get(a.username) ?? 0)
+        : Number(isAwaiting(b)) - Number(isAwaiting(a))
+    )
 )
 const { shown: shownStudents, showMore } = useShowMore(filteredStudents, [
   currentTab,
@@ -545,7 +580,12 @@ function getCaretakerBadgeClass(studentUsername: string): string {
   color: var(--text-primary);
 }
 /* The English text may wrap, or the table no longer fits beside the drawer */
-.badge-awaiting:lang(en) {
+.student-name-col .badge {
+  margin-top: 0.2rem;
+}
+
+.badge-awaiting:lang(en),
+.badge-quiet:lang(en) {
   flex-shrink: 1;
   white-space: normal;
 }

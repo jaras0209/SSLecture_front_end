@@ -23,5 +23,15 @@ export function useAwaitingReply() {
     return student.records.reduce((sum, r) => sum + awaitingOn(student.username, r), 0)
   }
 
-  return { awaitingOn, awaitingOf }
+  /** On all the courses of a student known only by username (no summary of them at hand) */
+  function awaitingFor(username: string): number {
+    if (!coursesStore.feedbackOverviewReady) return 0
+    return Object.entries(coursesStore.progressDb[username] ?? {}).reduce(
+      (sum, [courseId, record]) =>
+        sum + unansweredNotes(record, coursesStore.getFeedback(username, courseId)),
+      0
+    )
+  }
+
+  return { awaitingOn, awaitingOf, awaitingFor }
 }
