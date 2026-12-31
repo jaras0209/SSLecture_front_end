@@ -35,6 +35,7 @@
 }
 
 .summary-label {
+  text-align: center;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
