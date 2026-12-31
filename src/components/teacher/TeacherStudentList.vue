@@ -366,6 +366,15 @@ const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolea
   unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
   'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
 }
+
+/** From the number in the page header: everyone not heard of for a while */
+function showQuiet() {
+  currentTab.value = 'all-students'
+  searchQuery.value = ''
+  filter.value = 'quiet'
+}
+defineExpose({ showQuiet })
+
 const filters = computed(() => {
   const offered: { value: StudentFilter; label: string }[] = [
     { value: 'all', label: t('teacher.studentList.filterAll') }

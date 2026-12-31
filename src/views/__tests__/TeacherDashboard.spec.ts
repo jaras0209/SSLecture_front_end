@@ -295,4 +295,31 @@ describe('TeacherDashboard', () => {
     expect(saved?.church).toBe('主大明')
     await vi.waitFor(() => expect(wrapper.find('.lecturers-grid').text()).toContain('外地講師'))
   })
+
+  it("opens the students not heard of for a while from the pastor's number", async () => {
+    const { wrapper } = await mountAs('pastor', () => {
+      for (const u of Object.values(useAuthStore().usersDb)) u.createdAt = '2020-01-01T00:00:00Z'
+      useCoursesStore().progressDb = {}
+    })
+    await wrapper.findAll('.main-tab-btn')[1].trigger('click')
+    const number = wrapper.find<HTMLButtonElement>('.stat-button')
+    expect(number.element.disabled).toBe(false)
+    await number.trigger('click')
+    await rendered(wrapper, '.student-filters')
+    await vi.waitFor(() =>
+      expect(wrapper.find('.student-filters [aria-pressed="true"]').text()).toContain(
+        t('teacher.studentList.filterQuiet')
+      )
+    )
+  })
+
+  it("tells a parent of their children's next lecture", async () => {
+    const { wrapper } = await mountAs('parent', () => {
+      const child = useAuthStore().childrenOf('parent')[0]
+      const booking = book('teacher', 'l1', '2099-01-02T10:00')
+      useBookingsStore().addAttendeeToSession(booking.id, child)
+    })
+    expect(wrapper.findAll('.lecture-notice-item')).toHaveLength(1)
+    expect(wrapper.find('.lecture-notice button').exists()).toBe(false)
+  })
 })

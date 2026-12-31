@@ -140,14 +140,14 @@
                 }}</span>
               </div>
               <div v-if="session.prep.readingNotes" class="prep-section mt-1">
-                <strong>{{ $t('teacher.booking.prepNotes') }}</strong>{{
-                  session.prep.readingNotes
-                }}
+                <strong>{{ $t('teacher.booking.prepNotes') }}</strong><LinkedText
+                  :text="session.prep.readingNotes"
+                />
               </div>
               <div v-if="session.prep.materials" class="prep-section mt-1">
-                <strong>{{ $t('teacher.booking.prepMaterials') }}</strong>{{
-                  session.prep.materials
-                }}
+                <strong>{{ $t('teacher.booking.prepMaterials') }}</strong><LinkedText
+                  :text="session.prep.materials"
+                />
               </div>
             </div>
           </div>
@@ -160,6 +160,21 @@
               session.teacherSessionNotes
             }}
           </div>
+          <!-- What the students wrote about it; many of them start folded -->
+          <details
+            v-if="session.status === 'completed' && reflectionsOf(session.id).length"
+            class="booking-reflections mt-2"
+            :open="reflectionsOf(session.id).length <= 3"
+          >
+            <summary>
+              {{ $t('teacher.booking.reflections', { n: reflectionsOf(session.id).length }) }}
+            </summary>
+            <p v-for="att in reflectionsOf(session.id)" :key="att.id">
+              <strong>{{ authStore.displayNameOf(att.studentUsername) }}</strong>{{
+                att.studentFeedback
+              }}
+            </p>
+          </details>
           <div
             v-if="session.status === 'cancelled' && session.cancelReason"
             class="booking-cancel-reason mt-2"
@@ -314,6 +329,7 @@ import AppIcon from '@/components/shared/AppIcon.vue'
 import { usesBackend } from '@/utils/backendMode'
 import { byWhatIsLeftToDo, earliestConfirmation, overdueFor } from '@/utils/bookingRules'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
+import LinkedText from '@/components/shared/LinkedText.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
 import { useNow } from '@/composables/useNow'
@@ -342,6 +358,10 @@ const bookingsStore = useBookingsStore()
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 const { attendeesOf } = useVisibleAttendees()
+
+/** The reflections on a lecture, of the students this teacher may see */
+const reflectionsOf = (sessionId: string) =>
+  attendeesOf(sessionId).shown.filter((a) => a.studentFeedback.trim())
 
 const now = useNow()
 
@@ -636,6 +656,32 @@ defineExpose({
   background: rgba(16, 185, 129, 0.06);
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
+}
+
+.booking-reflections {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: rgba(16, 185, 129, 0.05);
+  border-left: 3px solid rgba(16, 185, 129, 0.3);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+}
+
+.booking-reflections summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #047857;
+}
+
+.booking-reflections p {
+  margin: 0.3rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.booking-reflections strong {
+  margin-right: 0.5rem;
+  color: var(--text-primary);
 }
 
 .booking-cancel-reason {

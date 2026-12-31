@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import StudentBookingsSummary from '@/components/shared/StudentBookingsSummary.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 import { mountPrepared, t } from '@/__tests__/helpers'
 
@@ -74,5 +75,23 @@ describe('StudentBookingsSummary', () => {
       props: { username: 'student' }
     })
     expect(wrapper.text()).toContain(t('teacher.drawer.bookings.empty'))
+  })
+
+  it.each([
+    ['teacher', true],
+    ['pastor', true],
+    ['parent', false]
+  ] as const)('shows the reflection on a lecture to a %s: %s', (role, shown) => {
+    const { wrapper } = mountPrepared(
+      StudentBookingsSummary,
+      () => {
+        useAuthStore().currentUser = { username: role, role, loginMethod: 'credentials' }
+        const held = book('2020-03-01T10:00')
+        useBookingsStore().completeSession(held.id, '')
+        useBookingsStore().updateAttendee(held.id, 'student', { studentFeedback: '請為考試禱告' })
+      },
+      { props: { username: 'student' } }
+    )
+    expect(wrapper.text().includes('請為考試禱告')).toBe(shown)
   })
 })

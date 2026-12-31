@@ -181,6 +181,36 @@ describe('StudentDashboard', () => {
     expect(toastTexts().at(-1)).toBe(t('student.feedbackSaved'))
   })
 
+  it('changes the reflection in the listening record with the one on the booking', async () => {
+    let session!: ReturnType<typeof book>
+    const { wrapper } = await mountStudent(() => {
+      session = book('2020-01-01T10:00')
+      useBookingsStore().completeSession(session.id, '')
+      useCoursesStore().addListenSession('student', session.courseId, {
+        lecturer: '王講師',
+        listenedAt: '2020-01-01T10:00',
+        notes: ''
+      })
+    })
+    await wrapper.find('#tab-my-bookings').trigger('click')
+    await rendered(wrapper, `#btn-feedback-${session.id}`)
+    await wrapper.find(`#btn-feedback-${session.id}`).trigger('click')
+    const body = new DOMWrapper(document.body)
+    await vi.waitFor(() => expect(body.find('#student-feedback-textarea').exists()).toBe(true))
+    await body.find('#student-feedback-textarea').setValue('收穫很多')
+    await body.find('#btn-submit-student-feedback').trigger('click')
+    await vi.waitFor(() => expect(toastTexts().at(-1)).toBe(t('student.feedbackSavedBoth')))
+    const [record] = useCoursesStore().getStudentProgress('student', session.courseId).sessions
+    expect(record.notes).toBe('收穫很多')
+  })
+
+  it('opens the bookings from the notice of the next lecture', async () => {
+    const { wrapper } = await mountStudent(() => book('2099-01-01T10:00'))
+    await wrapper.find('.lecture-notice button').trigger('click')
+    await rendered(wrapper, '#tabpanel-bookings')
+    expect(document.activeElement?.id).toBe('tab-my-bookings')
+  })
+
   it("shows caretakers' replies on the course, newest first", async () => {
     const { wrapper } = await mountStudent(() => {
       const courses = useCoursesStore()

@@ -177,4 +177,34 @@ describe('StudentBookingList', () => {
       expect(button().exists()).toBe(false)
     })
   })
+
+  it('says why a lecture was cancelled, not that the student was invited', () => {
+    const book = signedInBooking()
+    const gone = book('2099-01-02T10:00')
+    useBookingsStore().updateSessionStatus(gone.id, 'cancelled', { cancelReason: '講師請假' })
+    const wrapper = mount(StudentBookingList, {
+      props: { recordsReady: true },
+      global: { plugins: [i18n] }
+    })
+    const card = wrapper.find('.student-booking-card')
+    expect(card.find('.sbc-cancel-reason').text()).toContain('講師請假')
+    expect(card.find('.att-chip').exists()).toBe(false)
+  })
+
+  it('opens web addresses in the prep in a new tab', () => {
+    const book = signedInBooking()
+    const next = book('2099-01-02T10:00')
+    useBookingsStore().sessionsDb[next.id].prep.materials = '影片：https://a.example/v 請先看'
+    const wrapper = mount(StudentBookingList, {
+      props: { recordsReady: true },
+      global: { plugins: [i18n] }
+    })
+    const link = wrapper.find('.sbc-prep a')
+    expect(link.attributes()).toMatchObject({
+      href: 'https://a.example/v',
+      target: '_blank',
+      rel: 'noopener noreferrer'
+    })
+    expect(wrapper.find('.sbc-prep').text()).toContain('影片：https://a.example/v 請先看')
+  })
 })

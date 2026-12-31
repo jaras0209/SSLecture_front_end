@@ -55,4 +55,14 @@ describe('AppToast', () => {
     await expect(pending).resolves.toBe(false)
     wrapper.unmount()
   })
+
+  it("doesn't make the answer red when nothing is taken away", async () => {
+    const { wrapper } = mountWith(AppToast, { attachTo: document.body })
+    const pending = useToast().confirm('要登記嗎？', { danger: false })
+    await flushPromises()
+    expect(body().find('.confirm-actions .btn-danger').exists()).toBe(false)
+    await body().find('.confirm-actions .btn-primary').trigger('click')
+    expect(await pending).toBe(true)
+    wrapper.unmount()
+  })
 })

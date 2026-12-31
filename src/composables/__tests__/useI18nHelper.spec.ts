@@ -107,4 +107,14 @@ describe('useI18nHelper()', () => {
     expect(tDaysAgo(new Date(2026, 10, 9, 23, 59).getTime(), now)).toBe('yesterday')
     expect(tDaysAgo(new Date(2026, 10, 7).getTime(), now)).toBe('3 days ago')
   })
+
+  it('says how many calendar days until a time', async () => {
+    const { tDaysUntil } = withSetup(() => useI18nHelper())
+    const now = '2026-11-10T23:30'
+    expect(tDaysUntil('2026-11-10T23:45', now)).toBe('今天')
+    expect(tDaysUntil('2026-11-11T00:10', now)).toBe('明天')
+    expect(tDaysUntil('2026-11-15T10:00', now)).toBe('5 天後')
+    await setLocale('en')
+    expect(tDaysUntil('2026-11-11T00:10', now)).toBe('tomorrow')
+  })
 })

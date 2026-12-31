@@ -23,7 +23,10 @@
           <button class="btn btn-outline btn-sm" @click="resolve(false)">
             {{ $t('common.cancel') }}
           </button>
-          <button class="btn btn-danger btn-sm" @click="resolve(true)">
+          <button
+            :class="['btn btn-sm', confirmState.danger ? 'btn-danger' : 'btn-primary']"
+            @click="resolve(true)"
+          >
             {{ $t('common.confirm') }}
           </button>
         </div>

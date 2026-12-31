@@ -78,10 +78,17 @@
           <span class="stat-val">{{ count(myStudentsCount) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.myStudents') }}</span>
         </div>
-        <div v-else class="stat-box">
+        <!-- A number to act on: it opens the list of those students -->
+        <button
+          v-else
+          type="button"
+          class="stat-box stat-button"
+          :disabled="rosterState !== 'ready' || quietCount === 0"
+          @click="showQuiet"
+        >
           <span class="stat-val">{{ count(quietCount) }}</span>
           <span class="stat-lbl">{{ $t('teacher.studentList.filterQuiet') }}</span>
-        </div>
+        </button>
         <div class="stat-box">
           <span class="stat-val">{{ count(totalNotesSubmitted) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.notesSubmitted') }}</span>
@@ -174,7 +181,9 @@
     >
       <!-- New parent bindings to check (with the backend) -->
       <RecentParentBindings />
+      <LectureNotice v-if="isParent" :students="studentsList.map((s) => s.username)" named />
       <TeacherStudentList
+        ref="studentList"
         :roster-state="rosterState"
         @reload-roster="reloadRoster"
         @view-student="showDetails"
@@ -258,7 +267,7 @@
 
 <script setup lang="ts">
 import AppIcon, { roleIcon } from '@/components/shared/AppIcon.vue'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useStudentList } from '@/composables/useStudentList'
@@ -304,13 +313,14 @@ import { DEFAULT_CHURCH } from '@/types/auth'
 import { avatarSrc, useFallbackAvatar } from '@/utils/avatar'
 import { canLecture, lecturerIdsOf } from '@/utils/scope'
 import { greetingName } from '@/utils/account'
-import { keepInPlace } from '@/utils/motion'
+import { keepInPlace, revealIfOffscreen } from '@/utils/motion'
 import { notesCount } from '@/utils/listenNotes'
 import { useMyLectures } from '@/composables/useMyLectures'
 import { useNow } from '@/composables/useNow'
 import { overdueFor } from '@/utils/bookingRules'
 import { usesBackend } from '@/utils/backendMode'
 import { useCareRoster } from '@/composables/useCareRoster'
+import LectureNotice from '@/components/shared/LectureNotice.vue'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
 import { useToast } from '@/composables/useToast'
 
@@ -466,6 +476,19 @@ const myStudentsCount = computed(() => {
 })
 
 const quietCount = computed(() => studentsList.value.filter((s) => s.quietDays > 0).length)
+
+const studentList = useTemplateRef<{ showQuiet: () => void; $el: HTMLElement }>('studentList')
+
+async function showQuiet() {
+  // Details left open would stay beside a list they may not be in
+  chosenStudent.value = null
+  activeMainTab.value = 'care'
+  await nextTick()
+  studentList.value?.showQuiet()
+  await nextTick()
+  // On a phone the roster is below the header and the tabs
+  revealIfOffscreen(studentList.value?.$el)
+}
 
 const isParent = computed(() => authStore.currentUser?.role === 'parent')
 

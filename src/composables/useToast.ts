@@ -17,6 +17,8 @@ export interface ToastMessage {
 export interface ConfirmState {
   visible: boolean
   message: string
+  /** The answer deletes or takes something away: its button is red */
+  danger: boolean
   resolve: ((ok: boolean) => void) | null
 }
 
@@ -27,6 +29,7 @@ let _idCounter = 0
 const _confirm = ref<ConfirmState>({
   visible: false,
   message: '',
+  danger: true,
   resolve: null
 })
 
@@ -64,13 +67,14 @@ export function useToast() {
   const warning = (text: string, duration?: number) => toast(text, 'warning', duration)
   const info = (text: string, duration?: number) => toast(text, 'info', duration)
 
-  function confirm(message: string): Promise<boolean> {
+  /** Ask before going on. Most questions are about deleting something; say so if it isn't */
+  function confirm(message: string, { danger = true } = {}): Promise<boolean> {
     return new Promise((resolve) => {
       // 若有前一個 confirm 尚未解決，先自動以 false 取消（防止 Promise 記憶體洩漏）
       if (_confirm.value.resolve) {
         _confirm.value.resolve(false)
       }
-      _confirm.value = { visible: true, message, resolve }
+      _confirm.value = { visible: true, message, danger, resolve }
     })
   }
 
@@ -80,5 +84,5 @@ export function useToast() {
 /** Called by the UI confirm dialog when user clicks OK/Cancel */
 export function resolveConfirm(result: boolean) {
   _confirm.value.resolve?.(result)
-  _confirm.value = { visible: false, message: '', resolve: null }
+  _confirm.value = { visible: false, message: '', danger: true, resolve: null }
 }

@@ -31,6 +31,11 @@
           <p v-if="session.cancelReason" class="summary-reason">
             {{ $t('teacher.drawer.bookings.cancelReason', { reason: session.cancelReason }) }}
           </p>
+          <p v-if="showsReflections && attendee.studentFeedback" class="summary-reflection">
+            <strong>{{ $t('teacher.booking.reflectionLabel') }}</strong>{{
+              attendee.studentFeedback
+            }}
+          </p>
         </li>
       </ul>
     </template>
@@ -45,13 +50,18 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useI18nHelper } from '@/composables/useI18nHelper'
+import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 
 const props = defineProps<{ username: string }>()
 
 const { t } = useI18n()
 const { tBookingTime, tLecturerTitle } = useI18nHelper()
+const authStore = useAuthStore()
 const bookingsStore = useBookingsStore()
+
+/** The student writes these for their teacher and pastor: not shown to parents */
+const showsReflections = computed(() => authStore.currentUser?.role !== 'parent')
 
 const upcoming = computed(() => bookingsStore.getUpcomingSessions(props.username))
 const past = computed(() => bookingsStore.getPastSessions(props.username))
@@ -111,6 +121,18 @@ const parts = computed(() => [
   margin: 0.3rem 0 0;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.summary-reflection {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.75rem;
+  border-left: 3px solid rgba(16, 185, 129, 0.3);
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.05);
+  font-size: 0.8rem;
+  color: #047857;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .status-badge {

@@ -213,6 +213,8 @@
       "done": "Completed"
     },
     "feedbackSaved": "Reflection saved!",
+    "feedbackSavedBoth": "Reflection saved, and updated in your listening record too",
+    "feedbackSavedRecordFailed": "Reflection saved, but the one in your listening record couldn't be updated; please change it on that course",
     "attendance": {
       "attended": "Attended",
       "absent": "Absent",
@@ -271,6 +273,7 @@
       "feedbackTitle": "Replies from your mentors",
       "feedbackLabel": "My Personal Reflection & Feedback",
       "feedbackPlaceholder": "Record your thoughts, takeaways or reflections...",
+      "feedbackReaders": "Your teacher and pastor can read this.",
       "noUpcoming": "No upcoming bookings",
       "noPast": "No past booking records",
       "newReplies": "{n} new repl(ies)",
@@ -335,6 +338,17 @@
       "talkTo": "Busy lately, or something on your mind? You can always talk to {name}.",
       "titleNew": "You joined {n} days ago and have not recorded a lecture yet. How are you?"
     }
+  },
+  "lectureNotice": {
+    "label": "Booked lectures",
+    "next": "Your next booked lecture: {day}",
+    "nextOf": "{name}'s next booked lecture: {day}",
+    "pending": "The time is not confirmed yet; it will be updated here.",
+    "prep": "There is something to prepare before the lecture.",
+    "open": "View booking",
+    "cancelled": "A booked lecture was cancelled: please don't come at that time",
+    "cancelledOf": "A booked lecture of {name}'s was cancelled: please don't come at that time",
+    "dismiss": "Got it"
   },
   "care": {
     "mentorMismatchAfterGender": "After this change a mentor can no longer see a student they mentor. Please assign another mentor."
@@ -467,6 +481,8 @@
       "prepNotes": "Prep Notes:",
       "prepMaterials": "Materials:",
       "sessionNotes": "Session Notes:",
+      "reflections": "Student reflections ({n})",
+      "reflectionLabel": "Student reflection: ",
       "cancelReason": "Cancel Reason:",
       "emptyAll": "No bookings yet. Click \"New Booking\" to start.",
       "emptyFiltered": "No bookings in this status",

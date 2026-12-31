@@ -213,6 +213,8 @@
       "done": "已完成"
     },
     "feedbackSaved": "心得已儲存！",
+    "feedbackSavedBoth": "心得已儲存，「聽道記錄」裡的心得也一起更新了",
+    "feedbackSavedRecordFailed": "心得已儲存，但「聽道記錄」裡的心得沒有更新成功，請到那堂課修改",
     "attendance": {
       "attended": "已出席",
       "absent": "缺席",
@@ -271,6 +273,7 @@
       "feedbackTitle": "輔導回覆",
       "feedbackLabel": "我的心得回饋與個人反思",
       "feedbackPlaceholder": "記錄這堂課的心得、體會或想法...",
+      "feedbackReaders": "你的老師和牧者看得到這篇心得。",
       "noUpcoming": "目前沒有即將到來的預約",
       "noPast": "目前沒有過去的預約紀錄",
       "newReplies": "{n} 則新回覆",
@@ -335,6 +338,17 @@
       "talkTo": "最近比較忙，或有想聊的事，都可以找{name}說說。",
       "titleNew": "註冊已經 {n} 天了，還沒有登記過聽課，最近好嗎？"
     }
+  },
+  "lectureNotice": {
+    "label": "預約課通知",
+    "next": "下一堂預約課：{day}",
+    "nextOf": "{name}的下一堂預約課：{day}",
+    "pending": "時間還沒確認，確認後這裡會更新。",
+    "prep": "有預習內容，上課前記得先看。",
+    "open": "查看預約",
+    "cancelled": "有一堂預約課取消了，請不要照原時間到場",
+    "cancelledOf": "{name}有一堂預約課取消了，請不要照原時間到場",
+    "dismiss": "知道了"
   },
   "care": {
     "mentorMismatchAfterGender": "改了性別後，有輔導教師看不到他輔導的學員，請重新指派輔導教師。"
@@ -467,6 +481,8 @@
       "prepNotes": "準備說明：",
       "prepMaterials": "補充材料：",
       "sessionNotes": "場次記錄：",
+      "reflections": "學員心得（{n} 篇）",
+      "reflectionLabel": "學員心得：",
       "cancelReason": "取消原因：",
       "emptyAll": "目前沒有任何預約紀錄，點擊「新增預約」開始",
       "emptyFiltered": "此狀態下沒有預約",

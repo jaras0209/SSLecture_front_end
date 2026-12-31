@@ -28,6 +28,21 @@
   min-width: 120px;
 }
 
+:where(body:has(.teacher-dashboard)) .stat-button {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(body:has(.teacher-dashboard)) .stat-button:disabled {
+  cursor: default;
+}
+
+:where(body:has(.teacher-dashboard)) .stat-button:not(:disabled) .stat-lbl {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 :where(body:has(.teacher-dashboard)) .stat-val {
   font-size: 2rem;
   font-weight: 700;

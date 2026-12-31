@@ -92,6 +92,17 @@ const bookings = {
   )
 }
 
+/** The same, with a lecture to come cancelled, a link to prepare from and a reflection to read */
+function bookingsWithNews() {
+  const all = structuredClone(bookings)
+  const soon = session('soon', 'cancelled', '2099-01-05T10:00', { cancelReason: '講師臨時有事' })
+  all.superstart_booking_sessions_db.soon = soon
+  all.superstart_booking_attendees_db.att_soon_student = attendee('soon', 'invited')
+  all.superstart_booking_sessions_db[pendingIds[0]].prep.materials = 'https://example.com/a'
+  all.superstart_booking_attendees_db.att_done_student.studentFeedback = '想請老師為我的考試禱告'
+  return all
+}
+
 /** The student listened to a course (completed) and has a reply on it they haven't seen */
 const progressWithReply = {
   superstart_progress_db: {
@@ -176,6 +187,29 @@ for (const width of [1280, 375]) {
       await page.locator('.past-filters button', { hasText: '還沒寫心得' }).click()
       await expect(page.locator('#btn-feedback-done')).toBeVisible()
       await expect(page.locator('#tabpanel-bookings .status-cancelled')).toHaveCount(0)
+      expect(await violations(page)).toEqual([])
+    })
+
+    test('the notice of booked lectures, links to prepare from and reflections', async ({
+      page,
+      openWith
+    }) => {
+      await openWith('student', { superstart_user: users.student, ...bookingsWithNews() })
+      await expect(page.locator('.lecture-notice .is-cancelled')).toBeVisible()
+      await expect(page.locator('.lecture-notice-item')).toHaveCount(2)
+      expect(await violations(page)).toEqual([])
+
+      await page.locator('.lecture-notice button', { hasText: '查看預約' }).click()
+      await expect(page.locator('.sbc-prep a')).toBeVisible()
+      await expect(page.locator('.sbc-cancel-reason').first()).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    test("a student's reflection on the teacher's booking card", async ({ page, openWith }) => {
+      await openWith('teacher', { superstart_user: users.teacher, ...bookingsWithNews() })
+      await page.locator('.main-tab-btn', { hasText: '預約管理' }).click()
+      await page.locator('button[aria-pressed]', { hasText: '已完成' }).click()
+      await expect(page.locator('.booking-reflections')).toContainText('想請老師為我的考試禱告')
       expect(await violations(page)).toEqual([])
     })
 

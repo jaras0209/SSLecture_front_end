@@ -104,16 +104,31 @@ export function useI18nHelper() {
    * @example tDaysAgo(yesterday) → '昨天' (zh-TW) / 'yesterday' (en)
    */
   function tDaysAgo(at: number, now = Date.now()): string {
-    const day = (ms: number) => {
-      const d = new Date(ms)
-      return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
-    }
-    const days = Math.max(0, Math.round(day(now) - day(at)))
-    return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(-days, 'day')
+    return relativeDay(-Math.max(0, calendarDay(now) - calendarDay(at)))
+  }
+
+  /**
+   * How many days until a local time ("2026-11-20T19:30"), in the current language.
+   * @example tDaysUntil(tomorrow) → '明天' (zh-TW) / 'tomorrow' (en)
+   */
+  function tDaysUntil(at: string, now: string): string {
+    const day = (time: string) => calendarDay(new Date(time).getTime())
+    return relativeDay(Math.max(0, day(at) - day(now)))
+  }
+
+  /** The local calendar day a moment falls on, counted in days */
+  function calendarDay(ms: number): number {
+    const d = new Date(ms)
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
+  }
+
+  function relativeDay(days: number): string {
+    return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day')
   }
 
   return {
     tDaysAgo,
+    tDaysUntil,
     tList,
     tDynamic,
     tRole,

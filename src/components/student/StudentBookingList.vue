@@ -74,11 +74,11 @@
               </div>
               <div v-if="item.session.prep.readingNotes" class="sbc-prep-row">
                 <strong>{{ $t('student.course.readingNotes') }}：</strong
-                >{{ item.session.prep.readingNotes }}
+                ><LinkedText :text="item.session.prep.readingNotes" />
               </div>
               <div v-if="item.session.prep.materials" class="sbc-prep-row">
                 <strong>{{ $t('student.course.materials') }}：</strong
-                >{{ item.session.prep.materials }}
+                ><LinkedText :text="item.session.prep.materials" />
               </div>
             </div>
           </div>
@@ -113,7 +113,10 @@
                 <span :class="['booking-status-badge', `status-${item.session.status}`]">
                   {{ bookingStatusLabel(item.session.status) }}
                 </span>
-                <span :class="['att-chip', `att-${item.attendee.attendanceStatus}`]">
+                <span
+                  v-if="item.session.status !== 'cancelled'"
+                  :class="['att-chip', `att-${item.attendee.attendanceStatus}`]"
+                >
                   {{
                     item.attendee.attendanceStatus === 'attended'
                       ? $t('student.attendance.attended')
@@ -174,6 +177,15 @@
               </div>
             </div>
 
+            <p
+              v-if="item.session.status === 'cancelled' && item.session.cancelReason"
+              class="sbc-cancel-reason mt-2"
+            >
+              {{
+                $t('teacher.drawer.bookings.cancelReason', { reason: item.session.cancelReason })
+              }}
+            </p>
+
             <!-- Teacher feedback (if any) -->
             <div v-if="item.attendee.teacherFeedback" class="sbc-teacher-feedback mt-2">
               <strong>{{ $t('student.attendance.teacherFeedback') }}：</strong
@@ -205,6 +217,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/shared/AppIcon.vue'
 import FilterButtons from '@/components/shared/FilterButtons.vue'
+import LinkedText from '@/components/shared/LinkedText.vue'
 import ShowMore from '@/components/shared/ShowMore.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -213,6 +226,7 @@ import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 import { useCoursesStore } from '@/stores/courses'
+import { useBookingRecord } from '@/composables/useBookingRecord'
 import { useBusy } from '@/composables/useBusy'
 import { useToast } from '@/composables/useToast'
 import { usesBackend } from '@/utils/backendMode'
@@ -238,6 +252,7 @@ const bookingsStore = useBookingsStore()
 const coursesStore = useCoursesStore()
 const { toast, confirm } = useToast()
 const { isBusy, once } = useBusy()
+const { listenedAt, recordsOf } = useBookingRecord()
 const { t } = useI18n()
 const { tBookingTime, tLecturerTitle } = useI18nHelper()
 
@@ -293,20 +308,13 @@ const { shown: shownPast, showMore } = useShowMore(listedPast, [pastFilter], BOO
 // ── A lecture the student came to, among their listening records ───────────────
 // Without this they would type the same course, lecturer, time and reflection once more there
 
-const listenedAt = ({ session }: FeedbackItem) =>
-  (session.confirmedAt || session.proposedAt).slice(0, 16)
-
 const canRecord = ({ session, attendee }: FeedbackItem) =>
   props.recordsReady &&
   session.status === 'completed' &&
   attendee.attendanceStatus === 'attended' &&
   coursesStore.courses.some((c) => c.id === session.courseId)
 
-/** That course on that day is recorded, from here or by hand */
-const isRecorded = (item: FeedbackItem) =>
-  coursesStore
-    .getStudentProgress(item.attendee.studentUsername, item.session.courseId)
-    .sessions.some((s) => s.listenedAt.slice(0, 10) === listenedAt(item).slice(0, 10))
+const isRecorded = (item: FeedbackItem) => recordsOf(item).length > 0
 
 async function record(item: FeedbackItem) {
   const { session, attendee } = item
@@ -315,7 +323,7 @@ async function record(item: FeedbackItem) {
   const question = attendee.studentFeedback
     ? t('student.attendance.recordConfirm', details)
     : t('student.attendance.recordConfirmNoNotes', details)
-  if (!(await confirm(question))) return
+  if (!(await confirm(question, { danger: false }))) return
   await once(async () => {
     const entry = { lecturer, listenedAt: listenedAt(item), notes: attendee.studentFeedback }
     const { studentUsername } = attendee
@@ -451,6 +459,15 @@ function bookingStatusLabel(status: string): string {
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
   border-left: 3px solid rgba(37, 99, 235, 0.3);
+}
+
+.sbc-cancel-reason {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.06);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
 }
 
 .sbc-my-feedback {

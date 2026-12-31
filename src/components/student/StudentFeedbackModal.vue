@@ -27,13 +27,16 @@
               class="form-input"
               rows="5"
               :placeholder="$t('student.course.feedbackPlaceholder')"
-              aria-describedby="student-feedback-count"
+              aria-describedby="student-feedback-count student-feedback-readers"
             ></textarea>
             <CharCount
               id="student-feedback-count"
               :length="(localFeedback ?? '').length"
               :max="MAX_LENGTH.attendeeFeedback"
             />
+            <p id="student-feedback-readers" class="text-sm text-muted mt-1">
+              {{ $t('student.course.feedbackReaders') }}
+            </p>
           </div>
           <div class="modal-footer mt-4">
             <button class="btn btn-outline" @click="close">{{ $t('common.cancel') }}</button>
@@ -71,13 +74,11 @@ const emit = defineEmits<{
 
 const localFeedback = ref(props.initialFeedback ?? '')
 
-// When the modal opens with new data, sync the initial feedback
-watch(
-  () => props.initialFeedback,
-  (val) => {
-    localFeedback.value = val ?? ''
-  }
-)
+// Another lecture, or its reflection was saved: start from that. By lecture too, or what was typed
+// about one and not saved would show up under the next one without a reflection.
+watch([() => props.session?.id, () => props.initialFeedback], ([, saved]) => {
+  localFeedback.value = saved ?? ''
+})
 
 function close() {
   emit('update:modelValue', false)

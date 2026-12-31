@@ -435,4 +435,21 @@ describe('TeacherBookingPanel', () => {
       (ctx.wrapper.vm as unknown as { pendingBookingsCount: number }).pendingBookingsCount
     ).toBe(1)
   })
+
+  it('shows the reflections on a finished lecture, only of students this teacher may see', async () => {
+    const ctx = mountAsTeacher()
+    const auth = useAuthStore()
+    auth.usersDb.girl = { ...auth.usersDb.s2, realName: '陳姊妹', gender: 'female' }
+    const session = existingBooking(ctx, ['student', 's2', 'girl'])
+    const bookings = useBookingsStore()
+    bookings.completeSession(session.id, '')
+    bookings.updateAttendee(session.id, 's2', { studentFeedback: '請為考試禱告' })
+    bookings.updateAttendee(session.id, 'girl', { studentFeedback: '不該看到' })
+    await flushPromises()
+    const box = ctx.wrapper.find('.booking-reflections')
+    expect(box.text()).toContain(t('teacher.booking.reflections', { n: 1 }))
+    expect(box.text()).toContain('李同學')
+    expect(box.text()).toContain('請為考試禱告')
+    expect(box.text()).not.toContain('不該看到')
+  })
 })

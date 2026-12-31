@@ -157,6 +157,11 @@
           class="glass-panel records-notice"
           @reload="reloadRecords"
         />
+        <LectureNotice
+          v-if="loadStates.bookings === 'ready' && authStore.currentUser"
+          :students="[authStore.currentUser.username]"
+          @open-bookings="openBookings"
+        />
         <StudentGettingStarted
           :has-caretaker="
             !caretakersKnown || !!(assignedTeacher || assignedPastor || assignedParent)
@@ -243,8 +248,10 @@ import { useCoursesStore } from '@/stores/courses'
 import type { Course } from '@/stores/courses'
 import { useBookingsStore } from '@/stores/bookings'
 import { useStudentRecords } from '@/composables/useStudentRecords'
+import { useBookingRecord } from '@/composables/useBookingRecord'
 import { usesBackend } from '@/utils/backendMode'
 import LoadNotice from '@/components/shared/LoadNotice.vue'
+import LectureNotice from '@/components/shared/LectureNotice.vue'
 import StudentGettingStarted from '@/components/student/StudentGettingStarted.vue'
 import StudentQuietNotice from '@/components/student/StudentQuietNotice.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
@@ -274,6 +281,7 @@ const StudentCourseDetail = defineAsyncComponent(
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const bookingsStore = useBookingsStore()
+const { carryOver } = useBookingRecord()
 
 // With the backend (utils/backendMode.ts): this student's records come from the server; each tab
 // says while its own data loads, or when it can't be loaded
@@ -323,6 +331,7 @@ function openFeedbackModal(item: FeedbackItem | FeedbackItemLocal) {
 async function submitStudentFeedback(feedback: string) {
   const item = feedbackItem.value
   if (!item) return
+  const before = item.attendee.studentFeedback
   // With the backend the server keeps it (utils/backendMode.ts)
   if (usesBackend()) {
     const result = await bookingsStore.saveStudentFeedbackOnServer(
@@ -339,11 +348,20 @@ async function submitStudentFeedback(feedback: string) {
       studentFeedback: feedback
     })
   }
-  toast(t('student.feedbackSaved'))
+  // Registered among the listening records already: the reflection there changes with it
+  const record = loadStates.progress === 'ready' ? await carryOver(item, before, feedback) : 'none'
+  if (record === 'failed') toast(t('student.feedbackSavedRecordFailed'), 'warning', 6000)
+  else toast(t(record === 'changed' ? 'student.feedbackSavedBoth' : 'student.feedbackSaved'))
 }
 
 const activeDashboardTab = ref<'sermons' | 'shining' | 'bookings'>('sermons')
 const selectedCourse = ref<Course | null>(null)
+
+/** From the notice of the next lecture; its button is gone then, so the keyboard goes to the tab */
+function openBookings() {
+  activeDashboardTab.value = 'bookings'
+  document.getElementById('tab-my-bookings')?.focus()
+}
 const showProfileDialog = ref(false)
 
 const displayName = computed(() => greetingName(authStore.currentUser))
