@@ -229,8 +229,8 @@
       "proposed": "（提議）",
       "record": "登記到聽道記錄",
       "recorded": "已登記到聽道記錄",
-      "recordConfirm": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}，你寫的心得會一起帶入。",
-      "recordConfirmNoNotes": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}。心得可以之後在「聽道記錄」補寫。"
+      "recordConfirm": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}，你寫的心得會一起帶入，登記後家長也看得到。",
+      "recordConfirmNoNotes": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}。心得可以之後在「聽道記錄」補寫，家長也看得到。"
     },
     "course": {
       "listenCount": "已聽 {n} 次",
@@ -274,6 +274,7 @@
       "feedbackLabel": "我的心得回饋與個人反思",
       "feedbackPlaceholder": "記錄這堂課的心得、體會或想法...",
       "feedbackReaders": "你的老師和牧者看得到這篇心得。",
+      "feedbackReadersRecorded": "這堂課已登記到聽道記錄，你的老師、牧者和家長都看得到這篇心得。",
       "noUpcoming": "目前沒有即將到來的預約",
       "noPast": "目前沒有過去的預約紀錄",
       "newReplies": "{n} 則新回覆",

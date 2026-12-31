@@ -35,7 +35,13 @@
               :max="MAX_LENGTH.attendeeFeedback"
             />
             <p id="student-feedback-readers" class="text-sm text-muted mt-1">
-              {{ $t('student.course.feedbackReaders') }}
+              {{
+                $t(
+                  recorded
+                    ? 'student.course.feedbackReadersRecorded'
+                    : 'student.course.feedbackReaders'
+                )
+              }}
             </p>
           </div>
           <div class="modal-footer mt-4">
@@ -65,6 +71,8 @@ const props = defineProps<{
   session: BookingSession | null
   /** Pre-filled feedback text (when editing existing feedback) */
   initialFeedback?: string
+  /** It is among the listening records, which parents read too */
+  recorded?: boolean
 }>()
 
 const emit = defineEmits<{

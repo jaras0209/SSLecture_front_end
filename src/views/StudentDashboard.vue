@@ -229,6 +229,7 @@
       v-model="showStudentFeedbackModal"
       :session="feedbackItem?.session ?? null"
       :initial-feedback="feedbackItem?.attendee.studentFeedback ?? ''"
+      :recorded="feedbackRecorded"
       @submit="submitStudentFeedback"
     />
   </div>
@@ -281,7 +282,7 @@ const StudentCourseDetail = defineAsyncComponent(
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
 const bookingsStore = useBookingsStore()
-const { carryOver } = useBookingRecord()
+const { carryOver, recordsOf } = useBookingRecord()
 
 // With the backend (utils/backendMode.ts): this student's records come from the server; each tab
 // says while its own data loads, or when it can't be loaded
@@ -322,6 +323,14 @@ interface FeedbackItemLocal {
 
 const showStudentFeedbackModal = ref(false)
 const feedbackItem = ref<FeedbackItemLocal | null>(null)
+
+/** The lecture is registered among the listening records: the reflection goes there too */
+const feedbackRecorded = computed(
+  () =>
+    loadStates.progress === 'ready' &&
+    !!feedbackItem.value &&
+    recordsOf(feedbackItem.value).length > 0
+)
 
 function openFeedbackModal(item: FeedbackItem | FeedbackItemLocal) {
   feedbackItem.value = item as FeedbackItemLocal

@@ -229,8 +229,8 @@
       "proposed": " (Proposed)",
       "record": "Add to my records",
       "recorded": "In my records",
-      "recordConfirm": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. Your reflection goes with it.",
-      "recordConfirmNoNotes": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. You can write your reflection there later."
+      "recordConfirm": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. Your reflection goes with it, and your parents can read it there too.",
+      "recordConfirmNoNotes": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. You can write your reflection there later; your parents can read it too."
     },
     "course": {
       "listenCount": "Listened {n} time(s)",
@@ -274,6 +274,7 @@
       "feedbackLabel": "My Personal Reflection & Feedback",
       "feedbackPlaceholder": "Record your thoughts, takeaways or reflections...",
       "feedbackReaders": "Your teacher and pastor can read this.",
+      "feedbackReadersRecorded": "This lecture is in your listening records, so your teacher, pastor and parents can all read this.",
       "noUpcoming": "No upcoming bookings",
       "noPast": "No past booking records",
       "newReplies": "{n} new repl(ies)",

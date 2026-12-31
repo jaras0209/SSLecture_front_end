@@ -173,6 +173,7 @@ describe('StudentDashboard', () => {
 
     const body = new DOMWrapper(document.body)
     await vi.waitFor(() => expect(body.find('#student-feedback-textarea').exists()).toBe(true))
+    expect(body.find('#student-feedback-readers').text()).toBe(t('student.course.feedbackReaders'))
     await body.find('#student-feedback-textarea').setValue('收穫很多')
     await body.find('#btn-submit-student-feedback').trigger('click')
 
@@ -197,6 +198,9 @@ describe('StudentDashboard', () => {
     await wrapper.find(`#btn-feedback-${session.id}`).trigger('click')
     const body = new DOMWrapper(document.body)
     await vi.waitFor(() => expect(body.find('#student-feedback-textarea').exists()).toBe(true))
+    expect(body.find('#student-feedback-readers').text()).toBe(
+      t('student.course.feedbackReadersRecorded')
+    )
     await body.find('#student-feedback-textarea').setValue('收穫很多')
     await body.find('#btn-submit-student-feedback').trigger('click')
     await vi.waitFor(() => expect(toastTexts().at(-1)).toBe(t('student.feedbackSavedBoth')))
