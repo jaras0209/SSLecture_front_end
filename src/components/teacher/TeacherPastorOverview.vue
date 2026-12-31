@@ -30,6 +30,123 @@
         </div>
       </section>
 
+      <!-- Teacher Management Overview Table -->
+      <section class="glass-panel pastor-teacher-panel">
+        <h4 aria-level="3" class="mb-4">
+          <AppIcon name="teacher" /> {{ $t('teacher.pastor.teacherOverviewTitle') }}
+        </h4>
+        <div
+          class="table-container"
+          tabindex="0"
+          role="region"
+          :aria-label="$t('a11y.tableScroll', { title: $t('teacher.pastor.teacherTableCaption') })"
+        >
+          <table class="students-table stack-on-phone">
+            <caption class="sr-only">
+              {{
+                $t('teacher.pastor.teacherTableCaption')
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th>{{ $t('teacher.pastor.colTeacherName') }}</th>
+                <th>{{ $t('gender.label') }}</th>
+                <th>{{ $t('teacher.pastor.colRecent') }}</th>
+                <th>{{ $t('teacher.pastor.colStudentCount') }}</th>
+                <th>{{ $t('teacher.pastor.colStudents') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="teacher in pastorChurchTeachers" :key="teacher">
+                <td>
+                  <div class="student-cell">
+                    <img
+                      :src="
+                        avatarSrc(
+                          authStore.usersDb[teacher]?.avatarUrl || defaultAvatarUrl(teacher)
+                        )
+                      "
+                      class="avatar-sm"
+                      alt="Avatar"
+                      referrerpolicy="no-referrer"
+                      @error="useFallbackAvatar"
+                    />
+                    <div class="student-name-col">
+                      <span class="student-name">{{
+                        authStore.usersDb[teacher]?.realName || teacher
+                      }}</span>
+                      <span
+                        v-if="authStore.usersDb[teacher]?.displayName"
+                        class="student-nickname-tag"
+                      >
+                        「{{ authStore.usersDb[teacher]?.displayName }}」
+                      </span>
+                      <span v-if="authStore.usersDb[teacher]?.realName" class="student-id-tag"
+                        >@{{ teacher }}</span
+                      >
+                    </div>
+                  </div>
+                </td>
+                <td :data-label="$t('gender.label')"><GenderSelect :username="teacher" /></td>
+                <td :data-label="$t('teacher.pastor.colRecent')">
+                  <div class="teacher-recent">
+                    <span v-if="recentOf(teacher).quiet" class="badge badge-quiet">
+                      {{ $t('teacher.pastor.quietFor', { n: recentOf(teacher).days }) }}
+                    </span>
+                    <span v-else class="last-active">
+                      {{
+                        recentOf(teacher).days === null
+                          ? $t('teacher.pastor.neverUsed')
+                          : $t('teacher.pastor.lastUsed', { when: recentOf(teacher).when })
+                      }}
+                    </span>
+                    <span v-if="recentOf(teacher).awaiting" class="badge badge-awaiting">
+                      {{
+                        $t('teacher.studentList.awaitingReply', { n: recentOf(teacher).awaiting })
+                      }}
+                    </span>
+                  </div>
+                </td>
+                <td :data-label="$t('teacher.pastor.colStudentCount')">
+                  <span class="badge badge-teacher">{{
+                    $t('teacher.pastor.countSuffix', {
+                      n: getTeacherManagedStudents(teacher).length
+                    })
+                  }}</span>
+                </td>
+                <td :data-label="$t('teacher.pastor.colStudents')">
+                  <div class="managed-students-list">
+                    <span
+                      v-for="s in getTeacherManagedStudents(teacher)"
+                      :key="s"
+                      class="badge badge-student mr-1"
+                      :class="{ 'mentor-mismatch': mentorMismatch(s, teacher) }"
+                      :title="mentorMismatch(s, teacher) ? $t('gender.mismatchMark') : `@${s}`"
+                      ><AppIcon
+                        v-if="mentorMismatch(s, teacher)"
+                        name="warning"
+                        :label="$t('gender.mismatchMark')"
+                      />
+                      {{ authStore.usersDb[s]?.realName || s }}</span
+                    >
+                    <span
+                      v-if="getTeacherManagedStudents(teacher).length === 0"
+                      class="text-muted text-xs"
+                      >{{ $t('teacher.pastor.noManagedStudents') }}</span
+                    >
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="pastorChurchTeachers.length === 0">
+                <td colspan="5" class="text-center empty-row">
+                  {{ $t('teacher.pastor.noTeachers') }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Caretaker Assignments Matching Panel -->
       <section class="glass-panel pastor-match-panel">
         <h4 aria-level="3" class="mb-4">
@@ -169,123 +286,6 @@
             </tbody>
           </table>
           <ShowMore :shown="shownStudents.length" :total="foundStudents.length" @more="showMore" />
-        </div>
-      </section>
-
-      <!-- Teacher Management Overview Table -->
-      <section class="glass-panel pastor-teacher-panel">
-        <h4 aria-level="3" class="mb-4">
-          <AppIcon name="teacher" /> {{ $t('teacher.pastor.teacherOverviewTitle') }}
-        </h4>
-        <div
-          class="table-container"
-          tabindex="0"
-          role="region"
-          :aria-label="$t('a11y.tableScroll', { title: $t('teacher.pastor.teacherTableCaption') })"
-        >
-          <table class="students-table stack-on-phone">
-            <caption class="sr-only">
-              {{
-                $t('teacher.pastor.teacherTableCaption')
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th>{{ $t('teacher.pastor.colTeacherName') }}</th>
-                <th>{{ $t('gender.label') }}</th>
-                <th>{{ $t('teacher.pastor.colRecent') }}</th>
-                <th>{{ $t('teacher.pastor.colStudentCount') }}</th>
-                <th>{{ $t('teacher.pastor.colStudents') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="teacher in pastorChurchTeachers" :key="teacher">
-                <td>
-                  <div class="student-cell">
-                    <img
-                      :src="
-                        avatarSrc(
-                          authStore.usersDb[teacher]?.avatarUrl || defaultAvatarUrl(teacher)
-                        )
-                      "
-                      class="avatar-sm"
-                      alt="Avatar"
-                      referrerpolicy="no-referrer"
-                      @error="useFallbackAvatar"
-                    />
-                    <div class="student-name-col">
-                      <span class="student-name">{{
-                        authStore.usersDb[teacher]?.realName || teacher
-                      }}</span>
-                      <span
-                        v-if="authStore.usersDb[teacher]?.displayName"
-                        class="student-nickname-tag"
-                      >
-                        「{{ authStore.usersDb[teacher]?.displayName }}」
-                      </span>
-                      <span v-if="authStore.usersDb[teacher]?.realName" class="student-id-tag"
-                        >@{{ teacher }}</span
-                      >
-                    </div>
-                  </div>
-                </td>
-                <td :data-label="$t('gender.label')"><GenderSelect :username="teacher" /></td>
-                <td :data-label="$t('teacher.pastor.colRecent')">
-                  <div class="teacher-recent">
-                    <span v-if="recentOf(teacher).quiet" class="badge badge-quiet">
-                      {{ $t('teacher.pastor.quietFor', { n: recentOf(teacher).days }) }}
-                    </span>
-                    <span v-else class="last-active">
-                      {{
-                        recentOf(teacher).days === null
-                          ? $t('teacher.pastor.neverUsed')
-                          : $t('teacher.pastor.lastUsed', { when: recentOf(teacher).when })
-                      }}
-                    </span>
-                    <span v-if="recentOf(teacher).awaiting" class="badge badge-awaiting">
-                      {{
-                        $t('teacher.studentList.awaitingReply', { n: recentOf(teacher).awaiting })
-                      }}
-                    </span>
-                  </div>
-                </td>
-                <td :data-label="$t('teacher.pastor.colStudentCount')">
-                  <span class="badge badge-teacher">{{
-                    $t('teacher.pastor.countSuffix', {
-                      n: getTeacherManagedStudents(teacher).length
-                    })
-                  }}</span>
-                </td>
-                <td :data-label="$t('teacher.pastor.colStudents')">
-                  <div class="managed-students-list">
-                    <span
-                      v-for="s in getTeacherManagedStudents(teacher)"
-                      :key="s"
-                      class="badge badge-student mr-1"
-                      :class="{ 'mentor-mismatch': mentorMismatch(s, teacher) }"
-                      :title="mentorMismatch(s, teacher) ? $t('gender.mismatchMark') : `@${s}`"
-                      ><AppIcon
-                        v-if="mentorMismatch(s, teacher)"
-                        name="warning"
-                        :label="$t('gender.mismatchMark')"
-                      />
-                      {{ authStore.usersDb[s]?.realName || s }}</span
-                    >
-                    <span
-                      v-if="getTeacherManagedStudents(teacher).length === 0"
-                      class="text-muted text-xs"
-                      >{{ $t('teacher.pastor.noManagedStudents') }}</span
-                    >
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="pastorChurchTeachers.length === 0">
-                <td colspan="5" class="text-center empty-row">
-                  {{ $t('teacher.pastor.noTeachers') }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </section>
 

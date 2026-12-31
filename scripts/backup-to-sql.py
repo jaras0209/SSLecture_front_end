@@ -207,6 +207,8 @@ def convert(backup, hash_password):
             'email': email, 'must_change_password': not is_social,
             'avatar_url': avatar, 'login_method': login, 'last_login_at': stamp(u.get('lastLoginAt')),
         })
+        if u.get('createdAt'):  # accounts from before it was kept: the time of the import
+            rows['users'][-1]['created_at'] = stamp(u['createdAt'])
     for username in retired:
         if not USERNAME.match(username):
             problems.append(f'已刪除的帳號 {username}：帳號名稱不合規則')

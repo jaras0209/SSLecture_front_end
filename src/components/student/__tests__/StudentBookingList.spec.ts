@@ -3,6 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import StudentBookingList from '../StudentBookingList.vue'
 import i18n from '@/i18n'
+import { t } from '@/__tests__/helpers'
+import { useCoursesStore } from '@/stores/courses'
+import { useToastProvider } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 
@@ -37,7 +40,10 @@ describe('StudentBookingList', () => {
   })
 
   it('names the two sections, and says so when they are empty', () => {
-    const wrapper = mount(StudentBookingList, { global: { plugins: [i18n] } })
+    const wrapper = mount(StudentBookingList, {
+      props: { recordsReady: true },
+      global: { plugins: [i18n] }
+    })
     expect(wrapper.findAll('.booking-section-title').map((h) => h.text())).toEqual([
       '即將到來的預約',
       '過去的預約'
@@ -56,7 +62,10 @@ describe('StudentBookingList', () => {
       book(`2020-01-${day(n)}T10:00`)
       book(`2099-01-${day(n)}T10:00`)
     }
-    const wrapper = mount(StudentBookingList, { global: { plugins: [i18n] } })
+    const wrapper = mount(StudentBookingList, {
+      props: { recordsReady: true },
+      global: { plugins: [i18n] }
+    })
     const [upcoming, past] = wrapper.findAll('.booking-section')
     const cards = () => past.findAll('.student-booking-card')
     expect(upcoming.findAll('.student-booking-card')).toHaveLength(12)
@@ -83,7 +92,10 @@ describe('StudentBookingList', () => {
     }
     for (let n = 10; n < 21; n++) held(`2020-02-${n}T10:00`, 'attended', '很有收穫')
     held('2020-03-01T10:00', 'absent')
-    const wrapper = mount(StudentBookingList, { global: { plugins: [i18n] } })
+    const wrapper = mount(StudentBookingList, {
+      props: { recordsReady: true },
+      global: { plugins: [i18n] }
+    })
     const buttons = () => wrapper.findAll('.past-filters button')
     const cards = () => wrapper.findAll('.booking-section')[1].findAll('.student-booking-card')
     expect(buttons()).toHaveLength(0) // nothing to write
@@ -100,5 +112,69 @@ describe('StudentBookingList', () => {
     await flushPromises()
     expect(buttons()).toHaveLength(0)
     expect(cards()).toHaveLength(10)
+  })
+
+  describe('a lecture the student came to', () => {
+    function mountHeld(attendanceStatus: 'attended' | 'absent' = 'attended') {
+      const book = signedInBooking()
+      const bookings = useBookingsStore()
+      const { id } = book('2020-02-10T10:00')
+      bookings.updateSessionStatus(id, 'completed')
+      bookings.updateAttendee(id, 'student', { attendanceStatus, studentFeedback: '很有收穫' })
+      const wrapper = mount(StudentBookingList, {
+        props: { recordsReady: true },
+        global: { plugins: [i18n] }
+      })
+      const recorded = () => useCoursesStore().getStudentProgress('student', 'bible-01').sessions
+      return { wrapper, recorded, button: () => wrapper.find(`#btn-record-${id}`) }
+    }
+
+    it('goes among their listening records with what they wrote, once', async () => {
+      const { wrapper, recorded, button } = mountHeld()
+      await button().trigger('click')
+      const { confirmState } = useToastProvider()
+      const answerConfirm = (ok: boolean) => confirmState.value.resolve?.(ok)
+      expect(confirmState.value.message).toContain('張牧師 牧師')
+      expect(confirmState.value.message).toContain('心得會一起帶入')
+      answerConfirm(false)
+      await flushPromises()
+      expect(recorded()).toHaveLength(0)
+
+      await button().trigger('click')
+      await button().trigger('click') // twice: still one question, one record
+      answerConfirm(true)
+      await flushPromises()
+      expect(recorded()).toEqual([
+        expect.objectContaining({
+          lecturer: '張牧師 牧師',
+          listenedAt: '2020-02-10T10:00',
+          notes: '很有收穫'
+        })
+      ])
+      expect(button().exists()).toBe(false)
+      expect(wrapper.find('.sbc-recorded').text()).toBe(t('student.attendance.recorded'))
+    })
+
+    it('is not offered when recorded by hand that day, or before the records are here', async () => {
+      const { wrapper, button } = mountHeld()
+      await wrapper.setProps({ recordsReady: false })
+      expect(button().exists()).toBe(false)
+      expect(wrapper.find('.sbc-recorded').exists()).toBe(false)
+      await wrapper.setProps({ recordsReady: true })
+      expect(button().exists()).toBe(true)
+      useCoursesStore().addListenSession('student', 'bible-01', {
+        lecturer: '張牧師 牧師',
+        listenedAt: '2020-02-10T10:30',
+        notes: ''
+      })
+      await flushPromises()
+      expect(button().exists()).toBe(false)
+      expect(wrapper.find('.sbc-recorded').exists()).toBe(true)
+    })
+
+    it('is not offered to who was absent', () => {
+      const { button } = mountHeld('absent')
+      expect(button().exists()).toBe(false)
+    })
   })
 })

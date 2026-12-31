@@ -18,7 +18,8 @@ function mountAdmin(seed: () => void = () => {}) {
         role: 'admin',
         loginMethod: 'credentials',
         displayName: '總管',
-        lastLoginAt: '2026-10-01T09:30:00.000Z'
+        lastLoginAt: '2026-10-02T09:30:00.000Z',
+        previousLoginAt: '2026-10-01T09:30:00.000Z'
       }
       seed()
     },
@@ -90,7 +91,10 @@ describe('AdminDashboard', () => {
     const { wrapper } = mountAdmin()
     expect(wrapper.find('.page-title').text()).toBe(t('admin.header.title'))
     expect(wrapper.text()).toContain(t('admin.header.desc', { name: '總管' }))
-    expect(wrapper.text()).toContain(t('admin.header.lastLogin', { time: '' }).trim())
+    // the one before, not this one
+    expect(wrapper.text()).toContain(
+      t('admin.header.lastLogin', { time: '' }).trim() + '2026/10/01'
+    )
 
     const body = new DOMWrapper(document.body)
     await wrapper.find('.admin-avatar-wrap').trigger('keydown', { key: 'Enter' })

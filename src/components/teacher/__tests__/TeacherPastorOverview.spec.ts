@@ -120,7 +120,7 @@ describe('TeacherPastorOverview', () => {
     expect(auth.usersDb.s2.gender).toBe('female')
     expect(hint().text()).toContain('3')
 
-    const teacherTable = wrapper.findAll('.students-table')[1]
+    const teacherTable = wrapper.find('.pastor-teacher-panel')
     const teacherSelects = teacherTable.findAll('.gender-select')
     expect(teacherSelects).toHaveLength(2)
     await teacherSelects[0].setValue('male')
@@ -172,7 +172,7 @@ describe('TeacherPastorOverview', () => {
     expect(mentor.classes()).toContain('mentor-mismatch')
     expect((mentor.element as HTMLSelectElement).value).toBe('teacher') // still shown
     expect(wrapper.text()).toContain(t('gender.mismatch', { n: 1 }))
-    const teacherTable = wrapper.findAll('.students-table')[1]
+    const teacherTable = wrapper.find('.pastor-teacher-panel')
     expect(teacherTable.find('.badge.mentor-mismatch').text()).toContain('s2')
 
     await mentor.setValue('') // the pastor unassigns

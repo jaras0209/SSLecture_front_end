@@ -32,7 +32,11 @@ export interface User {
   realName?: string // 真實姓名（管理端顯示用）
   email?: string // Email（社群登入時從第三方取得）
   needsOnboarding?: boolean // 首次社群登入，尚未完成 onboarding 流程
-  lastLoginAt?: string // 上次登入時間
+  lastLoginAt?: string // 這一次登入的時間
+  /** 前一次登入的時間（畫面上的「上次登入」）；第一次登入時沒有 */
+  previousLoginAt?: string
+  /** 註冊時間 */
+  createdAt?: string
   gender?: Gender // 性別（教師與學員；由牧者設定）
   mustChangePassword?: boolean // 管理員建立或重設密碼後，下次登入須先改密碼
   /** 接上後端時：管理員對這個帳號關閉的頁面（GET /auth/me 的 restrictedPages） */

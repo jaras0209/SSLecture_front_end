@@ -224,7 +224,11 @@
       "filterNotWritten": "No reflection yet",
       "teacherFeedback": "Teacher Feedback",
       "myFeedback": "My Reflection",
-      "proposed": " (Proposed)"
+      "proposed": " (Proposed)",
+      "record": "Add to my records",
+      "recorded": "In my records",
+      "recordConfirm": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. Your reflection goes with it.",
+      "recordConfirmNoNotes": "Add \"{course}\" to your listening records? Lecturer: {lecturer}, time: {time}. You can write your reflection there later."
     },
     "course": {
       "listenCount": "Listened {n} time(s)",
@@ -326,9 +330,10 @@
       "dismiss": "Got it"
     },
     "quiet": {
-      "title": "It has been {n} days since you last recorded a lecture. How are you?",
+      "title": "It has been {n} days since your last lecture. How are you?",
       "record": "If you have listened to one since, choose that course and record it.",
-      "talkTo": "Busy lately, or something on your mind? You can always talk to {name}."
+      "talkTo": "Busy lately, or something on your mind? You can always talk to {name}.",
+      "titleNew": "You joined {n} days ago and have not recorded a lecture yet. How are you?"
     }
   },
   "care": {
@@ -437,7 +442,8 @@
       "filterNotStarted": "Not started",
       "filterQuiet": "Quiet lately",
       "quietFor": "No update for {n} days",
-      "lastUpdate": "Last update: {when}"
+      "lastUpdate": "Last update: {when}",
+      "quietNew": "Joined {n} days ago, not started"
     },
     "booking": {
       "dueToRecord": "{n} lecture(s) have taken place: choose \"Mark Complete\" to record attendance, or cancel them if they weren't held.",

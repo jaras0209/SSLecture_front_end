@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { safeGet } from '@/utils/storage'
 import { normalizeLecturerTitle } from '@/utils/lecturerTitle'
 import { persistUnlessBackend } from '@/utils/persist'
@@ -133,6 +133,18 @@ export const useBookingsStore = defineStore('bookings', () => {
       .filter((x) => !!x.session)
       .sort((a, b) => b.session.proposedAt.localeCompare(a.session.proposedAt))
   }
+
+  /** When each student last came to a booked lecture, by username (worked out once for a roster) */
+  const lastAttended = computed(() => {
+    const last: Record<string, string> = {}
+    for (const a of Object.values(attendeesDb.value)) {
+      const session = sessionsDb.value[a.sessionId]
+      if (a.attendanceStatus !== 'attended' || !session || session.status === 'cancelled') continue
+      const at = bookingStart(session)
+      if (at > (last[a.studentUsername] ?? '')) last[a.studentUsername] = at
+    }
+    return last
+  })
 
   /** Open bookings still to come (by the confirmed time, once there is one), soonest first */
   function getUpcomingSessions(studentUsername: string) {
@@ -541,6 +553,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     getSessionsForStudent,
     getUpcomingSessions,
     getPastSessions,
+    lastAttended,
     createSession,
     updateSessionStatus,
     cancelOpenSessionsOf,

@@ -1,6 +1,6 @@
 # SSLecture 後端 API 規格文件
 
-> **文件版本**：v1.24.0
+> **文件版本**：v1.25.0
 > **最後更新**：2026-12-28
 > **前端版本**：Vue 3 + TypeScript（目前以 localStorage 模擬，待串接）
 > **後端**：[`SSLecture_backend`](https://github.com/jaras0209/SSLecture_backend)（Spring Boot 4 + Spring Security；OAuth2 Client + JWT）
@@ -215,7 +215,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
       "church": "愛與話語",
       "email": "student01@example.com",
       "avatarUrl": "https://...",
-      "mustChangePassword": false
+      "mustChangePassword": false,
+      "previousLoginAt": "2026-11-08T01:30:00Z"
     }
   }
 }
@@ -224,6 +225,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 - `identifier`：帳號或信箱，去掉前後空白、不分大小寫比對（前端 `authStore.findUsername()`）
 - `mustChangePassword = true` 時，這組 token 只能呼叫 `POST /auth/reset-password`（改自己的密碼）與
   `POST /auth/logout`，其他 API 回傳 `403 PASSWORD_CHANGE_REQUIRED`；前端會導向「請先設定新密碼」頁
+- `previousLoginAt`：這一次之前最後一次登入的時間，第一次登入時不回傳。前端顯示為「上次登入」，讓本人看出帳號有沒有
+  被別人用過；只有登入時知道，所以不在 `GET /auth/me` 裡
 
 **錯誤**：
 - `401 INVALID_CREDENTIALS`：帳號或密碼錯誤（帳號不存在也回這個，不透露帳號是否存在）
@@ -1023,6 +1026,8 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
       "avatarUrl": null,
       "loginMethod": "credentials",
       "childUsernames": null,
+      "createdAt": "2026-09-01T02:00:00Z",
+      "lastAttendedAt": "2026-12-20T06:00:00Z",
       "lastLoginAt": null,
       "lastActiveAt": null
     }
@@ -1030,6 +1035,9 @@ API 套用同樣的規則**，否則前端的限制可以被繞過。以下各�
 }
 ```
 
+- `createdAt`：註冊時間。還沒開始聽課的學員，前端從這時起算多久沒有動靜
+- `lastAttendedAt`：學員最近一次出席（`attended`）的預約課程的時間，取消的不算；沒有時不回傳。教師只看得到自己安排的預約，
+  所以由這裡提供，名冊才不會把常來上課、只是沒有登記的學員標示為久未更新
 - `lastActiveAt`：最近一次使用網站的時間（換發 Access Token 時更新，沒有時同 `lastLoginAt`；從未登入為 `null`）。勾選「記住我」
   的人可以很久不必重新登入，所以牧者頁面以它、而不是 `lastLoginAt`，顯示教師多久沒有使用
 
@@ -2503,6 +2511,14 @@ Refresh Token 有效期：未勾「記住我」閒置 2 小時、勾選 30 天�
 ---
 
 ## 版本紀錄
+
+### v1.25.0（2026-12-31）註冊、出席與前一次登入的時間
+
+- `POST /auth/login` 的 `user` 新增 `previousLoginAt`（前一次登入的時間），畫面上的「上次登入」改用它：之前顯示的是
+  這一次登入的時間
+- `GET /users` 的帳號新增 `createdAt`（註冊時間）與 `lastAttendedAt`（最近一次出席預約課程的時間）
+- 說明前端的行為：「久未更新」改為從最近一次登記聽課或出席預約課程起算，還沒開始的學員從註冊起算；學員可以把出席過的
+  預約課程登記到聽道記錄（使用既有的 `POST /progress/sessions`，不需要新的 API）
 
 ### v1.24.0（2026-12-31）最近使用的時間
 

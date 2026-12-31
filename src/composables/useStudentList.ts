@@ -1,9 +1,12 @@
 import { computed } from 'vue'
+import { useBookingsStore } from '@/stores/bookings'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
 import type { StudentProgressSummary } from '@/types/student'
 import { defaultAvatarUrl } from '@/utils/avatar'
 import { visibleStudents, viewerOf } from '@/utils/scope'
+import { latest, quietDays } from '@/utils/activity'
+import { useNow } from '@/composables/useNow'
 
 /**
  * useStudentList — shared composable for teacher/pastor/parent views.
@@ -18,6 +21,10 @@ import { visibleStudents, viewerOf } from '@/utils/scope'
 export function useStudentList() {
   const authStore = useAuthStore()
   const coursesStore = useCoursesStore()
+  const bookingsStore = useBookingsStore()
+  // The day only: the list needn't be made again every minute
+  const now = useNow()
+  const today = computed(() => `${now.value.slice(0, 10)}T00:00`)
 
   const studentsList = computed<StudentProgressSummary[]>(() => {
     const students: StudentProgressSummary[] = []
@@ -73,13 +80,25 @@ export function useStudentList() {
           ? Math.round(totalProgressSum / coursesStore.courses.length)
           : 0
 
+      const account = authStore.usersDb[username]
+      // A teacher sees only the bookings they made: with the backend the account says it too
+      const lastActive = latest(
+        lastActiveTime,
+        bookingsStore.lastAttended[username],
+        account?.lastAttendedAt
+      )
       students.push({
         username,
-        realName: authStore.usersDb[username]?.realName,
-        avatarUrl: authStore.usersDb[username]?.avatarUrl || defaultAvatarUrl(username),
+        realName: account?.realName,
+        avatarUrl: account?.avatarUrl || defaultAvatarUrl(username),
         completedCount: totalCompleted,
         totalProgressPercent,
-        lastActive: lastActiveTime,
+        lastActive,
+        quietDays: quietDays(
+          { lastActive, registeredAt: account?.createdAt, completedCount: totalCompleted },
+          coursesStore.courses.length,
+          today.value
+        ),
         records
       })
     })

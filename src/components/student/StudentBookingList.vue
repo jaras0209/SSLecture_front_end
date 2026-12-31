@@ -123,21 +123,37 @@
                   }}
                 </span>
               </div>
-              <button
-                v-if="item.session.status === 'completed' && !item.attendee.studentFeedback"
-                :id="`btn-feedback-${item.session.id}`"
-                class="btn btn-sm btn-outline"
-                @click="emit('open-feedback', item)"
-              >
-                <AppIcon name="edit" /> {{ $t('student.attendance.writeFeedback') }}
-              </button>
-              <button
-                v-else-if="item.session.status === 'completed' && item.attendee.studentFeedback"
-                class="btn btn-sm btn-ghost"
-                @click="emit('open-feedback', item)"
-              >
-                {{ $t('student.attendance.viewFeedback') }}
-              </button>
+              <div class="sbc-actions">
+                <button
+                  v-if="item.session.status === 'completed' && !item.attendee.studentFeedback"
+                  :id="`btn-feedback-${item.session.id}`"
+                  class="btn btn-sm btn-outline"
+                  @click="emit('open-feedback', item)"
+                >
+                  <AppIcon name="edit" /> {{ $t('student.attendance.writeFeedback') }}
+                </button>
+                <button
+                  v-else-if="item.session.status === 'completed' && item.attendee.studentFeedback"
+                  class="btn btn-sm btn-ghost"
+                  @click="emit('open-feedback', item)"
+                >
+                  {{ $t('student.attendance.viewFeedback') }}
+                </button>
+                <template v-if="canRecord(item)">
+                  <span v-if="isRecorded(item)" class="sbc-recorded">
+                    <AppIcon name="check" /> {{ $t('student.attendance.recorded') }}
+                  </span>
+                  <BusyButton
+                    v-else
+                    :id="`btn-record-${item.session.id}`"
+                    :busy="isBusy(item.session.id)"
+                    class="btn btn-sm btn-primary"
+                    @click="record(item)"
+                  >
+                    <AppIcon name="book" /> {{ $t('student.attendance.record') }}
+                  </BusyButton>
+                </template>
+              </div>
             </div>
 
             <div class="sbc-info mt-2">
@@ -196,6 +212,11 @@ import { useI18nHelper } from '@/composables/useI18nHelper'
 import { BOOKINGS_PER_STEP, useShowMore } from '@/composables/useShowMore'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
+import { useCoursesStore } from '@/stores/courses'
+import { useBusy } from '@/composables/useBusy'
+import { useToast } from '@/composables/useToast'
+import { usesBackend } from '@/utils/backendMode'
+import BusyButton from '@/components/shared/BusyButton.vue'
 import type { BookingSession, BookingAttendee } from '@/stores/bookings'
 
 export interface FeedbackItem {
@@ -203,12 +224,20 @@ export interface FeedbackItem {
   attendee: BookingAttendee
 }
 
+const props = defineProps<{
+  /** The listening records are here: before that nothing can be said to be missing from them */
+  recordsReady: boolean
+}>()
+
 const emit = defineEmits<{
   'open-feedback': [item: FeedbackItem]
 }>()
 
 const authStore = useAuthStore()
 const bookingsStore = useBookingsStore()
+const coursesStore = useCoursesStore()
+const { toast, confirm } = useToast()
+const { isBusy, once } = useBusy()
 const { t } = useI18n()
 const { tBookingTime, tLecturerTitle } = useI18nHelper()
 
@@ -261,6 +290,44 @@ const listedPast = computed(() =>
 // Latest first; the upcoming ones are all shown, being what the student prepares for
 const { shown: shownPast, showMore } = useShowMore(listedPast, [pastFilter], BOOKINGS_PER_STEP)
 
+// ── A lecture the student came to, among their listening records ───────────────
+// Without this they would type the same course, lecturer, time and reflection once more there
+
+const listenedAt = ({ session }: FeedbackItem) =>
+  (session.confirmedAt || session.proposedAt).slice(0, 16)
+
+const canRecord = ({ session, attendee }: FeedbackItem) =>
+  props.recordsReady &&
+  session.status === 'completed' &&
+  attendee.attendanceStatus === 'attended' &&
+  coursesStore.courses.some((c) => c.id === session.courseId)
+
+/** That course on that day is recorded, from here or by hand */
+const isRecorded = (item: FeedbackItem) =>
+  coursesStore
+    .getStudentProgress(item.attendee.studentUsername, item.session.courseId)
+    .sessions.some((s) => s.listenedAt.slice(0, 10) === listenedAt(item).slice(0, 10))
+
+async function record(item: FeedbackItem) {
+  const { session, attendee } = item
+  const lecturer = `${session.lecturerName} ${tLecturerTitle(session.lecturerTitle)}`.trim()
+  const details = { course: session.courseTitle, lecturer, time: tBookingTime(session) }
+  const question = attendee.studentFeedback
+    ? t('student.attendance.recordConfirm', details)
+    : t('student.attendance.recordConfirmNoNotes', details)
+  if (!(await confirm(question))) return
+  await once(async () => {
+    const entry = { lecturer, listenedAt: listenedAt(item), notes: attendee.studentFeedback }
+    const { studentUsername } = attendee
+    // With the backend the server keeps it (utils/backendMode.ts)
+    const result = usesBackend()
+      ? await coursesStore.addListenSessionOnServer(studentUsername, session.courseId, entry)
+      : coursesStore.addListenSession(studentUsername, session.courseId, entry)
+    if (result.success) toast(t('student.attendance.recorded'))
+    else toast(result.message, 'error')
+  }, session.id)
+}
+
 // ── Display Helpers ───────────────────────────────────────────────────────────
 
 function bookingStatusLabel(status: string): string {
@@ -308,6 +375,21 @@ function bookingStatusLabel(status: string): string {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.sbc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sbc-recorded {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .sbc-status-row {

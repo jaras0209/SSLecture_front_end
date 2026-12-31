@@ -47,6 +47,7 @@ const student: StudentProgressSummary = {
   completedCount: 2,
   totalProgressPercent: 50,
   lastActive: '2026-10-01T02:00:00.000Z',
+  quietDays: 0,
   records: [
     record('c1', true, '很有收穫'),
     record('c2', true),

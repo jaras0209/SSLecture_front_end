@@ -135,9 +135,11 @@
               <span class="pd-info-lbl">{{ $t('profile.infoChurch') }}</span>
               <span class="pd-info-val">{{ authStore.currentUser?.church }}</span>
             </div>
-            <div v-if="authStore.currentUser?.lastLoginAt" class="pd-info-item">
+            <div v-if="authStore.currentUser?.previousLoginAt" class="pd-info-item">
               <span class="pd-info-lbl">{{ $t('profile.infoLastLogin') }}</span>
-              <span class="pd-info-val">{{ tDateTime(authStore.currentUser?.lastLoginAt) }}</span>
+              <span class="pd-info-val">{{
+                tDateTime(authStore.currentUser?.previousLoginAt)
+              }}</span>
             </div>
           </div>
 

@@ -1,7 +1,13 @@
 <template>
-  <!-- A student who hasn't recorded a lecture for a while: ask how they are, not "you are late" -->
+  <!-- A student who hasn't been heard of for a while: ask how they are, not "you are late" -->
   <section v-if="days" class="quiet-notice glass-panel" role="status">
-    <p class="quiet-title">{{ $t('student.quiet.title', { n: days }) }}</p>
+    <p class="quiet-title">
+      {{
+        lastActive
+          ? $t('student.quiet.title', { n: days })
+          : $t('student.quiet.titleNew', { n: days })
+      }}
+    </p>
     <p>{{ $t('student.quiet.record') }}</p>
     <p v-if="mentor">{{ $t('student.quiet.talkTo', { name: mentor }) }}</p>
   </section>
@@ -11,8 +17,9 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
+import { useBookingsStore } from '@/stores/bookings'
 import { useNow } from '@/composables/useNow'
-import { quietDays } from '@/utils/activity'
+import { latest, quietDays } from '@/utils/activity'
 
 defineProps<{
   /** The teacher or pastor who looks after the student, by name ('' without one) */
@@ -21,20 +28,29 @@ defineProps<{
 
 const authStore = useAuthStore()
 const coursesStore = useCoursesStore()
+const bookingsStore = useBookingsStore()
 const now = useNow()
 
-const days = computed(() => {
-  const me = authStore.currentUser?.username
-  if (!me) return 0
-  const lastActive = coursesStore.courses
-    .map((c) => coursesStore.getStudentProgress(me, c.id).lastUpdated)
-    .reduce((latest, at) => (at > latest ? at : latest), '')
-  return quietDays(
-    { lastActive, completedCount: coursesStore.getCompletedCourseCount(me) },
+const username = computed(() => authStore.currentUser?.username ?? '')
+const lastActive = computed(() =>
+  latest(
+    ...coursesStore.courses.map(
+      (c) => coursesStore.getStudentProgress(username.value, c.id).lastUpdated
+    ),
+    bookingsStore.lastAttended[username.value]
+  )
+)
+const days = computed(() =>
+  quietDays(
+    {
+      lastActive: lastActive.value,
+      registeredAt: authStore.currentUser?.createdAt,
+      completedCount: coursesStore.getCompletedCourseCount(username.value)
+    },
     coursesStore.courses.length,
     now.value
   )
-})
+)
 </script>
 
 <style scoped>

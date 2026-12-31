@@ -26,11 +26,13 @@
           <h1 class="page-title">{{ $t('admin.header.title') }}</h1>
           <p>{{ $t('admin.header.desc', { name: adminDisplayName }) }}</p>
           <p
-            v-if="authStore.currentUser?.lastLoginAt"
+            v-if="authStore.currentUser?.previousLoginAt"
             style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px"
           >
             {{
-              $t('admin.header.lastLogin', { time: tDateTime(authStore.currentUser?.lastLoginAt) })
+              $t('admin.header.lastLogin', {
+                time: tDateTime(authStore.currentUser?.previousLoginAt)
+              })
             }}
           </p>
         </div>

@@ -89,7 +89,8 @@ describe('auth store with the backend', () => {
   })
 
   it('signs in: keeps the tokens, takes the account from GET /auth/me, starts the session', async () => {
-    routes['POST /auth/login'] = () => ok({ ...TOKENS, user: { username: 'student' } })
+    routes['POST /auth/login'] = () =>
+      ok({ ...TOKENS, user: { username: 'student', previousLoginAt: '2026-01-02T03:04:05Z' } })
     routes['GET /auth/me'] = () => ok(ME)
     const auth = useAuthStore()
 
@@ -102,6 +103,10 @@ describe('auth store with the backend', () => {
       auth: undefined
     })
     expect(calls[1]).toMatchObject({ path: '/auth/me', auth: 'Bearer access-1' })
+    // said when signing in only, and kept when the account is read again
+    expect(auth.currentUser?.previousLoginAt).toBe('2026-01-02T03:04:05Z')
+    await auth.refreshCurrentUser()
+    expect(auth.currentUser?.previousLoginAt).toBe('2026-01-02T03:04:05Z')
     expect(auth.currentUser).toMatchObject({
       username: 'student',
       role: 'student',

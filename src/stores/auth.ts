@@ -93,6 +93,10 @@ export const useAuthStore = defineStore('auth', () => {
         displayName?: string
         realName?: string
         lastLoginAt?: string
+        /** When the account was made (missing for older demo accounts) */
+        createdAt?: string
+        /** With the backend: last came to a booked lecture (students) */
+        lastAttendedAt?: string
         /** With the backend: last used the site (later than the sign-in for who stays signed in) */
         lastActiveAt?: string
         avatarUrl?: string
@@ -358,6 +362,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const now = nowIso()
+    const previousLoginAt = user.lastLoginAt
     // Save last login time
     usersDb.value[username].lastLoginAt = now
 
@@ -372,6 +377,8 @@ export const useAuthStore = defineStore('auth', () => {
       realName: user.realName,
       email: user.email,
       lastLoginAt: now,
+      previousLoginAt,
+      createdAt: user.createdAt,
       mustChangePassword: user.mustChangePassword || undefined
     }
     beginSession(remember)
@@ -423,7 +430,8 @@ export const useAuthStore = defineStore('auth', () => {
       role,
       church: memberOf,
       childUsernames: children,
-      email: email || undefined
+      email: email || undefined,
+      createdAt: nowIso()
     }
 
     currentUser.value = {
@@ -459,6 +467,7 @@ export const useAuthStore = defineStore('auth', () => {
       role: account.role,
       church: account.role !== 'admin' ? account.church || DEFAULT_CHURCH : undefined,
       email: email || undefined,
+      createdAt: nowIso(),
       mustChangePassword: true
     }
     return { success: true, message: '', username }
@@ -676,7 +685,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!me) return { success: false, message: t('stores.auth.notLoggedIn') }
     if (!usesBackend()) return updatePassword(me.username, oldPassword, newPassword)
     const { result, user } = await backendChangePassword(oldPassword, newPassword)
-    if (user) currentUser.value = user
+    if (user) updateCurrentUser(user)
     return result
   }
 
@@ -694,7 +703,7 @@ export const useAuthStore = defineStore('auth', () => {
       return { success: false, message: t('profile.avatarUrlInvalid') }
     }
     const { result, user } = await backendUpdateProfile(patch)
-    if (user) currentUser.value = user
+    if (user) updateCurrentUser(user)
     return result
   }
 
@@ -873,11 +882,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /** The account as the server has it now; only signing in tells when they did so before */
+  function updateCurrentUser(user: User): void {
+    currentUser.value = { ...user, previousLoginAt: currentUser.value?.previousLoginAt }
+  }
+
   /** Bring the signed-in user up to date with the server (role or profile changed elsewhere) */
   async function refreshCurrentUser(): Promise<void> {
     if (!usesBackend() || !currentUser.value) return
     const user = await backendCurrentUser()
-    if (user && currentUser.value) currentUser.value = user
+    if (user && currentUser.value) updateCurrentUser(user)
   }
 
   function updatePassword(

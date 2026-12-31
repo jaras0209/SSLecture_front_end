@@ -122,5 +122,23 @@ test.describe('bookings with the backend', () => {
         attendees: [expect.objectContaining({ attendanceStatus: 'attended' })]
       })
     ])
+
+    // The student puts it among their listening records without typing it again
+    const context = await page.context().browser()!.newContext({ baseURL: page.url() })
+    const other = await context.newPage()
+    await signIn(other, student, STRONG_PASSWORD)
+    await other.locator('#tab-my-bookings').click()
+    const past = other.locator('.student-booking-card', { hasText: lecturer })
+    await past.getByRole('button', { name: '登記到聽道記錄' }).click()
+    await other.getByRole('button', { name: '確認', exact: true }).click()
+    await expect(past.locator('.sbc-recorded')).toBeVisible()
+    await context.close()
+    const records = await api.call(
+      'GET',
+      `/progress/${student}?includeSessions=true`,
+      undefined,
+      token
+    )
+    expect(JSON.stringify(records.json!.data)).toContain(lecturer)
   })
 })

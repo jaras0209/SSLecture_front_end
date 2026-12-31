@@ -20,6 +20,8 @@ export interface MemberView {
   avatarUrl?: string | null
   loginMethod: LoginMethod
   childUsernames?: string[] | null
+  createdAt?: string | null
+  lastAttendedAt?: string | null
   lastLoginAt?: string | null
   lastActiveAt?: string | null
 }
@@ -62,6 +64,8 @@ export function memberRecord(m: MemberView) {
     gender: m.gender ?? undefined,
     avatarUrl: m.avatarUrl ?? undefined,
     loginMethod: m.loginMethod,
+    createdAt: m.createdAt ?? undefined,
+    lastAttendedAt: m.lastAttendedAt ?? undefined,
     lastLoginAt: m.lastLoginAt ?? undefined,
     lastActiveAt: m.lastActiveAt ?? undefined
   }

@@ -13,6 +13,7 @@ const summary: StudentProgressSummary = {
   completedCount: 0,
   totalProgressPercent: 0,
   lastActive: '',
+  quietDays: 0,
   records: []
 }
 

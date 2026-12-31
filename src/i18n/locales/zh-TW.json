@@ -224,7 +224,11 @@
       "filterNotWritten": "還沒寫心得",
       "teacherFeedback": "教師回饋",
       "myFeedback": "我的心得",
-      "proposed": "（提議）"
+      "proposed": "（提議）",
+      "record": "登記到聽道記錄",
+      "recorded": "已登記到聽道記錄",
+      "recordConfirm": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}，你寫的心得會一起帶入。",
+      "recordConfirmNoNotes": "要把「{course}」登記到「聽道記錄」嗎？講師：{lecturer}，時間：{time}。心得可以之後在「聽道記錄」補寫。"
     },
     "course": {
       "listenCount": "已聽 {n} 次",
@@ -326,9 +330,10 @@
       "dismiss": "知道了"
     },
     "quiet": {
-      "title": "距離上次登記聽課已經 {n} 天了，最近好嗎？",
+      "title": "已經 {n} 天沒有你的聽課紀錄了，最近好嗎？",
       "record": "這段時間有聽課的話，記得選那一堂課登記下來。",
-      "talkTo": "最近比較忙，或有想聊的事，都可以找{name}說說。"
+      "talkTo": "最近比較忙，或有想聊的事，都可以找{name}說說。",
+      "titleNew": "註冊已經 {n} 天了，還沒有登記過聽課，最近好嗎？"
     }
   },
   "care": {
@@ -437,7 +442,8 @@
       "filterNotStarted": "尚未開始",
       "filterQuiet": "久未更新",
       "quietFor": "{n} 天沒更新",
-      "lastUpdate": "最近更新：{when}"
+      "lastUpdate": "最近更新：{when}",
+      "quietNew": "註冊 {n} 天，還沒開始"
     },
     "booking": {
       "dueToRecord": "有 {n} 堂課的時間已過，請按「標記完成」記錄出席；沒有上課請按「取消」。",

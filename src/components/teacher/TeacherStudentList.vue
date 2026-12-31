@@ -127,8 +127,12 @@
                     }}
                   </span>
                   <template v-if="!isParent">
-                    <span v-if="quiet.get(student.username)" class="badge badge-quiet">
-                      {{ $t('teacher.studentList.quietFor', { n: quiet.get(student.username) }) }}
+                    <span v-if="student.quietDays" class="badge badge-quiet">
+                      {{
+                        student.lastActive
+                          ? $t('teacher.studentList.quietFor', { n: student.quietDays })
+                          : $t('teacher.studentList.quietNew', { n: student.quietDays })
+                      }}
                     </span>
                     <span v-else-if="student.lastActive" class="last-active">
                       {{
@@ -239,7 +243,6 @@ import { useAwaitingReply } from '@/composables/useAwaitingReply'
 import { useShowMore } from '@/composables/useShowMore'
 import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useNow } from '@/composables/useNow'
-import { quietDays } from '@/utils/activity'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -308,18 +311,7 @@ const { awaitingOf } = useAwaitingReply()
  * every letter typed in the search (it goes through all the notes of the whole church)
  */
 const awaiting = computed(() => new Map(studentsList.value.map((s) => [s.username, awaitingOf(s)])))
-/** Students who haven't recorded a lecture for a while: for how many days, by username */
 const now = useNow()
-const today = computed(() => now.value.slice(0, 10))
-const quiet = computed(
-  () =>
-    new Map(
-      studentsList.value.map((s) => [
-        s.username,
-        quietDays(s, coursesStore.courses.length, `${today.value}T00:00`)
-      ])
-    )
-)
 const isAwaiting = (s: StudentProgressSummary) => !!awaiting.value.get(s.username)
 const myStudentsCount = computed(() => {
   const currentUserRole = authStore.currentUser?.role
@@ -369,7 +361,7 @@ const filter = ref<StudentFilter>('all')
 const FILTERS: Record<StudentFilter, (student: StudentProgressSummary) => boolean> = {
   all: () => true,
   awaiting: isAwaiting,
-  quiet: (s) => !!quiet.value.get(s.username),
+  quiet: (s) => s.quietDays > 0,
   // for a pastor too: mentors are what they assign
   unassigned: (s) => !coursesStore.getStudentCaretaker(s.username, 'teacher'),
   'not-started': (s) => s.records.every((r) => r.sessions.length === 0 && !r.completed)
@@ -416,7 +408,7 @@ const filteredStudents = computed(() =>
     )
     .sort((a, b) =>
       filter.value === 'quiet'
-        ? (quiet.value.get(b.username) ?? 0) - (quiet.value.get(a.username) ?? 0)
+        ? b.quietDays - a.quietDays
         : Number(isAwaiting(b)) - Number(isAwaiting(a))
     )
 )

@@ -263,7 +263,15 @@ describe('StudentDashboard', () => {
     expect(notice().exists()).toBe(false)
   })
 
-  it('does not ask a student who has not started: they get the guide', async () => {
+  it('asks who registered a while ago and has not started, beside the guide', async () => {
+    const { wrapper } = await mountStudent(() => {
+      useAuthStore().currentUser!.createdAt = new Date(Date.now() - 30 * 86_400_000).toISOString()
+    })
+    expect(wrapper.find('.quiet-notice').text()).toContain(t('student.quiet.titleNew', { n: 30 }))
+    expect(wrapper.find('.getting-started').exists()).toBe(true)
+  })
+
+  it('does not ask a student who has only just registered: they get the guide', async () => {
     const { wrapper } = await mountStudent()
     expect(wrapper.find('.quiet-notice').exists()).toBe(false)
     expect(wrapper.find('.getting-started').exists()).toBe(true)

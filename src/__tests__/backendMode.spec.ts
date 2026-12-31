@@ -1057,6 +1057,7 @@ describe('replies to notes with the backend', () => {
       completedCount: 1,
       totalProgressPercent: 50,
       lastActive: '',
+      quietDays: 0,
       records: [
         {
           courseId: 'c1',

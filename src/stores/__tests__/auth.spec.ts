@@ -69,6 +69,16 @@ describe('useAuthStore', () => {
       auth.login('teacher', '123456')
       expect(auth.currentUser?.lastLoginAt).toBeTruthy()
     })
+
+    it('keeps when the account was last used before, to show as the last sign-in', () => {
+      const auth = useAuthStore()
+      auth.usersDb.teacher.lastLoginAt = undefined
+      auth.login('teacher', '123456')
+      expect(auth.currentUser?.previousLoginAt).toBeUndefined()
+      auth.usersDb.teacher.lastLoginAt = '2026-01-02T03:04:05.000Z'
+      auth.login('teacher', '123456')
+      expect(auth.currentUser?.previousLoginAt).toBe('2026-01-02T03:04:05.000Z')
+    })
   })
 
   // ── register ─────────────────────────────────────────────────────────────

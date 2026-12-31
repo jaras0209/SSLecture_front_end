@@ -28,10 +28,10 @@
         <div>
           <h1 class="page-title">{{ $t('student.header.hello', { name: displayName }) }}</h1>
           <p class="motivation-text">{{ motivationText }}</p>
-          <p v-if="authStore.currentUser?.lastLoginAt" class="last-login-hint">
+          <p v-if="authStore.currentUser?.previousLoginAt" class="last-login-hint">
             {{
               $t('student.header.lastLogin', {
-                time: tDateTime(authStore.currentUser?.lastLoginAt)
+                time: tDateTime(authStore.currentUser?.previousLoginAt)
               })
             }}
           </p>
@@ -162,7 +162,11 @@
             !caretakersKnown || !!(assignedTeacher || assignedPastor || assignedParent)
           "
         />
-        <StudentQuietNotice :mentor="assignedTeacher || assignedPastor" />
+        <!-- Coming to a booked lecture counts too, so wait for the bookings -->
+        <StudentQuietNotice
+          v-if="loadStates.bookings === 'ready'"
+          :mentor="assignedTeacher || assignedPastor"
+        />
         <StudentCourseGrid
           :selected-course-id="selectedCourse?.id"
           @select-course="selectedCourse = $event"
@@ -211,6 +215,7 @@
       id="tabpanel-bookings"
       role="tabpanel"
       aria-labelledby="tab-my-bookings"
+      :records-ready="loadStates.progress === 'ready'"
       @open-feedback="openFeedbackModal"
     /><!-- end bookings tab -->
 

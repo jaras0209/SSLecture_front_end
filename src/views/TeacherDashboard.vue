@@ -43,10 +43,10 @@
                 })
               }}
             </p>
-            <p v-if="authStore.currentUser?.lastLoginAt" class="last-login-hint-sm">
+            <p v-if="authStore.currentUser?.previousLoginAt" class="last-login-hint-sm">
               {{
                 $t('teacher.header.lastLogin', {
-                  time: tDateTime(authStore.currentUser?.lastLoginAt)
+                  time: tDateTime(authStore.currentUser?.previousLoginAt)
                 })
               }}
             </p>
@@ -73,9 +73,14 @@
           <span class="stat-val">{{ count(studentsList.length) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.totalStudents') }}</span>
         </div>
-        <div class="stat-box">
+        <!-- Pastors and admins look after everyone, not students of their own -->
+        <div v-if="authStore.currentUser?.role === 'teacher'" class="stat-box">
           <span class="stat-val">{{ count(myStudentsCount) }}</span>
           <span class="stat-lbl">{{ $t('teacher.header.myStudents') }}</span>
+        </div>
+        <div v-else class="stat-box">
+          <span class="stat-val">{{ count(quietCount) }}</span>
+          <span class="stat-lbl">{{ $t('teacher.studentList.filterQuiet') }}</span>
         </div>
         <div class="stat-box">
           <span class="stat-val">{{ count(totalNotesSubmitted) }}</span>
@@ -259,7 +264,6 @@ import { useI18nHelper } from '@/composables/useI18nHelper'
 import { useStudentList } from '@/composables/useStudentList'
 import { useAuthStore } from '@/stores/auth'
 import { useCoursesStore } from '@/stores/courses'
-import { isCaretakerRole } from '@/types/courses'
 import { useBookingsStore } from '@/stores/bookings'
 import ProfileDialog from '@/components/shared/ProfileDialog.vue'
 import TeacherLecturerModal from '@/components/teacher/TeacherLecturerModal.vue'
@@ -454,15 +458,14 @@ const teacherGenderUnset = computed(() => {
 })
 
 const myStudentsCount = computed(() => {
-  const currentUserRole = authStore.currentUser?.role
-  const currentUsername = authStore.currentUser?.username
-  if (!currentUserRole || !currentUsername) return 0
-  if (currentUserRole === 'admin') return studentsList.value.length
-  if (!isCaretakerRole(currentUserRole)) return 0
+  const me = authStore.currentUser
+  if (!me) return 0
   return studentsList.value.filter((s) =>
-    coursesStore.isStudentCaredBy(s.username, currentUserRole, currentUsername)
+    coursesStore.isStudentCaredBy(s.username, 'teacher', me.username)
   ).length
 })
+
+const quietCount = computed(() => studentsList.value.filter((s) => s.quietDays > 0).length)
 
 const isParent = computed(() => authStore.currentUser?.role === 'parent')
 

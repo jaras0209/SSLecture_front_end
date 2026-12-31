@@ -49,6 +49,8 @@ export interface TokenResponse {
   accessToken: string
   refreshToken: string
   expiresIn: number
+  /** Signing in only */
+  user?: { previousLoginAt?: string | null }
 }
 
 /** The signed-in user as the app keeps it, from the backend's account */
@@ -65,6 +67,7 @@ export function userFromMe(me: MeResponse): User {
     email: me.email ?? undefined,
     gender: me.gender ?? undefined,
     lastLoginAt: me.lastLoginAt ?? undefined,
+    createdAt: me.createdAt ?? undefined,
     mustChangePassword: me.mustChangePassword || undefined,
     restrictedPages: me.restrictedPages?.length ? me.restrictedPages : undefined
   }
@@ -89,6 +92,7 @@ export async function backendLogin(
     )
     saveTokens(tokens.accessToken, tokens.refreshToken)
     const user = userFromMe(await apiGet<MeResponse>('/auth/me'))
+    user.previousLoginAt = tokens.user?.previousLoginAt ?? undefined
     const message = user.mustChangePassword
       ? t('stores.auth.loginMustChangePassword')
       : t('stores.auth.loginSuccess')

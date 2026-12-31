@@ -18,7 +18,10 @@ export interface StudentProgressSummary {
   avatarUrl: string
   completedCount: number
   totalProgressPercent: number
+  /** Last recorded a lecture or came to a booked one; '' when they haven't started */
   lastActive: string
+  /** For how many days they haven't been heard of, once it is time to ask how they are; else 0 */
+  quietDays: number
   records: {
     courseTitle: string
     courseId: string

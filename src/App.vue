@@ -373,11 +373,16 @@ function getRoleLabel(role?: string) {
 }
 
 @media (max-width: 1099px) {
+  .navbar {
+    padding: 0.5rem 1rem;
+  }
+
+  /* The name on the left, the menu button in the right corner */
   .navbar-top-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.75rem 1rem;
+    width: 100%;
   }
 
   .hamburger-btn {

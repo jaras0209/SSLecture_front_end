@@ -1,6 +1,6 @@
 # SSLecture 後端資料庫設計文件
 
-> **文件版本**：v1.18.3  
+> **文件版本**：v1.18.4  
 > **最後更新**：2026-12-27  
 > **資料來源**：分析前端 `src/stores/auth.ts`、`src/stores/courses.ts`、`src/stores/bookings.ts`、localStorage 資料結構  
 > **資料庫**：MySQL 8.4 LTS（8.0.16 以上皆可；第 6 節的 SQL 已實測可建立全部 23 張表，字元集、定序與連線時區的設定也見第 6 節）。
@@ -2147,7 +2147,7 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 
 | `data` 的鍵 | 形狀 | 搬到 |
 |-------------|------|------|
-| `superstart_users_db` | `{ username: { passwordHash, role, church, displayName, realName, email, gender, avatarUrl, loginMethod, mustChangePassword, childUsernames, lastLoginAt } }` | `users`；`church` 名稱 → `churches.id`；`childUsernames` → `parent_children` |
+| `superstart_users_db` | `{ username: { passwordHash, role, church, displayName, realName, email, gender, avatarUrl, loginMethod, mustChangePassword, childUsernames, createdAt, lastLoginAt } }` | `users`；`church` 名稱 → `churches.id`；`childUsernames` → `parent_children` |
 | `superstart_retired_usernames` | `string[]` | `users`（`is_active = FALSE` 的佔位帳號，讓名稱保持被占用） |
 | `superstart_invite_codes` | `{ code: InviteCode }` | `invite_codes`（`createdBy`、`usedBy` 帳號 → `users.id`） |
 | `superstart_student_teacher_db` | `{ student: { teacher?, pastor? } }` | `student_assignments` |
@@ -2193,6 +2193,10 @@ mysql --default-character-set=utf8mb4 -u <帳號> -p sslecture < import.sql
 ---
 
 ## 版本紀錄
+
+### v1.18.4（2026-12-31）匯入註冊時間
+
+- 第 9 節：備份裡有註冊時間（`createdAt`）的帳號，匯入時寫入 `users.created_at`；較早的備份沒有，以匯入的時間為準
 
 ### v1.18.3（2026-12-27）預約可以補確認
 

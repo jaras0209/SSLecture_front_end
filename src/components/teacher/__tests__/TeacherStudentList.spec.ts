@@ -284,7 +284,7 @@ describe('TeacherStudentList', () => {
       )
       expect(row('小華').find('.badge-quiet').exists()).toBe(false)
       expect(row('小華').find('.last-active').text()).toContain('今天')
-      // not started: nothing to count from, and a filter of their own
+      // not started, and an older account: nothing to count from
       expect(row('小新').find('.badge-quiet').exists()).toBe(false)
       expect(row('小新').find('.last-active').exists()).toBe(false)
 
@@ -303,6 +303,34 @@ describe('TeacherStudentList', () => {
       })
       await wrapper.vm.$nextTick()
       expect(names()).toEqual(['小明'])
+    })
+
+    it('are not marked while they come to booked lectures, whoever booked those', async () => {
+      const { wrapper, names } = await mountQuiet()
+      await filterButton(wrapper).trigger('click')
+      // the server says when they last came: this teacher does not see another's bookings
+      useAuthStore().usersDb.s2.lastAttendedAt = daysAgo(3)
+      await wrapper.vm.$nextTick()
+      expect(names()).toEqual(['小明'])
+
+      // too long ago as well: counted from then
+      useAuthStore().usersDb.s2.lastAttendedAt = daysAgo(16)
+      await wrapper.vm.$nextTick()
+      expect(names()).toEqual(['小明', '小美'])
+      expect(wrapper.findAll('.badge-quiet')[1].text()).toBe(
+        t('teacher.studentList.quietFor', { n: 16 })
+      )
+    })
+
+    it('include who registered a while ago and has not started', async () => {
+      const { wrapper, names } = await mountQuiet()
+      useAuthStore().usersDb.s4.createdAt = daysAgo(30)
+      await wrapper.vm.$nextTick()
+      await filterButton(wrapper).trigger('click')
+      expect(names()).toEqual(['小美', '小新', '小明'])
+      expect(wrapper.findAll('.badge-quiet')[1].text()).toBe(
+        t('teacher.studentList.quietNew', { n: 30 })
+      )
     })
 
     it('are not pointed out to parents', async () => {
